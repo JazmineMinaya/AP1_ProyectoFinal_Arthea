@@ -102,64 +102,106 @@
     </div>
 </div>
 
-@* Confirmación de pago *@
+@* Modal de confirmación de pago *@
 @if (pedidoPagar is not null)
 {
-    <div class="facturacion-modal-fondo" @onclick="CancelarPago">
-        <div class="facturacion-modal" role="dialog" aria-modal="true" aria-labelledby="tituloConfirmacionPago" @onclick:stopPropagation="true">
-            <button type="button" class="facturacion-modal-cerrar" disabled="@procesando" @onclick="CancelarPago"><i class="bi bi-x-lg"></i></button>
+    <div class="modal show d-block facturacion-modal-animado" id="confirmarPagoModal" tabindex="-1" aria-labelledby="confirmarPagoModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog">
+            <div class="modal-content">
 
-            <i class="bi bi-credit-card-2-front facturacion-modal-icono"></i>
-            <h4 id="tituloConfirmacionPago">Confirmar pago</h4>
-            <p>Estás a un paso de finalizar tu adquisición artística.</p>
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmarPagoModalLabel">Confirmar pago</h5>
+                    <button type="button" class="btn-close" disabled="@procesando" @onclick="CancelarPago"></button>
+                </div>
 
-            <div class="facturacion-modal-detalle">
-                <div><span>Pedido</span><strong>#@pedidoPagar.PedidoId</strong></div>
-                <div><span>Artículos</span><strong>@pedidoPagar.PedidosDetalle.Count(d => d.EstadoAprobacion == "Aprobado")</strong></div>
-                <div class="facturacion-modal-total"><span>Total a pagar</span><strong>@pedidoPagar.Total.ToString("C", CulturaRD)</strong></div>
-            </div>
+                <div class="modal-body">
+                    <p>¿Deseas confirmar el pago del pedido <strong>#@pedidoPagar.PedidoId</strong>?</p>
 
-            <p>Este pago es una simulación. Al confirmarlo, se registrará la transacción y se generará su comprobante.</p>
+                    <div class="facturacion-modal-detalle">
+                        <div>
+                            <span>Pedido</span>
+                            <strong>#@pedidoPagar.PedidoId</strong>
+                        </div>
 
-            <div class="facturacion-modal-acciones">
-                <button type="button" class="facturacion-btn-secundario" disabled="@procesando" @onclick="CancelarPago">Cancelar</button>
-                <button type="button" class="facturacion-btn-principal" disabled="@procesando" @onclick="ConfirmarPago">
-                    <i class="bi bi-check-circle"></i> Confirmar pago
-                </button>
+                        <div>
+                            <span>Artículos</span>
+                            <strong>@pedidoPagar.PedidosDetalle.Count(d => d.EstadoAprobacion == "Aprobado")</strong>
+                        </div>
+
+                        <div class="facturacion-modal-total">
+                            <span>Total a pagar</span>
+                            <strong>@pedidoPagar.Total.ToString("C", CulturaRD)</strong>
+                        </div>
+                    </div>
+
+                    <p class="facturacion-modal-aviso">Al confirmar el pago, se registrará la transacción y se generará el comprobante de facturación.</p>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CancelarPago">Cancelar</button>
+                    <button type="button" class="btn btn-confirmar-pago" disabled="@procesando" @onclick="ConfirmarPago">Confirmar pago</button>
+                </div>
+
             </div>
         </div>
     </div>
+    <div class="modal-backdrop show facturacion-backdrop-animado"></div>
 }
 
-@* Comprobante de pago *@
+@* Modal de comprobante *@
 @if (pedidoPagado is not null)
 {
-    <div class="facturacion-modal-fondo" @onclick="CerrarComprobante">
-        <div class="facturacion-modal" role="dialog" aria-modal="true" aria-labelledby="tituloComprobante" @onclick:stopPropagation="true">
-            <button type="button" class="facturacion-modal-cerrar" @onclick="CerrarComprobante"><i class="bi bi-x-lg"></i></button>
+    <div class="modal show d-block facturacion-modal-animado" id="comprobantePagoModal" tabindex="-1" aria-labelledby="comprobantePagoModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
 
-            <i class="bi bi-file-earmark-check facturacion-modal-icono"></i>
-            <h4 id="tituloComprobante">Comprobante de facturación</h4>
-            <p>Tu pago se registró correctamente.</p>
+                <div class="modal-header">
+                    <h5 class="modal-title" id="comprobantePagoModalLabel">Comprobante de facturación</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarComprobante"></button>
+                </div>
 
-            <div class="facturacion-modal-detalle">
-                <div><span>Pedido</span><strong>#@pedidoPagado.PedidoId</strong></div>
-                <div><span>Número de factura</span><strong style="overflow-wrap:anywhere">@pedidoPagado.Factura?.NumeroFactura</strong></div>
-                <div><span>Fecha de emisión</span><strong>@pedidoPagado.Factura?.Fecha.ToString("dd/MM/yyyy")</strong></div>
-                <div><span>Estado del pago</span><strong>@pedidoPagado.EstadoPago</strong></div>
-                <div class="facturacion-modal-total"><span>Total pagado</span><strong>@pedidoPagado.Factura?.Total.ToString("C", CulturaRD)</strong></div>
-            </div>
+                <div class="modal-body">
+                    <p class="facturacion-comprobante-exito"><i class="bi bi-check-circle"></i> Tu pago se registró correctamente.</p>
 
-            <p><i class="bi bi-info-circle"></i> La información de esta compra y su comprobante se han guardado en el <strong>Historial de Transacciones</strong>, donde podrás consultarlos posteriormente.</p>
+                    <div class="facturacion-modal-detalle">
+                        <div>
+                            <span>Pedido</span>
+                            <strong>#@pedidoPagado.PedidoId</strong>
+                        </div>
 
-            <div class="facturacion-modal-acciones">
-                <button type="button" class="facturacion-btn-secundario" @onclick="CerrarComprobante">Cerrar</button>
-                <button type="button" class="facturacion-btn-principal" @onclick='() => navigationManager.NavigateTo("/HistorialTransacciones/Index")'>
-                    <i class="bi bi-clock-history"></i> Ver historial
-                </button>
+                        <div>
+                            <span>Número de factura</span>
+                            <strong class="facturacion-numero-factura">@pedidoPagado.Factura?.NumeroFactura</strong>
+                        </div>
+
+                        <div>
+                            <span>Fecha de emisión</span>
+                            <strong>@pedidoPagado.Factura?.Fecha.ToString("dd/MM/yyyy")</strong>
+                        </div>
+
+                        <div>
+                            <span>Estado del pago</span>
+                            <strong>@pedidoPagado.EstadoPago</strong>
+                        </div>
+
+                        <div class="facturacion-modal-total">
+                            <span>Total pagado</span>
+                            <strong>@pedidoPagado.Factura?.Total.ToString("C", CulturaRD)</strong>
+                        </div>
+                    </div>
+
+                    <p class="facturacion-modal-aviso">Puedes consultar esta transacción y su comprobante en el <strong>Historial de Transacciones</strong>.</p>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarComprobante">Cerrar</button>
+                    <button type="button" class="btn btn-confirmar-pago" @onclick='() => navigationManager.NavigateTo("/HistorialTransacciones/Index")'>Ver historial</button>
+                </div>
+
             </div>
         </div>
     </div>
+    <div class="modal-backdrop show facturacion-backdrop-animado"></div>
 }
 
 @code {
