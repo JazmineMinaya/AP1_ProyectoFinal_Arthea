@@ -41,6 +41,7 @@
             else
             {
                 <div class="carrito-paneles">
+
                     @* Obras *@
                     <section class="carrito-panel">
                         <div class="carrito-panel-titulo">
@@ -69,7 +70,7 @@
                                                 <span>@detalle.Cantidad</span>
                                                 <button type="button" title="Aumentar" disabled="@(procesando || detalle.Cantidad >= (detalle.Obra?.Cantidad ?? 0))" @onclick="() => CambiarCantidad(detalle, 1)"><i class="bi bi-plus"></i></button>
                                             </div>
-                                            <button type="button" class="carrito-eliminar" title="Eliminar obra" disabled="@procesando" @onclick="() => SolicitarEliminar(detalle)"><i class="bi bi-trash3"></i></button>
+                                            <button type="button" class="btn btn-danger bi bi-trash" title="Eliminar obra" disabled="@procesando" @onclick="() => SolicitarEliminar(detalle)"></button>
                                         </div>
 
                                         <div class="carrito-subtotal">Subtotal: @detalle.Subtotal.ToString("C", CulturaRD)</div>
@@ -107,7 +108,7 @@
                                                 <span>@detalle.Cantidad</span>
                                                 <button type="button" title="Aumentar" disabled="@procesando" @onclick="() => CambiarCantidad(detalle, 1)"><i class="bi bi-plus"></i></button>
                                             </div>
-                                            <button type="button" class="carrito-eliminar" title="Eliminar servicio" disabled="@procesando" @onclick="() => SolicitarEliminar(detalle)"><i class="bi bi-trash3"></i></button>
+                                            <button type="button" class="btn btn-danger bi bi-trash" title="Eliminar servicio" disabled="@procesando" @onclick="() => SolicitarEliminar(detalle)"></button>
                                         </div>
 
                                         <div class="carrito-subtotal">Subtotal: @detalle.Subtotal.ToString("C", CulturaRD)</div>
@@ -140,38 +141,59 @@
     </div>
 </div>
 
-@* Confirmar eliminación *@
+@* Modal de eliminación *@
 @if (detalleEliminar is not null)
 {
-    <div class="carrito-modal-fondo" @onclick="CancelarEliminar">
-        <div class="carrito-modal" role="dialog" aria-modal="true" @onclick:stopPropagation="true">
-            <button type="button" class="carrito-modal-cerrar" @onclick="CancelarEliminar"><i class="bi bi-x-lg"></i></button>
-            <i class="bi bi-trash3 carrito-modal-icono"></i>
-            <h4>Eliminar del carrito</h4>
-            <p>¿Deseas eliminar este artículo de tu carrito?</p>
-            <div class="carrito-modal-acciones">
-                <button type="button" class="btn-carrito-volver" @onclick="CancelarEliminar">Cancelar</button>
-                <button type="button" class="btn-carrito-principal" disabled="@procesando" @onclick="EliminarArticulo">Eliminar</button>
+    <div class="modal show d-block carrito-modal-animado" id="eliminarModal" tabindex="-1" aria-labelledby="eliminarModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="eliminarModalLabel">Confirmar eliminación</h5>
+                    <button type="button" class="btn-close" disabled="@procesando" @onclick="CancelarEliminar"></button>
+                </div>
+
+                <div class="modal-body">
+                    ¿Está seguro que desea eliminar este artículo del carrito?
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CancelarEliminar">Cancelar</button>
+                    <button type="button" class="btn btn-danger" disabled="@procesando" @onclick="EliminarArticulo">Eliminar</button>
+                </div>
+
             </div>
         </div>
     </div>
+    <div class="modal-backdrop show carrito-backdrop-animado"></div>
 }
 
-@* Confirmar pedido *@
+@* Modal de confirmación del pedido *@
 @if (mostrarConfirmacion)
 {
-    <div class="carrito-modal-fondo" @onclick="CancelarConfirmacion">
-        <div class="carrito-modal" role="dialog" aria-modal="true" @onclick:stopPropagation="true">
-            <button type="button" class="carrito-modal-cerrar" @onclick="CancelarConfirmacion"><i class="bi bi-x-lg"></i></button>
-            <i class="bi bi-bag-check carrito-modal-icono"></i>
-            <h4>Confirmar pedido</h4>
-            <p>¿Deseas enviar el pedido por <strong>@total.ToString("C", CulturaRD)</strong> para aprobación?</p>
-            <div class="carrito-modal-acciones">
-                <button type="button" class="btn-carrito-volver" @onclick="CancelarConfirmacion">Cancelar</button>
-                <button type="button" class="btn-carrito-principal" disabled="@procesando" @onclick="ConfirmarPedido">Confirmar</button>
+    <div class="modal show d-block carrito-modal-animado" id="confirmarPedidoModal" tabindex="-1" aria-labelledby="confirmarPedidoModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmarPedidoModalLabel">Confirmar pedido</h5>
+                    <button type="button" class="btn-close" disabled="@procesando" @onclick="CancelarConfirmacion"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p>¿Deseas confirmar el pedido por <strong>@total.ToString("C", CulturaRD)</strong>?</p>
+                    <p class="mb-0 texto-aclaracion">Las obras estarán disponibles para pagar inmediatamente y los servicios se enviarán para aprobación</p>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CancelarConfirmacion">Cancelar</button>
+                    <button type="button" class="btn btn-confirmar-pedido" disabled="@procesando" @onclick="ConfirmarPedido">Confirmar</button>
+                </div>
+
             </div>
         </div>
     </div>
+    <div class="modal-backdrop show carrito-backdrop-animado"></div>
 }
 
 @code {
@@ -267,7 +289,14 @@
                 Referencias = detalle.Referencias.ToList()
             };
 
-            await carritoService.Guardar(actualizado);
+            var resultado = await carritoService.Guardar(actualizado);
+
+            if (!resultado.IsSuccess)
+            {
+                toastService.ShowError("No fue posible actualizar la cantidad.");
+                return;
+            }
+
             await CargarCarrito();
             toastService.ShowSuccess("Cantidad actualizada correctamente.");
         }
@@ -287,10 +316,18 @@
     private async Task EliminarArticulo()
     {
         if (detalleEliminar == null || procesando) return;
+
         procesando = true;
         try
         {
-            await carritoService.Eliminar(detalleEliminar.DetalleId);
+            var resultado = await carritoService.Eliminar(detalleEliminar.DetalleId);
+
+            if (!resultado.IsSuccess)
+            {
+                toastService.ShowError("No fue posible eliminar el artículo.");
+                return;
+            }
+
             detalleEliminar = null;
             await CargarCarrito();
             toastService.ShowSuccess("Artículo eliminado correctamente.");
@@ -325,9 +362,8 @@
 
             mostrarConfirmacion = false;
             await CargarCarrito();
-
             toastService.ShowSuccess("Pedido confirmado. Las obras están disponibles para pagar y los servicios fueron enviados para aprobación.");
-        } 
+        }
         catch (Exception)
         {
             toastService.ShowError("No fue posible confirmar el pedido.");
