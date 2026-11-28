@@ -127,6 +127,14 @@
                             </NavLink>
                         </Authorized>
                     </AuthorizeView>
+
+                    <AuthorizeView Roles="Cliente,Administrador">
+                        <Authorized>
+                            <NavLink class="nav-link" href="/HistorialTransacciones/Index" @onclick="CerrarMenu">
+                                Historial de Transacciones
+                            </NavLink>
+                        </Authorized>
+                    </AuthorizeView>
                 </div>
             }
         </div>

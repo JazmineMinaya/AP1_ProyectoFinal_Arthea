@@ -25,6 +25,7 @@ builder.Services.AddScoped<PedidosService>();
 builder.Services.AddScoped<PortafoliosService>();
 builder.Services.AddScoped<CarritoService>();
 builder.Services.AddScoped<RegistroService>();
+builder.Services.AddScoped<HistorialService>();
 
 builder.Services.AddIdentity<Usuarios, IdentityRole>(options =>
 {

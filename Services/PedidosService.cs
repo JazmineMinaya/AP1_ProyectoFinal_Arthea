@@ -503,7 +503,7 @@ public class PedidosService(
         return Result.Success(actualizado);
     }
 
-    public async Task<Result> ConfirmarPago(int pedidoId, string usuarioId)
+    private async Task<Result> ConfirmarPago(int pedidoId, string usuarioId)
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
 
@@ -710,7 +710,8 @@ public class PedidosService(
                 return false;
         }
 
-        await ConfirmarPago(pedidoId);
+        var resultado = await ConfirmarPago(pedidoId);
+        if (!resultado.IsSuccess) return false;
 
         await using var verificacion = await contextFactory.CreateDbContextAsync();
 
