@@ -4,6 +4,7 @@ using AP1_ProyectoFinal_Arthea.Models;
 using AP1_ProyectoFinal_Arthea.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using ApexCharts;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,8 +36,8 @@ builder.Services.AddIdentity<Usuarios, IdentityRole>(options =>
 .AddDefaultTokenProviders();
 
 builder.Services.AddCascadingAuthenticationState();
-
 builder.Services.AddBlazorBootstrap();
+builder.Services.AddApexCharts();
 
 var app = builder.Build();
 

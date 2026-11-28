@@ -1,0 +1,293 @@
+﻿@page "/Reportes/Index"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Administrador")]
+
+@using ApexCharts
+
+@inject ObrasService obrasService
+@inject ArtistasService artistasService
+@inject ServiciosService serviciosService
+@inject ToastService toastService
+
+<PageTitle>Reportes – Panel de Administrador</PageTitle>
+
+<div class="container arthea-reportes-index">
+    <div class="card shadow-lg">
+
+        @* Encabezado *@
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h5 class="card-title mb-0">Panel de Reportes – Administrador</h5>
+                <small class="reportes-subtitulo">Resumen estadístico de obras, artistas y servicios</small>
+            </div>
+            <button type="button" class="btn btn-outline-secondary" @onclick="Reestablecer" title="Restablecer filtros">
+                <i class="bi bi-arrow-counterclockwise"></i> Restablecer
+            </button>
+        </div>
+
+        <div class="card-body">
+
+            @* Filtros por rango de fechas (dd/MM/yyyy) *@
+            <div class="row align-items-end mb-4 g-3">
+                <div class="col-md-3">
+                    <label class="col-form-label"><strong>Desde</strong></label>
+                    <InputDate class="form-control" @bind-Value="FechaDesde" />
+                </div>
+
+                <div class="col-md-3">
+                    <label class="col-form-label"><strong>Hasta</strong></label>
+                    <InputDate class="form-control" @bind-Value="FechaHasta" />
+                </div>
+
+                <div class="col-md-3">
+                    <button type="button" class="btn btn-primary w-100" @onclick="AplicarFiltro">
+                        <i class="bi bi-funnel"></i> Aplicar Rango
+                    </button>
+                </div>
+            </div>
+
+            @if (cargando)
+            {
+                <div class="reportes-mensaje">Cargando métricas y gráficos...</div>
+            }
+            else
+            {
+                @* Tarjetas KPI *@
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="kpi-card">
+                            <span class="kpi-etiqueta">Obras Registradas</span>
+                            <h3 class="kpi-valor">@ObrasFiltradas.Count</h3>
+                            <span class="kpi-detalle">@ObrasFiltradas.Sum(o => o.Precio).ToString("C", CulturaRD)</span>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="kpi-card">
+                            <span class="kpi-etiqueta">Artistas Activos</span>
+                            <h3 class="kpi-valor">@ArtistasFiltrados.Count</h3>
+                            <span class="kpi-detalle">Perfiles registrados</span>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="kpi-card">
+                            <span class="kpi-etiqueta">Servicios Activos</span>
+                            <h3 class="kpi-valor">@ServiciosFiltrados.Count</h3>
+                            <span class="kpi-detalle">@ServiciosFiltrados.Sum(s => s.Precio).ToString("C", CulturaRD)</span>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="kpi-card">
+                            <span class="kpi-etiqueta">Obras Disponibles</span>
+                            <h3 class="kpi-valor">@ObrasFiltradas.Count(o => string.Equals(o.Estado, "Disponible", StringComparison.OrdinalIgnoreCase))</h3>
+                            <span class="kpi-detalle">Listas para catálogo</span>
+                        </div>
+                    </div>
+                </div>
+
+                @* Gráficas ApexCharts *@
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <div class="grafico-panel">
+                            <h6 class="grafico-titulo">Obras por Categoría</h6>
+                            @if (DatosCategoria.Any())
+                            {
+                                <ApexChart TItem="DatoCategoria"
+                                           Title=""
+                                           Options="OpcionesBarras"
+                                           Height="320">
+                                    <ApexPointSeries TItem="DatoCategoria"
+                                                     Items="DatosCategoria"
+                                                     Name="Cantidad de Obras"
+                                                     SeriesType="SeriesType.Bar"
+                                                     XValue="@(d => d.Etiqueta)"
+                                                     YAggregate="@(e => e.Sum(d => d.Cantidad))" />
+                                </ApexChart>
+                            }
+                            else
+                            {
+                                <div class="reportes-vacio">Sin datos de categorías en el rango seleccionado.</div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5">
+                        <div class="grafico-panel">
+                            <h6 class="grafico-titulo">Obras por Estado</h6>
+                            @if (DatosEstado.Any())
+                            {
+                                <ApexChart TItem="DatoCategoria"
+                                           Title=""
+                                           Options="OpcionesDona"
+                                           Height="320">
+                                    <ApexPointSeries TItem="DatoCategoria"
+                                                     Items="DatosEstado"
+                                                     Name="Obras"
+                                                     SeriesType="SeriesType.Donut"
+                                                     XValue="@(d => d.Etiqueta)"
+                                                     YAggregate="@(e => e.Sum(d => d.Cantidad))" />
+                                </ApexChart>
+                            }
+                            else
+                            {
+                                <div class="reportes-vacio">Sin datos de estados en el rango seleccionado.</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+        </div>
+
+        @* Footer *@
+        <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span><strong>Rango:</strong> @(FechaDesde?.ToString("dd/MM/yyyy") ?? "Inicio") – @(FechaHasta?.ToString("dd/MM/yyyy") ?? "Actualidad")</span>
+            <span><strong>Total registros analizados:</strong> @(ObrasFiltradas.Count + ArtistasFiltrados.Count + ServiciosFiltrados.Count)</span>
+        </div>
+
+    </div>
+</div>
+
+@code {
+    private bool cargando = true;
+    private DateTime? FechaDesde { get; set; }
+    private DateTime? FechaHasta { get; set; }
+
+    private List<Obras> TodasLasObras { get; set; } = new();
+    private List<Artistas> TodosLosArtistas { get; set; } = new();
+    private List<Servicios> TodosLosServicios { get; set; } = new();
+
+    private List<Obras> ObrasFiltradas { get; set; } = new();
+    private List<Artistas> ArtistasFiltrados { get; set; } = new();
+    private List<Servicios> ServiciosFiltrados { get; set; } = new();
+
+    private List<DatoCategoria> DatosCategoria { get; set; } = new();
+    private List<DatoCategoria> DatosEstado { get; set; } = new();
+
+    private ApexChartOptions<DatoCategoria> OpcionesBarras { get; set; } = new();
+    private ApexChartOptions<DatoCategoria> OpcionesDona { get; set; } = new();
+
+    private static readonly System.Globalization.CultureInfo CulturaRD =
+        System.Globalization.CultureInfo.GetCultureInfo("es-DO");
+
+    protected override void OnInitialized()
+    {
+        ConfigurarOpcionesGraficos();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarDatosBase();
+        AplicarFiltro();
+    }
+
+    private void ConfigurarOpcionesGraficos()
+    {
+        var paletaArthea = new List<string> { "#493827", "#6F563B", "#A68B64", "#80694B", "#8C6218", "#3D5A3C" };
+
+        OpcionesBarras = new ApexChartOptions<DatoCategoria>
+        {
+            Colors = paletaArthea,
+            Chart = new Chart
+            {
+                Background = "transparent",
+                Toolbar = new Toolbar { Show = false },
+                FontFamily = "Georgia, 'Times New Roman', serif"
+            },
+            PlotOptions = new PlotOptions
+            {
+                Bar = new PlotOptionsBar
+                {
+                    BorderRadius = 4,
+                    Distributed = true
+                }
+            },
+            DataLabels = new DataLabels { Enabled = true }
+        };
+
+        OpcionesDona = new ApexChartOptions<DatoCategoria>
+        {
+            Colors = paletaArthea,
+            Chart = new Chart
+            {
+                Background = "transparent",
+                FontFamily = "Georgia, 'Times New Roman', serif"
+            },
+            Legend = new Legend
+            {
+                Position = LegendPosition.Bottom
+            }
+        };
+    }
+
+    private async Task CargarDatosBase()
+    {
+        cargando = true;
+        try
+        {
+            var resObras = await obrasService.GetList(o => o.ObraId > 0);
+            TodasLasObras = resObras.Value ?? new();
+
+            var resArtistas = await artistasService.GetList(a => a.ArtistaId > 0);
+            TodosLosArtistas = resArtistas.Value ?? new();
+
+            var resServicios = await serviciosService.GetList(s => s.ServicioId > 0 && s.Estado);
+            TodosLosServicios = resServicios.Value ?? new();
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private void AplicarFiltro()
+    {
+        if (FechaDesde.HasValue && FechaHasta.HasValue && FechaDesde.Value.Date > FechaHasta.Value.Date)
+        {
+            toastService.ShowError("La fecha 'Desde' no puede ser mayor que 'Hasta'");
+            return;
+        }
+
+        var desde = FechaDesde?.Date;
+        var hasta = FechaHasta?.Date;
+
+        ObrasFiltradas = TodasLasObras
+            .Where(o => (!desde.HasValue || o.FechaPublicacion.Date >= desde.Value) &&
+                         (!hasta.HasValue || o.FechaPublicacion.Date <= hasta.Value))
+            .ToList();
+
+        ArtistasFiltrados = TodosLosArtistas
+            .Where(a => (!desde.HasValue || (a.Usuario != null && a.Usuario.FechaRegistro.Date >= desde.Value)) &&
+                         (!hasta.HasValue || (a.Usuario != null && a.Usuario.FechaRegistro.Date <= hasta.Value)))
+            .ToList();
+
+        ServiciosFiltrados = TodosLosServicios.ToList();
+
+        DatosCategoria = ObrasFiltradas
+            .GroupBy(o => string.IsNullOrWhiteSpace(o.Categoria) ? "Sin categoría" : o.Categoria)
+            .Select(g => new DatoCategoria { Etiqueta = g.Key, Cantidad = g.Count() })
+            .OrderByDescending(d => d.Cantidad)
+            .ToList();
+
+        DatosEstado = ObrasFiltradas
+            .GroupBy(o => string.IsNullOrWhiteSpace(o.Estado) ? "Sin estado" : o.Estado)
+            .Select(g => new DatoCategoria { Etiqueta = g.Key, Cantidad = g.Count() })
+            .OrderByDescending(d => d.Cantidad)
+            .ToList();
+    }
+
+    private void Reestablecer()
+    {
+        FechaDesde = null;
+        FechaHasta = null;
+        AplicarFiltro();
+    }
+
+    private class DatoCategoria
+    {
+        public string Etiqueta { get; set; } = string.Empty;
+        public int Cantidad { get; set; }
+    }
+}
