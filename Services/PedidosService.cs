@@ -82,6 +82,7 @@ public class PedidosService(
     public async Task<Result> ConfirmarCarrito(int pedidoId, string usuarioId)
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
+        await using var transaccion = await contexto.Database.BeginTransactionAsync();
 
         var pedido = await contexto.Pedidos
             .Include(p => p.PedidosDetalle)
@@ -91,21 +92,72 @@ public class PedidosService(
         if (pedido == null || !await ValidarDetalles(contexto, pedido))
             return Result.Success(false);
 
+        var obras = pedido.PedidosDetalle.Where(d => d.ObraId.HasValue).ToList();
+        var servicios = pedido.PedidosDetalle.Where(d => d.ServicioId.HasValue).ToList();
         var ahora = DateTime.UtcNow;
 
-        pedido.Estado = "PendienteAprobacion";
+        if (obras.Any() && servicios.Any())
+        {
+            var pedidoServicios = new Pedidos
+            {
+                UsuarioId = pedido.UsuarioId,
+                ClienteId = pedido.ClienteId,
+                Fecha = DateTime.Now,
+                Estado = "PendienteAprobacion",
+                EstadoPago = "Pendiente",
+                FechaConfirmacion = ahora,
+                FechaLimiteAprobacion = ahora.AddHours(24),
+                Total = servicios.Sum(d => d.Subtotal)
+            };
+
+            contexto.Pedidos.Add(pedidoServicios);
+            await contexto.SaveChangesAsync();
+
+            foreach (var detalle in servicios)
+            {
+                detalle.PedidoId = pedidoServicios.PedidoId;
+                detalle.Pedido = pedidoServicios;
+                detalle.EstadoAprobacion = "Pendiente";
+                detalle.FechaRespuesta = null;
+                detalle.MotivoRechazo = null;
+            }
+
+            pedido.Total = obras.Sum(d => d.Subtotal);
+            pedido.Estado = "PendientePago";
+        }
+        else if (obras.Any())
+        {
+            pedido.Estado = "PendientePago";
+        }
+        else
+        {
+            pedido.Estado = "PendienteAprobacion";
+        }
+
         pedido.EstadoPago = "Pendiente";
         pedido.FechaConfirmacion = ahora;
-        pedido.FechaLimiteAprobacion = ahora.AddHours(24);
+        pedido.FechaLimiteAprobacion = pedido.Estado == "PendienteAprobacion" ? ahora.AddHours(24) : default;
 
-        foreach (var detalle in pedido.PedidosDetalle)
+        foreach (var detalle in obras)
+        {
+            detalle.EstadoAprobacion = "Aprobado";
+            detalle.FechaRespuesta = ahora;
+            detalle.MotivoRechazo = null;
+        }
+
+        foreach (var detalle in servicios)
         {
             detalle.EstadoAprobacion = "Pendiente";
             detalle.FechaRespuesta = null;
             detalle.MotivoRechazo = null;
         }
 
-        return Result.Success(await contexto.SaveChangesAsync() > 0);
+        var confirmado = await contexto.SaveChangesAsync() > 0;
+
+        if (confirmado)
+            await transaccion.CommitAsync();
+
+        return Result.Success(confirmado);
     }
 
     private async Task<bool> ValidarDetalles(Contexto contexto, Pedidos pedido)
@@ -353,6 +405,9 @@ public class PedidosService(
         if (!await ValidarDetalles(contexto, pedido))
             return Result.Success(false);
 
+        if (pedido.PedidosDetalle.Any(d => d.ObraId.HasValue))
+            return Result.Success(false);
+
         var ahora = DateTime.UtcNow;
 
         pedido.FechaConfirmacion = ahora;
@@ -378,7 +433,7 @@ public class PedidosService(
                 .ThenInclude(p => p!.PedidosDetalle)
             .FirstOrDefaultAsync(d => d.DetalleId == detalleId);
 
-        if (detalle == null || detalle.Pedido?.Estado != "PendienteAprobacion" || detalle.EstadoAprobacion != "Pendiente")
+        if (detalle == null || !detalle.ServicioId.HasValue || detalle.Pedido?.Estado != "PendienteAprobacion" || detalle.EstadoAprobacion != "Pendiente")
             return Result.Success(false);
 
         if (!await PuedeResponderDetalle(contexto, detalle, usuarioId))
@@ -414,7 +469,7 @@ public class PedidosService(
                 .ThenInclude(p => p!.PedidosDetalle)
             .FirstOrDefaultAsync(d => d.DetalleId == detalleId);
 
-        if (detalle == null || detalle.Pedido?.Estado != "PendienteAprobacion" || detalle.EstadoAprobacion != "Pendiente")
+        if (detalle == null || !detalle.ServicioId.HasValue || detalle.Pedido?.Estado != "PendienteAprobacion" || detalle.EstadoAprobacion != "Pendiente")
             return Result.Success(false);
 
         if (!await PuedeResponderDetalle(contexto, detalle, usuarioId))
@@ -450,15 +505,20 @@ public class PedidosService(
             return Result.Success(false);
 
         var ahora = DateTime.UtcNow;
+        var servicios = pedido.PedidosDetalle.Where(d => d.ServicioId.HasValue).ToList();
+
+        if (!servicios.Any())
+            return Result.Success(false);
+
         bool vencido = ahora >= pedido.FechaLimiteAprobacion;
-        bool todosRespondieron = pedido.PedidosDetalle.All(d => d.EstadoAprobacion != "Pendiente");
+        bool todosRespondieron = servicios.All(d => d.EstadoAprobacion != "Pendiente");
 
         if (!vencido && !todosRespondieron)
             return Result.Success(false);
 
         if (vencido)
         {
-            foreach (var detalle in pedido.PedidosDetalle.Where(d => d.EstadoAprobacion == "Pendiente"))
+            foreach (var detalle in servicios.Where(d => d.EstadoAprobacion == "Pendiente"))
             {
                 detalle.EstadoAprobacion = "Vencido";
                 detalle.FechaRespuesta = ahora;
@@ -477,7 +537,7 @@ public class PedidosService(
         {
             pedido.Estado = "Cancelado";
             pedido.FechaCancelacion = ahora;
-            pedido.MotivoCancelacion = "Ninguna obra o servicio quedó aprobado";
+            pedido.MotivoCancelacion = "Ningún servicio quedó aprobado";
         }
 
         return Result.Success(await contexto.SaveChangesAsync() > 0);
@@ -697,21 +757,28 @@ public class PedidosService(
         if (pedidoId <= 0 || string.IsNullOrWhiteSpace(usuarioId))
             return false;
 
+        var usuario = await userManager.FindByIdAsync(usuarioId);
+
+        if (usuario == null || !usuario.Estado)
+            return false;
+
+        if (!await userManager.IsInRoleAsync(usuario, "Cliente") && !await userManager.IsInRoleAsync(usuario, "Administrador"))
+            return false;
+
         await using (var contexto = await contextFactory.CreateDbContextAsync())
         {
-            var perteneceAlComprador = await contexto.Pedidos.AsNoTracking().AnyAsync(p =>
+            var autorizado = await contexto.Pedidos.AsNoTracking().AnyAsync(p =>
                 p.PedidoId == pedidoId &&
                 p.UsuarioId == usuarioId &&
                 p.Estado == "PendientePago" &&
                 p.EstadoPago == "Pendiente" &&
                 p.Total > 0);
 
-            if (!perteneceAlComprador)
+            if (!autorizado)
                 return false;
         }
 
-        var resultado = await ConfirmarPago(pedidoId);
-        if (!resultado.IsSuccess) return false;
+        await ConfirmarPago(pedidoId);
 
         await using var verificacion = await contextFactory.CreateDbContextAsync();
 

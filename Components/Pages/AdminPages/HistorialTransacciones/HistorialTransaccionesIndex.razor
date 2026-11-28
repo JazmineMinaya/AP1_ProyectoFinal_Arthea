@@ -244,8 +244,12 @@
             return;
         }
 
-        var resultado = await historialService.GetList(p => p.UsuarioId == usuarioId);
-        ListaHistorial = resultado.Value ?? new();
+        var resultado = await historialService.GetList(p => p.UsuarioId == usuarioId && p.FechaConfirmacion != null && p.Estado != "Carrito");
+
+        ListaHistorial = (resultado.Value ?? new())
+            .OrderByDescending(p => p.Fecha)
+            .ThenByDescending(p => p.PedidoId)
+            .ToList();
     }
 
     private async Task Buscar()

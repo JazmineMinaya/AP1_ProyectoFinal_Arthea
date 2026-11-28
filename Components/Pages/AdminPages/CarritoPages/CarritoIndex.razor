@@ -325,8 +325,9 @@
 
             mostrarConfirmacion = false;
             await CargarCarrito();
-            toastService.ShowSuccess("Pedido enviado para aprobación. Consulta su estado en Facturación y Pagos.");
-        }
+
+            toastService.ShowSuccess("Pedido confirmado. Las obras están disponibles para pagar y los servicios fueron enviados para aprobación.");
+        } 
         catch (Exception)
         {
             toastService.ShowError("No fue posible confirmar el pedido.");
