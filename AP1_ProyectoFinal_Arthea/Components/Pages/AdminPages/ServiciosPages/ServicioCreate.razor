@@ -49,18 +49,13 @@
                                 </label>
 
                                 <InputFile id="@($"imagen{indice}")" @key="versionesImagen[indice]" class="d-none" accept=".jpg,.jpeg,.png" OnChange="e => SeleccionarImagen(e, indice)" />
-                                 @if (verificandoImagenes[indice])
-                                {
-                                    <small class="text-muted d-block mt-1">
-                                        <span class="spinner-border spinner-border-sm me-1"></span> Verificando...
-                                    </small>
-                                }
 
-                                @if (!string.IsNullOrEmpty(imagenesPreview[indice]))
+                                @if (verificandoImagen[indice])
                                 {
-                                    <button type="button" class="btn btn-quitar-imagen" @onclick="() => QuitarImagen(indice)">
-                                        <i class="bi bi-x-circle"></i> Quitar
-                                    </button>
+                                    <div class="mt-1 text-muted small" style="font-family: Georgia, serif;">
+                                        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                        Verificando...
+                                    </div>
                                 }
                             </div>
                         }
@@ -73,7 +68,6 @@
                 <div class="mb-3">
                     <label class="form-label"><strong>ServicioId</strong></label>
                     <InputNumber class="form-control" @bind-Value="Servicio.ServicioId" readonly />
-                   
                 </div>
 
                 @* Artista *@
@@ -182,7 +176,7 @@
 
 <ModalImagenExplicita Mostrar="mostrarModalImagen"
                       Mensaje="@mensajeModeracion"
-                      OnCerrar="() => mostrarModalImagen = false" />
+                      OnCerrar="CerrarModalImagen" />
 
 @code {
     public Servicios Servicio = new Servicios();
@@ -190,11 +184,71 @@
 
     private IBrowserFile?[] imagenesSeleccionadas = new IBrowserFile?[5];
     private string?[] imagenesPreview = new string?[5];
+    private int[] versionesImagen = new int[5];
+    private bool[] verificandoImagen = new bool[5];
     private bool mostrarModalImagen = false;
     private string mensajeModeracion = string.Empty;
-    private bool[] verificandoImagenes = new bool[5];
-    private int[] versionesImagen = new int[5];
 
+    private void CerrarModalImagen()
+    {
+        mostrarModalImagen = false;
+        mensajeModeracion = string.Empty;
+    }
+
+    private async Task SeleccionarImagen(InputFileChangeEventArgs archivoSeleccionado, int indice)
+    {
+        var imagen = archivoSeleccionado.File;
+        var formatos = new[] { "image/jpeg", "image/png" };
+
+        if (!formatos.Contains(imagen.ContentType.ToLowerInvariant()))
+        {
+            toastService.ShowError("Solo se permiten imágenes JPG, JPEG y PNG");
+            versionesImagen[indice]++;
+            return;
+        }
+
+        if (imagen.Size > 5 * 1024 * 1024)
+        {
+            toastService.ShowError("Cada imagen no puede superar los 5 MB");
+            versionesImagen[indice]++;
+            return;
+        }
+
+        verificandoImagen[indice] = true;
+
+        try
+        {
+            var (esValida, mensajeError, bytesImagen) = await moderacionImagenService.ValidarArchivoAsync(imagen);
+
+            if (!esValida || bytesImagen is null)
+            {
+                imagenesSeleccionadas[indice] = null;
+                imagenesPreview[indice] = null;
+                versionesImagen[indice]++;
+
+                if (indice == 0)
+                    Servicio.Imagen1 = string.Empty;
+
+                mensajeModeracion = string.IsNullOrWhiteSpace(mensajeError)
+                    ? "La imagen seleccionada no será agregada porque infringe las normas comunitarias y políticas de contenido seguro de Arthea."
+                    : mensajeError;
+
+                mostrarModalImagen = true;
+                return;
+            }
+
+            imagenesSeleccionadas[indice] = imagen;
+
+            if (indice == 0)
+                Servicio.Imagen1 = "PortadaSeleccionada";
+
+            imagenesPreview[indice] = $"data:{imagen.ContentType};base64,{Convert.ToBase64String(bytesImagen)}";
+        }
+        finally
+        {
+            verificandoImagen[indice] = false;
+        }
+    }
     protected override async Task OnInitializedAsync()
     {
         var resultado = await artistasService.GetList(a => a.ArtistaId > 0);
@@ -300,38 +354,6 @@
             EliminarArchivos(rutasGuardadas);
             Servicio.Imagen1 = "PortadaSeleccionada";
             toastService.ShowError("No se ha podido guardar el servicio");
-        }
-    }
-
-    private async Task SeleccionarImagen(InputFileChangeEventArgs archivoSeleccionado, int indice)
-    {
-        var imagen = archivoSeleccionado.File;
-        verificandoImagenes[indice] = true;
-        StateHasChanged();
-
-        try
-        {
-            var (esValida, mensaje, bytes) = await moderacionImagenService.ValidarArchivoAsync(imagen);
-
-            if (!esValida || bytes is null)
-            {
-                imagenesSeleccionadas[indice] = null;
-                versionesImagen[indice]++;
-                mensajeModeracion = mensaje;
-                mostrarModalImagen = true;
-                return;
-            }
-
-            imagenesSeleccionadas[indice] = imagen;
-
-            if (indice == 0)
-                Servicio.Imagen1 = "PortadaSeleccionada";
-
-            imagenesPreview[indice] = $"data:{imagen.ContentType};base64,{Convert.ToBase64String(bytes)}";
-        }
-        finally
-        {
-            verificandoImagenes[indice] = false;
         }
     }
 

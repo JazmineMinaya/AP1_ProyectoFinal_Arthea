@@ -42,9 +42,10 @@
                         <InputFile id="imagen" class="d-none" accept=".jpg,.jpeg,.png" OnChange="SeleccionarImagen" />
                         @if (verificandoImagen)
                         {
-                            <small class="text-muted d-block mt-1">
-                                <span class="spinner-border spinner-border-sm me-1"></span> Verificando imagen...
-                            </small>
+                            <div class="mt-2 text-muted small" style="font-family: Georgia, serif;">
+                                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                Verificando imagen...
+                            </div>
                         }
                     </div>
                 </div>
@@ -188,7 +189,7 @@
 
 <ModalImagenExplicita Mostrar="mostrarModalImagen"
                       Mensaje="@mensajeModeracion"
-                      OnCerrar="() => mostrarModalImagen = false" />
+                      OnCerrar="CerrarModalImagen" />
 
 @code {
     [Parameter] public int PortafolioId { get; set; }
@@ -259,33 +260,56 @@
         Portafolio.PortafoliosDetalle.Remove(detalle);
     }
 
-    private async Task SeleccionarImagen(InputFileChangeEventArgs archivoSeleccionado)
+    private void CerrarModalImagen()
     {
-        var imagen = archivoSeleccionado.File;
-        verificandoImagen = true;
-        StateHasChanged();
-
-        try
-        {
-            var (esValida, mensaje, bytes) = await moderacionImagenService.ValidarArchivoAsync(imagen);
-
-            if (!esValida || bytes is null)
-            {
-                imagenSeleccionada = null;
-                mensajeModeracion = mensaje;
-                mostrarModalImagen = true;
-                return;
-            }
-
-            imagenSeleccionada = imagen;
-            imagenPreview = $"data:{imagen.ContentType};base64,{Convert.ToBase64String(bytes)}";
-        }
-        finally
-        {
-            verificandoImagen = false;
-        }
+        mostrarModalImagen = false;
+        mensajeModeracion = string.Empty;
     }
 
+private async Task SeleccionarImagen(InputFileChangeEventArgs archivoSeleccionado)
+{
+    var imagen = archivoSeleccionado.File;
+    var formatos = new[] { "image/jpeg", "image/png" };
+
+    if (!formatos.Contains(imagen.ContentType.ToLowerInvariant()))
+    {
+        toastService.ShowError("Solo se permiten fotografías JPG, JPEG y PNG");
+        return;
+    }
+
+    if (imagen.Size > 5 * 1024 * 1024)
+    {
+        toastService.ShowError("La fotografía no puede superar los 5 MB");
+        return;
+    }
+
+    verificandoImagen = true;
+
+    try
+    {
+        var (esValida, mensajeError, bytesImagen) = await moderacionImagenService.ValidarArchivoAsync(imagen);
+
+        if (!esValida || bytesImagen is null)
+        {
+            imagenSeleccionada = null;
+            imagenPreview = null;
+
+            mensajeModeracion = string.IsNullOrWhiteSpace(mensajeError)
+                ? "La imagen seleccionada no será agregada porque infringe las normas comunitarias y políticas de contenido seguro de Arthea."
+                : mensajeError;
+
+            mostrarModalImagen = true;
+            return;
+        }
+
+        imagenSeleccionada = imagen;
+        imagenPreview = $"data:{imagen.ContentType};base64,{Convert.ToBase64String(bytesImagen)}";
+    }
+    finally
+    {
+        verificandoImagen = false;
+    }
+}
     private async Task GuardarPortada()
     {
         if (imagenSeleccionada is null) return;

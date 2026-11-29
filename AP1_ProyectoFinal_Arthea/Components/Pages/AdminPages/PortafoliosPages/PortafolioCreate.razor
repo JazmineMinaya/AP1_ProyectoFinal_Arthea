@@ -42,9 +42,10 @@
                         <InputFile id="imagen" class="d-none" accept=".jpg,.jpeg,.png" OnChange="SeleccionarImagen" />
                         @if (verificandoImagen)
                         {
-                            <small class="text-muted d-block mt-1">
-                                <span class="spinner-border spinner-border-sm me-1"></span> Verificando imagen...
-                            </small>
+                            <div class="mt-2 text-muted small" style="font-family: Georgia, serif;">
+                                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                Verificando imagen...
+                            </div>
                         }
                     </div>
                 </div>
@@ -159,7 +160,7 @@
 </EditForm>
 <ModalImagenExplicita Mostrar="mostrarModalImagen"
                       Mensaje="@mensajeModeracion"
-                      OnCerrar="() => mostrarModalImagen = false" />
+                      OnCerrar="CerrarModalImagen" />
 
 @code {
     public Portafolios Portafolio { get; set; } = new();
@@ -179,7 +180,7 @@
         var artistas = await artistasService.GetList(a => a.ArtistaId > 0);
         ListaArtistas = artistas.Value ?? new();
     }
-
+    
     private async Task CargarObrasDelArtista()
     {
         Portafolio.PortafoliosDetalle.Clear();
@@ -226,11 +227,30 @@
         Portafolio.PortafoliosDetalle.Remove(detalle);
     }
 
+    private void CerrarModalImagen()
+    {
+        mostrarModalImagen = false;
+        mensajeModeracion = string.Empty;
+    }
+
     private async Task SeleccionarImagen(InputFileChangeEventArgs archivoSeleccionado)
     {
         var imagen = archivoSeleccionado.File;
+        var formatos = new[] { "image/jpeg", "image/png" };
+
+        if (!formatos.Contains(imagen.ContentType.ToLowerInvariant()))
+        {
+            toastService.ShowError("Solo se permiten fotografías JPG, JPEG y PNG");
+            return;
+        }
+
+        if (imagen.Size > 5 * 1024 * 1024)
+        {
+            toastService.ShowError("La fotografía no puede superar los 5 MB");
+            return;
+        }
+
         verificandoImagen = true;
-        StateHasChanged();
 
         try
         {
@@ -239,7 +259,10 @@
             if (!esValida || bytes is null)
             {
                 imagenSeleccionada = null;
-                mensajeModeracion = mensaje;
+                imagenPreview = null;
+                mensajeModeracion = string.IsNullOrWhiteSpace(mensaje)
+                    ? "La imagen seleccionada no será agregada porque infringe las normas comunitarias y políticas de contenido seguro de Arthea."
+                    : mensaje;
                 mostrarModalImagen = true;
                 return;
             }
