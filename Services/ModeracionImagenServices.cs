@@ -25,13 +25,13 @@ public class ModeracionImagenService(IConfiguration configuration, HttpClient ht
         var apiKey = configuration["ContentSafety:ApiKey"];
 
         if (string.IsNullOrWhiteSpace(endpoint) || string.IsNullOrWhiteSpace(apiKey))
-            return (true, string.Empty, bytes);
+            return (false, "Error de configuración: faltan ContentSafety:Endpoint o ContentSafety:ApiKey en secrets.json.", null);
 
         var url = $"{endpoint.TrimEnd('/')}/contentsafety/image:analyze?api-version=2024-09-01";
         var payload = new
         {
             image = new { content = Convert.ToBase64String(bytes) },
-            categories = new[] { "Sexual", "Violence" }
+            categories = new[] { "Sexual", "Violence", "SelfHarm", "Hate" }
         };
 
         using var request = new HttpRequestMessage(HttpMethod.Post, url);
@@ -42,28 +42,41 @@ public class ModeracionImagenService(IConfiguration configuration, HttpClient ht
         {
             var response = await httpClient.SendAsync(request);
             if (!response.IsSuccessStatusCode)
-                return (false, "No se pudo verificar la seguridad de la imagen con el servidor. Intente nuevamente.", null);
+            {
+                var detalle = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"[Azure Content Safety Error {(int)response.StatusCode}]: {detalle}");
+                return (false, "No se pudo verificar la seguridad de la imagen con Azure. Revise la clave y el endpoint.", null);
+            }
 
             var json = await response.Content.ReadAsStringAsync();
+            Console.WriteLine($"[Azure Content Safety Respuesta]: {json}");
+
             using var doc = JsonDocument.Parse(json);
 
             foreach (var item in doc.RootElement.GetProperty("categoriesAnalysis").EnumerateArray())
             {
                 var categoria = item.GetProperty("category").GetString();
-                var severidad = item.GetProperty("severity").GetInt32(); // Escala de Azure: 0, 2, 4, 6
+                var severidad = item.GetProperty("severity").GetInt32(); // Escala Azure: 0, 2, 4, 6
 
-                if (categoria == "Sexual" && severidad >= 4)
-                    return (false, "La imagen seleccionada contiene contenido explícito o pornográfico y no está permitida en Arthea.", null);
+                if (categoria == "Sexual" && severidad >= 2)
+                    return (false, "La imagen seleccionada contiene contenido explícito o sexual y no está permitida en Arthea.", null);
 
-                if (categoria == "Violence" && severidad >= 4)
-                    return (false, "La imagen seleccionada contiene violencia explícita y no está permitida en Arthea.", null);
+                if (categoria == "Violence" && severidad >= 2)
+                    return (false, "La imagen seleccionada contiene violencia o contenido gráfico y no está permitida en Arthea.", null);
+
+                if (categoria == "SelfHarm" && severidad >= 2)
+                    return (false, "La imagen seleccionada contiene contenido sensible y no está permitida en Arthea.", null);
+
+                if (categoria == "Hate" && severidad >= 2)
+                    return (false, "La imagen seleccionada infringe las normas de contenido de Arthea.", null);
             }
 
             return (true, string.Empty, bytes);
         }
-        catch
+        catch (Exception ex)
         {
-            return (false, "Ocurrió un error al analizar la imagen. Verifique su conexión e intente de nuevo.", null);
+            Console.WriteLine($"[Azure Content Safety Excepción]: {ex.Message}");
+            return (false, "Error de conexión al analizar la imagen. Intente nuevamente.", null);
         }
     }
 }

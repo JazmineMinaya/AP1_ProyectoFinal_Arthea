@@ -1,6 +1,7 @@
 ﻿@namespace AP1_ProyectoFinal_Arthea.Components.Pages.PedidosPages
-
+@inject ModeracionImagenService moderacionImagenService
 @inject ToastService toastService
+
 
 @if (Detalle is not null)
 {
@@ -92,6 +93,12 @@
                     <div class="mb-3">
                         <label class="form-label"><strong>Imágenes de referencia (máximo 3)</strong></label>
                         <InputFile class="form-control" OnChange="CargarReferencias" multiple accept=".jpg,.jpeg,.png,.webp" />
+                        @if (verificandoImagen)
+                        {
+                            <small class="text-muted d-block mt-1">
+                                <span class="spinner-border spinner-border-sm me-1"></span> Verificando imagen...
+                            </small>
+                        }
                         <small class="text-muted">Formatos JPG, PNG o WEBP. Máximo 3 imágenes de 2 MB cada una.</small>
                     </div>
 
@@ -119,7 +126,12 @@
             </div>
         </div>
     </div>
+
+    <ModalImagenExplicita Mostrar="mostrarModalImagen"
+                      Mensaje="@mensajeModeracion"
+                      OnCerrar="() => mostrarModalImagen = false" />
 }
+
 
 @code {
     [Parameter] public PedidosDetalle? Detalle { get; set; }
@@ -127,6 +139,9 @@
     [Parameter] public bool Editando { get; set; }
     [Parameter] public EventCallback<PedidosDetalle> OnConfirmar { get; set; }
     [Parameter] public EventCallback OnCancelar { get; set; }
+    private bool mostrarModalImagen = false;
+    private string mensajeModeracion = string.Empty;
+    private bool verificandoImagen = false;
 
     private async Task Confirmar()
     {
@@ -178,20 +193,33 @@
                 continue;
             }
 
+            verificandoImagen = true;
+            StateHasChanged();
+
             try
             {
-                await using var stream = archivo.OpenReadStream(maximoBytes);
-                using var memoria = new MemoryStream();
-                await stream.CopyToAsync(memoria);
+                var (esValida, mensaje, bytes) = await moderacionImagenService.ValidarArchivoAsync(archivo, maximoBytes);
+
+                if (!esValida || bytes is null)
+                {
+                    mensajeModeracion = mensaje;
+                    mostrarModalImagen = true;
+                    continue;
+                }
 
                 Detalle.Referencias.Add(new PedidosReferencias
                 {
-                    Imagen = $"data:{archivo.ContentType};base64,{Convert.ToBase64String(memoria.ToArray())}"
+                    Imagen = $"data:{archivo.ContentType};base64,{Convert.ToBase64String(bytes)}"
                 });
             }
             catch
             {
                 toastService.ShowError("No se pudo cargar una de las imágenes");
+            }
+            finally
+            {
+                verificandoImagen = false;
+                StateHasChanged();
             }
         }
     }
