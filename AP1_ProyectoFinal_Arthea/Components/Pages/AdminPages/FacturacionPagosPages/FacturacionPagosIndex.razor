@@ -55,7 +55,7 @@
                         </div>
 
                         <div class="facturacion-pedido-cuerpo">
-                            @foreach (var detalle in pedido.PedidosDetalle.Where(d => d.EstadoAprobacion == "Aprobado").OrderBy(d => d.DetalleId))
+                            @foreach (var detalle in pedido.PedidosDetalle.Where(d => d.Estado == "Aprobado").OrderBy(d => d.DetalleId))
                             {
                                 <div class="facturacion-articulo">
                                     <div class="facturacion-articulo-info">
@@ -73,7 +73,7 @@
                             <div class="facturacion-resumen">
                                 <h5><i class="bi bi-receipt-cutoff"></i> Resumen de facturación</h5>
 
-                                @foreach (var detalle in pedido.PedidosDetalle.Where(d => d.EstadoAprobacion == "Aprobado"))
+                                @foreach (var detalle in pedido.PedidosDetalle.Where(d => d.Estado == "Aprobado"))
                                 {
                                     <div class="facturacion-resumen-fila">
                                         <span>@NombreArticulo(detalle) × @detalle.Cantidad</span>
@@ -123,7 +123,7 @@
 
                         <div>
                             <span>Artículos</span>
-                            <strong>@pedidoPagar.PedidosDetalle.Count(d => d.EstadoAprobacion == "Aprobado")</strong>
+                            <strong>@pedidoPagar.PedidosDetalle.Count(d => d.Estado == "Aprobado")</strong>
                         </div>
 
                         <div class="facturacion-modal-total">

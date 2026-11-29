@@ -192,13 +192,13 @@
                                         @if (detalle.ServicioId.HasValue)
                                         {
                                             <div class="historial-dato">
-                                                <span class="historial-etiqueta">Estado de aprobación</span>
-                                                <span class="historial-valor">@detalle.EstadoAprobacion</span>
+                                                <span class="historial-etiqueta">Estado del servicio</span>
+                                                <span class="historial-valor">@detalle.Estado</span>
                                             </div>
                                         }
                                     </div>
 
-                                    @if (detalle.EstadoAprobacion == "Rechazado" && !string.IsNullOrWhiteSpace(detalle.MotivoRechazo))
+                                    @if (detalle.Estado == "Rechazado" && !string.IsNullOrWhiteSpace(detalle.MotivoRechazo))
                                     {
                                         <div class="historial-rechazo-detalle">
                                             <div class="historial-rechazo-titulo"><i class="bi bi-exclamation-circle"></i> Motivo del rechazo</div>
@@ -402,10 +402,9 @@
 
     private string NombreEstado(string estado) => estado switch
     {
-        "PendienteAprobacion" => "En aprobación",
+        "Pendiente" => "Pendiente",
         "PendientePago" => "Pendiente de pago",
         "EnProceso" => "En proceso",
-        "En preparación" => "En preparación",
         "Completado" => "Completado",
         _ => estado
     };
@@ -414,7 +413,7 @@
     {
         "Cancelado" => "cancelado",
         "Completado" or "Entregado" or "Recibido" or "Pagado" => "pagado",
-        "PendienteAprobacion" or "PendientePago" or "Pendiente" => "pendiente",
+        "PendientePago" or "Pendiente" => "pendiente",
         _ => "pendiente"
     };
 

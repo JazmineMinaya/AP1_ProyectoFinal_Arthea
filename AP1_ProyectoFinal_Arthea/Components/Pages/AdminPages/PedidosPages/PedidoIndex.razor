@@ -84,33 +84,60 @@
                         <PropertyColumn Property="p => p.Total" Title="Total" Format="N2" Sortable="true" />
 
                         <TemplateColumn Title="Estado" Sortable="true" SortBy="GridSort<Pedidos>.ByAscending(p => p.Estado)">
-                            <span class="estado-pedido @context.Estado.ToLower().Replace(" ", "-")">@context.Estado</span>
+                            <span class="estado-pedido @context.Estado.ToLower().Replace(" ", "-")">
+                                @(context.Estado switch
+                                {
+                                    "PendientePago" => "Pendiente de pago",
+                                    "PendienteAprobacion" => "Pendiente",
+                                    "EnProceso" => "En proceso",
+                                    _ => context.Estado
+                                })
+                            </span>
                         </TemplateColumn>
 
-                        <TemplateColumn Title="Aprobaciones">
+                        <TemplateColumn Title="Estado de solicitudes">
                             @{
-                                var aprobados = context.PedidosDetalle.Count(d => d.EstadoAprobacion == "Aprobado");
-                                var pendientes = context.PedidosDetalle.Count(d => d.EstadoAprobacion == "Pendiente");
-                                var rechazados = context.PedidosDetalle.Count(d => d.EstadoAprobacion == "Rechazado");
-                                var vencidos = context.PedidosDetalle.Count(d => d.EstadoAprobacion == "Vencido");
+                                var aprobados = context.PedidosDetalle.Count(d => d.ServicioId.HasValue && d.Estado == "Aprobado");
+                                var pendientes = context.PedidosDetalle.Count(d => d.ServicioId.HasValue && d.Estado == "Pendiente");
+                                var rechazados = context.PedidosDetalle.Count(d => d.ServicioId.HasValue && d.Estado == "Rechazado");
+                                var vencidos = context.PedidosDetalle.Count(d => d.ServicioId.HasValue && d.Estado == "Vencido");
+                                var enProceso = context.PedidosDetalle.Count(d => d.ServicioId.HasValue && d.Estado == "EnProceso");
+                                var entregados = context.PedidosDetalle.Count(d => d.ServicioId.HasValue && d.Estado == "Entregado");
+                                var completados = context.PedidosDetalle.Count(d => d.ServicioId.HasValue && d.Estado == "Completado");
                             }
 
                             <div class="d-flex flex-column gap-1">
-                                @if (aprobados > 0)
-                                {
-                                    <span class="aprobacion-aprobada"><i class="bi bi-check-circle"></i> Aprobados: @aprobados</span>
-                                }
                                 @if (pendientes > 0)
                                 {
-                                    <span class="aprobacion-pendiente"><i class="bi bi-clock"></i> Pendientes: @pendientes</span>
+                                    <span class="aprobacion-pendiente">Pendientes: @pendientes</span>
+                                }
+                                @if (aprobados > 0)
+                                {
+                                    <span class="aprobacion-aprobada">Aprobados: @aprobados</span>
                                 }
                                 @if (rechazados > 0)
                                 {
-                                    <span class="aprobacion-rechazada"><i class="bi bi-x-circle"></i> Rechazados: @rechazados</span>
+                                    <span class="aprobacion-rechazada">Rechazados: @rechazados</span>
                                 }
                                 @if (vencidos > 0)
                                 {
-                                    <span class="aprobacion-vencida"><i class="bi bi-hourglass-bottom"></i> Vencidos: @vencidos</span>
+                                    <span class="aprobacion-vencida">Vencidos: @vencidos</span>
+                                }
+                                @if (enProceso > 0)
+                                {
+                                    <span class="aprobacion-proceso">En proceso: @enProceso</span>
+                                }
+                                @if (entregados > 0)
+                                {
+                                    <span class="aprobacion-entregada">Entregados: @entregados</span>
+                                }
+                                @if (completados > 0)
+                                {
+                                    <span class="aprobacion-completada">Completados: @completados</span>
+                                }
+                                @if (!context.PedidosDetalle.Any(d => d.ServicioId.HasValue))
+                                {
+                                    <span class="text-muted">No aplica</span>
                                 }
                             </div>
                         </TemplateColumn>

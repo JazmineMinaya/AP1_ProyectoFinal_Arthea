@@ -38,7 +38,10 @@ public partial class PedidosDetalle
 
     public string? ContactoEntrega { get; set; }
 
-    public string EstadoAprobacion { get; set; } = "Pendiente";
+    public string Estado { get; set; } = "Pendiente";
+
+    public DateTime? FechaEntrega { get; set; }
+    public DateTime? FechaCompletado { get; set; }
 
     public DateTime? FechaRespuesta { get; set; }
 
