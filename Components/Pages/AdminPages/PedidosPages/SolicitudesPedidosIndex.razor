@@ -139,58 +139,131 @@
 
                 <div class="modal-body">
 
-                    <div class="solicitud-detalle-grid">
-                        <div>
-                            <p><strong>Comprador:</strong> @NombreComprador(detalleVisualizar)</p>
-                            <p><strong>Fecha:</strong> @detalleVisualizar.Pedido?.Fecha.ToString("dd/MM/yyyy hh:mm tt")</p>
-                            <p><strong>Servicio:</strong> @detalleVisualizar.Servicio?.Nombre</p>
-                            <p><strong>Artista:</strong> @NombreArtista(detalleVisualizar)</p>
-                        </div>
+                    @* Información de la solicitud *@
+                    <div class="solicitud-seccion">
+                        <div class="solicitud-seccion-titulo"><i class="bi bi-person-lines-fill"></i> Información de la solicitud</div>
 
-                        <div>
-                            <p><strong>Cantidad:</strong> @detalleVisualizar.Cantidad</p>
-                            <p><strong>Precio:</strong> @detalleVisualizar.Precio.ToString("C", CulturaRD)</p>
-                            <p><strong>Subtotal:</strong> @detalleVisualizar.Subtotal.ToString("C", CulturaRD)</p>
-                            <p><strong>Estado:</strong> @NombreEstado(detalleVisualizar.EstadoAprobacion)</p>
+                        <div class="solicitud-datos-grid">
+                            <div class="solicitud-dato">
+                                <span class="solicitud-etiqueta">Comprador</span>
+                                <span class="solicitud-valor">@NombreComprador(detalleVisualizar)</span>
+                            </div>
+
+                            <div class="solicitud-dato">
+                                <span class="solicitud-etiqueta">Fecha de solicitud</span>
+                                <span class="solicitud-valor">@detalleVisualizar.Pedido?.Fecha.ToString("dd/MM/yyyy hh:mm tt")</span>
+                            </div>
+
+                            <div class="solicitud-dato">
+                                <span class="solicitud-etiqueta">Servicio</span>
+                                <span class="solicitud-valor">@detalleVisualizar.Servicio?.Nombre</span>
+                            </div>
+
+                            <div class="solicitud-dato">
+                                <span class="solicitud-etiqueta">Artista</span>
+                                <span class="solicitud-valor">@NombreArtista(detalleVisualizar)</span>
+                            </div>
                         </div>
                     </div>
 
-                    <hr />
+                    @* Detalle económico *@
+                    <div class="solicitud-seccion">
+                        <div class="solicitud-seccion-titulo"><i class="bi bi-receipt"></i> Detalle económico</div>
 
-                    <p><strong>Requerimientos:</strong> @detalleVisualizar.Requerimientos</p>
-                    <p><strong>Modalidad de entrega:</strong> @detalleVisualizar.ModalidadEntrega</p>
+                        <div class="solicitud-economia">
+                            <div class="solicitud-economia-item">
+                                <span>Cantidad</span>
+                                <strong>@detalleVisualizar.Cantidad</strong>
+                            </div>
 
-                    @if (detalleVisualizar.ModalidadEntrega == "Digital")
-                    {
-                        <p><strong>Medio de entrega:</strong> @detalleVisualizar.MedioEntrega</p>
-                        <p><strong>Contacto:</strong> @detalleVisualizar.ContactoEntrega</p>
-                    }
-                    else if (detalleVisualizar.ModalidadEntrega == "Presencial")
-                    {
-                        <p><strong>Dirección de entrega:</strong> @detalleVisualizar.DireccionEntrega</p>
-                    }
+                            <div class="solicitud-economia-item">
+                                <span>Precio unitario</span>
+                                <strong>@detalleVisualizar.Precio.ToString("C", CulturaRD)</strong>
+                            </div>
 
-                    @if (!string.IsNullOrWhiteSpace(detalleVisualizar.EnlaceReferencia))
-                    {
-                        <p><strong>Enlace de referencia:</strong> <a href="@detalleVisualizar.EnlaceReferencia" target="_blank" rel="noopener noreferrer">Abrir referencia</a></p>
-                    }
+                            <div class="solicitud-economia-total">
+                                <span>Subtotal</span>
+                                <strong>@detalleVisualizar.Subtotal.ToString("C", CulturaRD)</strong>
+                            </div>
+                        </div>
 
-                    @if (detalleVisualizar.Referencias.Any())
-                    {
-                        <p><strong>Referencias:</strong></p>
-                        <div class="solicitud-referencias">
-                            @foreach (var referencia in detalleVisualizar.Referencias)
+                        <div class="solicitud-estado-fila">
+                            <span class="solicitud-etiqueta">Estado de aprobación</span>
+                            <span class="solicitud-estado @detalleVisualizar.EstadoAprobacion.ToLower()">@NombreEstado(detalleVisualizar.EstadoAprobacion)</span>
+                        </div>
+                    </div>
+
+                    @* Entrega y requerimientos *@
+                    <div class="solicitud-seccion">
+                        <div class="solicitud-seccion-titulo"><i class="bi bi-box-seam"></i> Entrega y requerimientos</div>
+
+                        <div class="solicitud-dato solicitud-requerimientos">
+                            <span class="solicitud-etiqueta">Requerimientos</span>
+                            <span class="solicitud-valor">@detalleVisualizar.Requerimientos</span>
+                        </div>
+
+                        <div class="solicitud-datos-grid">
+                            <div class="solicitud-dato">
+                                <span class="solicitud-etiqueta">Modalidad de entrega</span>
+                                <span class="solicitud-valor">@detalleVisualizar.ModalidadEntrega</span>
+                            </div>
+
+                            @if (detalleVisualizar.ModalidadEntrega == "Digital")
                             {
-                                <a href="@referencia.Imagen" target="_blank" rel="noopener noreferrer">
-                                    <img src="@referencia.Imagen" alt="Referencia del servicio" class="solicitud-referencia-imagen" />
+                                <div class="solicitud-dato">
+                                    <span class="solicitud-etiqueta">Medio de entrega</span>
+                                    <span class="solicitud-valor">@detalleVisualizar.MedioEntrega</span>
+                                </div>
+
+                                <div class="solicitud-dato">
+                                    <span class="solicitud-etiqueta">Contacto</span>
+                                    <span class="solicitud-valor">@detalleVisualizar.ContactoEntrega</span>
+                                </div>
+                            }
+                            else if (detalleVisualizar.ModalidadEntrega == "Presencial")
+                            {
+                                <div class="solicitud-dato">
+                                    <span class="solicitud-etiqueta">Dirección de entrega</span>
+                                    <span class="solicitud-valor">@detalleVisualizar.DireccionEntrega</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    @* Referencias artísticas *@
+                    @if (!string.IsNullOrWhiteSpace(detalleVisualizar.EnlaceReferencia) || detalleVisualizar.Referencias.Any())
+                    {
+                        <div class="solicitud-seccion">
+                            <div class="solicitud-seccion-titulo"><i class="bi bi-images"></i> Referencias artísticas</div>
+
+                            @if (!string.IsNullOrWhiteSpace(detalleVisualizar.EnlaceReferencia))
+                            {
+                                <a class="solicitud-enlace" href="@detalleVisualizar.EnlaceReferencia" target="_blank" rel="noopener noreferrer">
+                                    <i class="bi bi-box-arrow-up-right"></i> Abrir enlace de referencia
                                 </a>
+                            }
+
+                            @if (detalleVisualizar.Referencias.Any())
+                            {
+                                <div class="solicitud-referencias">
+                                    @foreach (var referencia in detalleVisualizar.Referencias)
+                                    {
+                                        <a href="@referencia.Imagen" target="_blank" rel="noopener noreferrer">
+                                            <img src="@referencia.Imagen" alt="Referencia del servicio" class="solicitud-referencia-imagen" />
+                                        </a>
+                                    }
+                                </div>
                             }
                         </div>
                     }
 
+                    @* Motivo del rechazo *@
                     @if (!string.IsNullOrWhiteSpace(detalleVisualizar.MotivoRechazo))
                     {
-                        <p class="solicitud-motivo"><strong>Motivo del rechazo:</strong> @detalleVisualizar.MotivoRechazo</p>
+                        <div class="solicitud-rechazo-detalle">
+                            <div class="solicitud-rechazo-titulo"><i class="bi bi-exclamation-circle"></i> Motivo del rechazo</div>
+                            <p>@detalleVisualizar.MotivoRechazo</p>
+                        </div>
                     }
 
                 </div>
@@ -383,6 +456,7 @@
     private bool PuedeResponder(PedidosDetalle detalle) => detalle.ServicioId.HasValue && detalle.EstadoAprobacion == "Pendiente" && detalle.Pedido?.Estado == "PendienteAprobacion";
 
     private void Visualizar(PedidosDetalle detalle) => detalleVisualizar = detalle;
+
     private void CerrarVisualizacion()
     {
         if (procesando) return;

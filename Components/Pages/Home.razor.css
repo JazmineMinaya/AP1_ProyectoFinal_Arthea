@@ -340,7 +340,9 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    flex: 1;
+    flex: none;
+    width: 100%;
+    min-height: 42px;
     margin-top: auto;
     padding: 9px 12px;
     background-color: #F4EBDD;

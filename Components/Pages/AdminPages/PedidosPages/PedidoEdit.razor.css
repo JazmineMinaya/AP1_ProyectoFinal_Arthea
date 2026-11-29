@@ -289,3 +289,17 @@
         overflow-x: auto;
     }
 }
+
+/* Igualar tamaño de botones Editar y Eliminar del detalle */
+.arthea-pedidos-edit .detalle-servicios .table .btn-outline-primary,
+.arthea-pedidos-edit .detalle-servicios .table .btn-danger {
+    width: 42px;
+    height: 38px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    font-size: 16px;
+    line-height: 1;
+}

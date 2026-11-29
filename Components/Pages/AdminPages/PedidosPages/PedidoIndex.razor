@@ -71,8 +71,12 @@
 
                         <PropertyColumn Property="p => p.PedidoId" Title="PedidoId" Sortable="true" />
 
-                        <TemplateColumn Title="Cliente" Sortable="true" SortBy="GridSort<Pedidos>.ByAscending(p => p.Cliente!.Usuario!.Nombres)">
-                            @($"{context.Cliente?.Usuario?.Nombres} {context.Cliente?.Usuario?.Apellidos}")
+                        <TemplateColumn Title="Cliente" Sortable="true" SortBy="GridSort<Pedidos>.ByAscending(p => p.Usuario!.Nombres)">
+                            @{
+                                var usuario = context.Usuario ?? context.Cliente?.Usuario;
+                                var nombre = $"{usuario?.Nombres} {usuario?.Apellidos}".Trim();
+                            }
+                            @(string.IsNullOrWhiteSpace(nombre) ? "Usuario no encontrado" : nombre)
                         </TemplateColumn>
 
                         <PropertyColumn Property="p => p.Fecha" Title="Fecha" Format="dd/MM/yyyy" Sortable="true" />
@@ -94,19 +98,19 @@
                             <div class="d-flex flex-column gap-1">
                                 @if (aprobados > 0)
                                 {
-                                    <span class="text-success"><i class="bi bi-check-circle"></i> Aprobados: @aprobados</span>
+                                    <span class="aprobacion-aprobada"><i class="bi bi-check-circle"></i> Aprobados: @aprobados</span>
                                 }
                                 @if (pendientes > 0)
                                 {
-                                    <span class="text-warning"><i class="bi bi-clock"></i> Pendientes: @pendientes</span>
+                                    <span class="aprobacion-pendiente"><i class="bi bi-clock"></i> Pendientes: @pendientes</span>
                                 }
                                 @if (rechazados > 0)
                                 {
-                                    <span class="text-danger"><i class="bi bi-x-circle"></i> Rechazados: @rechazados</span>
+                                    <span class="aprobacion-rechazada"><i class="bi bi-x-circle"></i> Rechazados: @rechazados</span>
                                 }
                                 @if (vencidos > 0)
                                 {
-                                    <span class="text-secondary"><i class="bi bi-hourglass-bottom"></i> Vencidos: @vencidos</span>
+                                    <span class="aprobacion-vencida"><i class="bi bi-hourglass-bottom"></i> Vencidos: @vencidos</span>
                                 }
                             </div>
                         </TemplateColumn>
@@ -119,10 +123,6 @@
                             @if (context.Estado == "Pendiente" && context.EstadoPago == "Pendiente" && context.FechaConfirmacion == null)
                             {
                                 <a href="/Pedidos/Edit/@context.PedidoId" class="btn btn-outline-primary bi bi-pencil-square" title="Modificar pedido"></a>
-                            }
-                            else
-                            {
-                                <span class="text-muted" title="Este pedido ya no puede modificarse"><i class="bi bi-lock"></i></span>
                             }
                         </TemplateColumn>
 

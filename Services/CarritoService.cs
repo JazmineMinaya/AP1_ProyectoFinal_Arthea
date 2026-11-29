@@ -68,22 +68,34 @@ public class CarritoService(
             if (obra == null || obra.Cantidad < detalle.Cantidad)
                 return false;
 
+            var existente = await contexto.PedidosDetalles.FirstOrDefaultAsync(d => d.PedidoId == pedido.PedidoId && d.ObraId == obra.ObraId);
+
             var cantidadEnCarrito = await contexto.PedidosDetalles.Where(d => d.PedidoId == pedido.PedidoId && d.ObraId == obra.ObraId).SumAsync(d => d.Cantidad);
 
             if (cantidadEnCarrito + detalle.Cantidad > obra.Cantidad)
                 return false;
 
-            contexto.PedidosDetalles.Add(new PedidosDetalle
+            if (existente != null)
             {
-                PedidoId = pedido.PedidoId,
-                ObraId = obra.ObraId,
-                ServicioId = null,
-                Cantidad = detalle.Cantidad,
-                Precio = Convert.ToDouble(obra.Precio),
-                EstadoAprobacion = "Pendiente"
-            });
+                var subtotalAnterior = existente.Subtotal;
+                existente.Cantidad += detalle.Cantidad;
+                existente.Precio = Convert.ToDouble(obra.Precio);
+                pedido.Total += existente.Subtotal - subtotalAnterior;
+            }
+            else
+            {
+                contexto.PedidosDetalles.Add(new PedidosDetalle
+                {
+                    PedidoId = pedido.PedidoId,
+                    ObraId = obra.ObraId,
+                    ServicioId = null,
+                    Cantidad = detalle.Cantidad,
+                    Precio = Convert.ToDouble(obra.Precio),
+                    EstadoAprobacion = "Pendiente"
+                });
 
-            pedido.Total += detalle.Cantidad * Convert.ToDouble(obra.Precio);
+                pedido.Total += detalle.Cantidad * Convert.ToDouble(obra.Precio);
+            }
         }
         else
         {

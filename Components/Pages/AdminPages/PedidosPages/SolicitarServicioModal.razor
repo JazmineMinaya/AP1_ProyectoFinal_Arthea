@@ -87,11 +87,41 @@
                             <InputText class="form-control" @bind-Value="Detalle.ContactoEntrega" placeholder="Correo, número o enlace para recibir el servicio" />
                         </div>
                     }
-
+                   
                     @* Imágenes de referencia *@
                     <div class="mb-3">
                         <label class="form-label"><strong>Imágenes de referencia (máximo 3)</strong></label>
-                        <InputFile class="form-control" OnChange="CargarReferencias" multiple accept=".jpg,.jpeg,.png,.webp" />
+                        <p class="referencia-descripcion">Puede agregar hasta tres imágenes de referencia.</p>
+
+                        <div class="referencias-contenedor">
+                            @for (int i = 0; i < 3; i++)
+                            {
+                                var posicion = i;
+                                var referencia = Detalle.Referencias.ElementAtOrDefault(posicion);
+
+                                <div class="referencia-item">
+                                    <span class="referencia-titulo">Imagen @(posicion + 1) (opcional)</span>
+
+                                    <div class="referencia-cuadro">
+                                        @if (referencia is not null)
+                                        {
+                                            <img src="@referencia.Imagen" alt="Imagen de referencia" class="referencia-vista" />
+                                            <button type="button" class="referencia-eliminar" title="Eliminar imagen" @onclick="() => QuitarReferencia(referencia)">
+                                                <i class="bi bi-x"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <label class="referencia-agregar" title="Agregar imagen">
+                                                <i class="bi bi-plus-lg"></i>
+                                                <InputFile class="referencia-input" OnChange="CargarReferencias" accept=".jpg,.jpeg,.png,.webp" />
+                                            </label>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
                         <small class="text-muted">Formatos JPG, PNG o WEBP. Máximo 3 imágenes de 2 MB cada una.</small>
                     </div>
 
