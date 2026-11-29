@@ -7,6 +7,7 @@
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 @inject IWebHostEnvironment environment
+@inject ModeracionImagenService moderacionImagenService
 
 <PageTitle>Modificar Servicio</PageTitle>
 
@@ -50,6 +51,12 @@
                                     </label>
 
                                     <InputFile id="@($"imagen{indice}")" @key="versionesImagen[indice]" class="d-none" accept=".jpg,.jpeg,.png" OnChange="e => SeleccionarImagen(e, indice)" />
+                                    @if (verificandoImagenes[indice])
+                                    {
+                                        <small class="text-muted d-block mt-1">
+                                            <span class="spinner-border spinner-border-sm me-1"></span> Verificando...
+                                        </small>
+                                    }
 
                                     @if (!string.IsNullOrEmpty(imagenesPreview[indice]) && indice > 0)
                                     {
@@ -197,6 +204,10 @@
     </div>
 </div>
 
+<ModalImagenExplicita Mostrar="mostrarModalImagen"
+                      Mensaje="@mensajeModeracion"
+                      OnCerrar="() => mostrarModalImagen = false" />
+
 @code {
     [Parameter]
     public int ServicioId { get; set; }
@@ -208,6 +219,9 @@
     private string?[] imagenesPreview = new string?[5];
     private string?[] imagenesOriginales = new string?[5];
     private int[] versionesImagen = new int[5];
+    private bool mostrarModalImagen = false;
+    private string mensajeModeracion = string.Empty;
+    private bool[] verificandoImagenes = new bool[5];
 
     protected override async Task OnInitializedAsync()
     {
@@ -330,26 +344,29 @@
     private async Task SeleccionarImagen(InputFileChangeEventArgs archivoSeleccionado, int indice)
     {
         var imagen = archivoSeleccionado.File;
-        var formatos = new[] { "image/jpeg", "image/png" };
+    verificandoImagenes[indice] = true;
+    StateHasChanged();
 
-        if (!formatos.Contains(imagen.ContentType.ToLowerInvariant()))
-        {
-            toastService.ShowError("Solo se permiten imágenes JPG, JPEG y PNG");
-            return;
-        }
+    try
+    {
+        var (esValida, mensaje, bytes) = await moderacionImagenService.ValidarArchivoAsync(imagen);
 
-        if (imagen.Size > 5 * 1024 * 1024)
+        if (!esValida || bytes is null)
         {
-            toastService.ShowError("Cada imagen no puede superar los 5 MB");
+            imagenesSeleccionadas[indice] = null;
+            versionesImagen[indice]++;
+            mensajeModeracion = mensaje;
+            mostrarModalImagen = true;
             return;
         }
 
         imagenesSeleccionadas[indice] = imagen;
-
-        using var memoria = new MemoryStream();
-        await imagen.OpenReadStream(5 * 1024 * 1024).CopyToAsync(memoria);
-
-        imagenesPreview[indice] = $"data:{imagen.ContentType};base64,{Convert.ToBase64String(memoria.ToArray())}";
+        imagenesPreview[indice] = $"data:{imagen.ContentType};base64,{Convert.ToBase64String(bytes)}";
+    }
+    finally
+    {
+        verificandoImagenes[indice] = false;
+    }
     }
 
     private void QuitarImagen(int indice)

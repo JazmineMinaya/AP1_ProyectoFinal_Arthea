@@ -1,4 +1,5 @@
 ﻿@page "/Administradores/Index"
+
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "Administrador")]
 
@@ -92,7 +93,7 @@
                             @(context.Usuario?.Estado == true ? "Activo" : "Inactivo")
                         </TemplateColumn>
 
-                        <TemplateColumn Title="Opciones" Align="Align.Center">
+                        <TemplateColumn Title="Opciones" Align="Microsoft.AspNetCore.Components.QuickGrid.Align.Center">
                             <a href="/Administradores/Edit/@context.AdministradorId" class="btn btn-outline-primary bi bi-pencil-square"></a>
                         </TemplateColumn>
                     </QuickGrid>

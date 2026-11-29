@@ -1,0 +1,44 @@
+@if (Mostrar)
+{
+    <div class="arthea-moderacion-fondo" @onclick="Cerrar">
+        <div class="arthea-moderacion-modal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="tituloModeracion"
+             @onclick:stopPropagation="true">
+
+            <div class="arthea-moderacion-header">
+                <h5 id="tituloModeracion">
+                    <i class="bi bi-shield-exclamation me-2"></i>Imagen no permitida
+                </h5>
+                <button type="button" class="btn-close" aria-label="Cerrar" @onclick="Cerrar"></button>
+            </div>
+
+            <div class="arthea-moderacion-body">
+                <p class="mb-2">
+                    <strong>@(string.IsNullOrWhiteSpace(Mensaje)
+                        ? "La imagen seleccionada contiene contenido explícito y no puede subirse a Arthea."
+                        : Mensaje)</strong>
+                </p>
+                <p class="texto-secundario mb-0">
+                    Por favor, selecciona una fotografía que cumpla con las normas de la galería antes de continuar.
+                </p>
+            </div>
+
+            <div class="arthea-moderacion-footer">
+                <button type="button" class="btn-entendido" @onclick="Cerrar">Entendido</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Mostrar { get; set; }
+    [Parameter] public string Mensaje { get; set; } = string.Empty;
+    [Parameter] public EventCallback OnCerrar { get; set; }
+
+    private async Task Cerrar()
+    {
+        await OnCerrar.InvokeAsync();
+    }
+}

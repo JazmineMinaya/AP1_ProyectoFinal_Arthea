@@ -24,6 +24,7 @@ builder.Services.AddScoped<ClientesService>();
 builder.Services.AddScoped<ObrasService>();
 builder.Services.AddScoped<PedidosService>();
 builder.Services.AddScoped<PortafoliosService>();
+builder.Services.AddHttpClient<ModeracionImagenService>();
 builder.Services.AddScoped<CarritoService>();
 builder.Services.AddScoped<RegistroService>();
 builder.Services.AddScoped<HistorialService>();
