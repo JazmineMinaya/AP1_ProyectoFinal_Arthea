@@ -136,6 +136,7 @@
                             <div class="artista-card servicio-card" @key="obra.ObraId">
                                 <div class="artista-imagen">
                                     <img src="@ObtenerFoto(obra.ImagenUrl)" alt="Imagen de @obra.Titulo" />
+                                    <span class="obra-disponibilidad">@(obra.Estado == "Disponible" && obra.Cantidad > 0 ? "Disponible" : "No disponible")</span>
                                 </div>
 
                                 <div class="artista-informacion">
@@ -195,6 +196,7 @@
                             <div class="artista-card servicio-card" @key="servicio.ServicioId">
                                 <div class="artista-imagen">
                                     <img src="@ObtenerFoto(servicio.Imagen1)" alt="Imagen de @servicio.Nombre" />
+                                    <span class="obra-disponibilidad">@(servicio.Estado ? "Disponible" : "No disponible")</span>
                                 </div>
 
                                 <div class="artista-informacion">
@@ -566,7 +568,7 @@
             }
             else if (categoriaSeleccionada == "Servicios")
             {
-                var resultado = await serviciosService.GetList(s => s.ServicioId > 0 && s.Estado);
+                var resultado = await serviciosService.GetList(s => s.ServicioId > 0);
                 ListaServicios = resultado.Value ?? new();
             }
             else if (categoriaSeleccionada == "Obras")
