@@ -75,7 +75,8 @@ public class HistorialService(
 
         return (resultado.Value ?? new())
             .SelectMany(p => p.PedidosDetalle
-                .Where(d => d.Estado != "Rechazado" && ((d.Obra != null && d.Obra.Artista?.UsuarioId == usuarioId)
+                .Where(d => d.Estado != "Rechazado" && d.Estado != "Vencido" && d.Estado != "Pendiente"
+                    && ((d.Obra != null && d.Obra.Artista?.UsuarioId == usuarioId)
                     || (d.Servicio != null && d.Servicio.Artista?.UsuarioId == usuarioId)))
                 .Select(d => new VentaArtista
                 {
@@ -92,7 +93,9 @@ public class HistorialService(
                     Factura = p.Factura?.NumeroFactura,
                     FechaFactura = p.Factura?.Fecha,
                     EstadoFactura = p.Factura?.Estado,
-                    FechaPago = p.FechaPago
+                    FechaPago = p.FechaPago,
+                    FechaEntrega = d.FechaEntrega,
+                    FechaCompletado = d.FechaCompletado
                 }))
             .OrderByDescending(v => v.Fecha)
             .ThenByDescending(v => v.PedidoId)

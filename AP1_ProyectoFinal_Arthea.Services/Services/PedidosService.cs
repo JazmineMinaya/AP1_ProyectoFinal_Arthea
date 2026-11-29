@@ -630,10 +630,14 @@ public class PedidosService(
                 obra.Estado = "Vendida";
         }
 
-        foreach (var detalle in detallesAprobados.Where(d => d.ServicioId.HasValue))
+        foreach (var detalle in detallesAprobados)
+        {
             detalle.Estado = "EnProceso";
+            detalle.FechaEntrega = null;
+            detalle.FechaCompletado = null;
+        }
 
-        pedido.Estado = "Pagado";
+        pedido.Estado = "EnProceso";
         pedido.EstadoPago = "Pagado";
         pedido.FechaPago = DateTime.UtcNow;
 
@@ -655,13 +659,18 @@ public class PedidosService(
 
     public async Task<Result> MarcarEntregadoDetalle(int detalleId, string usuarioId)
     {
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            return Result.Success(false);
+
         await using var contexto = await contextFactory.CreateDbContextAsync();
+        await using var transaccion = await contexto.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
 
         var detalle = await contexto.PedidosDetalles
             .Include(d => d.Pedido)
+                .ThenInclude(p => p!.PedidosDetalle)
             .FirstOrDefaultAsync(d => d.DetalleId == detalleId);
 
-        if (detalle == null || !detalle.ServicioId.HasValue || detalle.Estado != "EnProceso" || detalle.Pedido?.EstadoPago != "Pagado")
+        if (detalle == null || detalle.Pedido == null || detalle.Estado != "EnProceso" || detalle.Pedido.EstadoPago != "Pagado" || detalle.Pedido.Estado == "Cancelado")
             return Result.Success(false);
 
         if (!await PuedeResponderDetalle(contexto, detalle, usuarioId))
@@ -670,29 +679,78 @@ public class PedidosService(
         detalle.Estado = "Entregado";
         detalle.FechaEntrega = DateTime.UtcNow;
 
-        return Result.Success(await contexto.SaveChangesAsync() > 0);
+        ActualizarEstadoPedido(detalle.Pedido);
+
+        var entregado = await contexto.SaveChangesAsync() > 0;
+
+        if (entregado)
+            await transaccion.CommitAsync();
+
+        return Result.Success(entregado);
     }
 
     public async Task<Result> ConfirmarRecepcionDetalle(int detalleId, string usuarioId)
     {
-        await using var contexto = await contextFactory.CreateDbContextAsync();
-
-        var detalle = await contexto.PedidosDetalles
-            .Include(d => d.Pedido)
-            .FirstOrDefaultAsync(d => d.DetalleId == detalleId);
-
-        if (detalle == null || !detalle.ServicioId.HasValue || detalle.Estado != "Entregado" || detalle.Pedido?.EstadoPago != "Pagado" || detalle.Pedido.UsuarioId != usuarioId)
+        if (string.IsNullOrWhiteSpace(usuarioId))
             return Result.Success(false);
 
         var usuario = await userManager.FindByIdAsync(usuarioId);
 
-        if (usuario == null || !usuario.Estado || !await userManager.IsInRoleAsync(usuario, "Cliente"))
+        if (usuario == null || !usuario.Estado)
+            return Result.Success(false);
+
+        if (!await userManager.IsInRoleAsync(usuario, "Cliente") && !await userManager.IsInRoleAsync(usuario, "Administrador"))
+            return Result.Success(false);
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        await using var transaccion = await contexto.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
+        var detalle = await contexto.PedidosDetalles
+            .Include(d => d.Pedido)
+                .ThenInclude(p => p!.PedidosDetalle)
+            .FirstOrDefaultAsync(d => d.DetalleId == detalleId);
+
+        if (detalle == null || detalle.Pedido == null || detalle.Estado != "Entregado" || detalle.Pedido.EstadoPago != "Pagado" || detalle.Pedido.Estado == "Cancelado" || detalle.Pedido.UsuarioId != usuarioId)
             return Result.Success(false);
 
         detalle.Estado = "Completado";
         detalle.FechaCompletado = DateTime.UtcNow;
 
-        return Result.Success(await contexto.SaveChangesAsync() > 0);
+        ActualizarEstadoPedido(detalle.Pedido);
+
+        var completado = await contexto.SaveChangesAsync() > 0;
+
+        if (completado)
+            await transaccion.CommitAsync();
+
+        return Result.Success(completado);
+    }
+
+    private void ActualizarEstadoPedido(Pedidos pedido)
+    {
+        if (pedido.EstadoPago != "Pagado" || pedido.Estado == "Cancelado")
+            return;
+
+        var detalles = pedido.PedidosDetalle
+            .Where(d => d.Estado != "Rechazado" && d.Estado != "Vencido")
+            .ToList();
+
+        if (!detalles.Any())
+            return;
+
+        if (detalles.All(d => d.Estado == "Completado"))
+        {
+            pedido.Estado = "Completado";
+            pedido.FechaRecepcion = DateTime.UtcNow;
+        }
+        else if (detalles.All(d => d.Estado == "Entregado" || d.Estado == "Completado"))
+        {
+            pedido.Estado = "Entregado";
+        }
+        else
+        {
+            pedido.Estado = "EnProceso";
+        }
     }
 
     public async Task<Result> Preparar(int pedidoId)
@@ -742,12 +800,22 @@ public class PedidosService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
 
-        var pedido = await contexto.Pedidos.FindAsync(pedidoId);
+        var pedido = await contexto.Pedidos
+            .Include(p => p.PedidosDetalle)
+            .FirstOrDefaultAsync(p => p.PedidoId == pedidoId);
 
         if (pedido == null || pedido.Estado != "Entregado" || pedido.EstadoPago != "Pagado")
             return Result.Success(false);
 
+        var detalles = pedido.PedidosDetalle
+            .Where(d => d.Estado != "Rechazado" && d.Estado != "Vencido")
+            .ToList();
+
+        if (!detalles.Any() || !detalles.All(d => d.Estado == "Completado"))
+            return Result.Success(false);
+
         pedido.Estado = "Completado";
+        pedido.FechaRecepcion = DateTime.UtcNow;
 
         return Result.Success(await contexto.SaveChangesAsync() > 0);
     }

@@ -16,4 +16,6 @@ public class VentaArtista
     public DateTime? FechaFactura { get; set; }
     public string? EstadoFactura { get; set; }
     public DateTime? FechaPago { get; set; }
+    public DateTime? FechaEntrega { get; set; }
+    public DateTime? FechaCompletado { get; set; }
 }
