@@ -3,25 +3,37 @@
     --arthea-linea: 205px;
 }
 
-/* Icono del calendario */
-.arthea-pedidos-index ::deep input[type="date"]::-webkit-calendar-picker-indicator {
-    cursor: pointer;
-    opacity: 0.65;
-}
+    /* Icono del calendario */
+    .arthea-pedidos-index ::deep input[type="date"]::-webkit-calendar-picker-indicator {
+        cursor: pointer;
+        opacity: 0.65;
+    }
 
-/* Colores de aprobaciones */
-.arthea-pedidos-index ::deep .aprobacion-aprobada {
-    color: #6F806B;
-}
+    /* Colores de estados */
+    .arthea-pedidos-index ::deep .aprobacion-aprobada {
+        color: #6F806B;
+    }
 
-.arthea-pedidos-index ::deep .aprobacion-pendiente {
-    color: #A18A63;
-}
+    .arthea-pedidos-index ::deep .aprobacion-pendiente {
+        color: #A18A63;
+    }
 
-.arthea-pedidos-index ::deep .aprobacion-rechazada {
-    color: #A27068;
-}
+    .arthea-pedidos-index ::deep .aprobacion-rechazada {
+        color: #A27068;
+    }
 
-.arthea-pedidos-index ::deep .aprobacion-vencida {
-    color: #8B8175;
-}
+    .arthea-pedidos-index ::deep .aprobacion-vencida {
+        color: #8B8175;
+    }
+
+    .arthea-pedidos-index ::deep .aprobacion-proceso {
+        color: #8A829B;
+    }
+
+    .arthea-pedidos-index ::deep .aprobacion-entregada {
+        color: #698A91;
+    }
+
+    .arthea-pedidos-index ::deep .aprobacion-completada {
+        color: #58765D;
+    }

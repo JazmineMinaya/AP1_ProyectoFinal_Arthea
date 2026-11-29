@@ -3,10 +3,13 @@ using AP1_ProyectoFinal_Arthea.Models;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 using Aplicada1.Core;
+using AP1_ProyectoFinal_Arthea.Data.DTOs;
 
 namespace AP1_ProyectoFinal_Arthea.Services;
 
-public class HistorialService(IDbContextFactory<Contexto> contextFactory) : IServiceResult<Pedidos, int>
+public class HistorialService(
+    IDbContextFactory<Contexto> contextFactory
+) : IServiceResult<Pedidos, int>
 {
     public async Task<Result> Guardar(Pedidos pedido)
     {
@@ -46,8 +49,8 @@ public class HistorialService(IDbContextFactory<Contexto> contextFactory) : ISer
         return await contexto.Pedidos
             .AsNoTracking()
             .Include(p => p.Factura)
-            .Include(p => p.PedidosDetalle).ThenInclude(d => d.Obra)
-            .Include(p => p.PedidosDetalle).ThenInclude(d => d.Servicio)
+            .Include(p => p.PedidosDetalle).ThenInclude(d => d.Obra).ThenInclude(o => o!.Artista)
+            .Include(p => p.PedidosDetalle).ThenInclude(d => d.Servicio).ThenInclude(s => s!.Artista)
             .Where(p => p.EstadoPago == "Pagado" || p.EstadoPago == "Reembolsado" || p.Estado == "Cancelado" || p.Estado == "Completado")
             .Where(criterio)
             .OrderByDescending(p => p.Fecha)
@@ -58,5 +61,44 @@ public class HistorialService(IDbContextFactory<Contexto> contextFactory) : ISer
     public async Task<Result> Eliminar(int pedidoId)
     {
         return Result.Success(false);
+    }
+
+    public async Task<List<VentaArtista>> GetVentasArtista(string usuarioId)
+    {
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            return new();
+
+        var resultado = await GetList(p => p.FechaConfirmacion != null && p.Estado != "Carrito"
+            && (p.EstadoPago == "Pagado" || p.EstadoPago == "Reembolsado")
+            && p.PedidosDetalle.Any(d => (d.Obra != null && d.Obra.Artista != null && d.Obra.Artista.UsuarioId == usuarioId)
+            || (d.Servicio != null && d.Servicio.Artista != null && d.Servicio.Artista.UsuarioId == usuarioId)));
+
+        return (resultado.Value ?? new())
+            .SelectMany(p => p.PedidosDetalle
+                .Where(d => d.Estado != "Rechazado" && d.Estado != "Vencido" && d.Estado != "Pendiente"
+                    && ((d.Obra != null && d.Obra.Artista?.UsuarioId == usuarioId)
+                    || (d.Servicio != null && d.Servicio.Artista?.UsuarioId == usuarioId)))
+                .Select(d => new VentaArtista
+                {
+                    PedidoId = p.PedidoId,
+                    DetalleId = d.DetalleId,
+                    Fecha = p.FechaPago ?? p.Fecha,
+                    Articulo = d.ObraId.HasValue ? d.Obra?.Titulo ?? "Obra no disponible" : d.Servicio?.Nombre ?? "Servicio no disponible",
+                    Tipo = d.ObraId.HasValue ? "Obra" : "Servicio",
+                    Cantidad = d.Cantidad,
+                    Precio = Convert.ToDecimal(d.Precio),
+                    Subtotal = Convert.ToDecimal(d.Subtotal),
+                    Estado = d.Estado,
+                    EstadoPago = p.EstadoPago,
+                    Factura = p.Factura?.NumeroFactura,
+                    FechaFactura = p.Factura?.Fecha,
+                    EstadoFactura = p.Factura?.Estado,
+                    FechaPago = p.FechaPago,
+                    FechaEntrega = d.FechaEntrega,
+                    FechaCompletado = d.FechaCompletado
+                }))
+            .OrderByDescending(v => v.Fecha)
+            .ThenByDescending(v => v.PedidoId)
+            .ToList();
     }
 }

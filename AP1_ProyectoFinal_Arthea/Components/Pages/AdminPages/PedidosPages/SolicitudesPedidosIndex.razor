@@ -36,7 +36,12 @@
                         <option value="PedidoId">PedidoId</option>
                         <option value="Servicio">Servicio</option>
                         <option value="Comprador">Comprador</option>
-                        <option value="Artista">Artista</option>
+
+                        @if (esAdministrador)
+                        {
+                            <option value="Artista">Artista</option>
+                        }
+
                         <option value="Estado">Estado</option>
                         <option value="Fecha">Fecha</option>
                     </InputSelect>
@@ -95,8 +100,8 @@
                         @context.Subtotal.ToString("N2")
                     </TemplateColumn>
 
-                    <TemplateColumn Title="Estado" Sortable="true" SortBy="GridSort<PedidosDetalle>.ByAscending(d => d.EstadoAprobacion)">
-                        @NombreEstado(context.EstadoAprobacion)
+                    <TemplateColumn Title="Estado" Sortable="true" SortBy="GridSort<PedidosDetalle>.ByAscending(d => d.Estado)">
+                        @NombreEstado(context.Estado)
                     </TemplateColumn>
 
                     <TemplateColumn Title="Opciones" Align="Align.Center">
@@ -188,8 +193,8 @@
                         </div>
 
                         <div class="solicitud-estado-fila">
-                            <span class="solicitud-etiqueta">Estado de aprobación</span>
-                            <span class="solicitud-estado @detalleVisualizar.EstadoAprobacion.ToLower()">@NombreEstado(detalleVisualizar.EstadoAprobacion)</span>
+                            <span class="solicitud-etiqueta">Estado de solicitud</span>
+                            <span class="solicitud-estado @detalleVisualizar.Estado.ToLower()">@NombreEstado(detalleVisualizar.Estado)</span>
                         </div>
                     </div>
 
@@ -274,6 +279,11 @@
                         <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CerrarVisualizacion">Cancelar</button>
                         <button type="button" class="btn btn-rechazar" disabled="@procesando" @onclick="() => SolicitarRechazo(detalleVisualizar)">Rechazar</button>
                         <button type="button" class="btn btn-aprobar" disabled="@procesando" @onclick="() => SolicitarAprobacion(detalleVisualizar)">Aprobar</button>
+                    }
+                    else if (PuedeEntregar(detalleVisualizar))
+                    {
+                        <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CerrarVisualizacion">Cerrar</button>
+                        <button type="button" class="btn btn-aprobar" disabled="@procesando" @onclick="() => EntregarSolicitud(detalleVisualizar)">Marcar como entregado</button>
                     }
                     else
                     {
@@ -445,7 +455,7 @@
             "Servicio" => TodasSolicitudes.Where(d => (d.Servicio?.Nombre ?? "").Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
             "Comprador" => TodasSolicitudes.Where(d => NombreComprador(d).Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
             "Artista" => TodasSolicitudes.Where(d => NombreArtista(d).Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
-            "Estado" => TodasSolicitudes.Where(d => NombreEstado(d.EstadoAprobacion).Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
+            "Estado" => TodasSolicitudes.Where(d => NombreEstado(d.Estado).Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
             _ => TodasSolicitudes.ToList()
         };
     }
@@ -459,9 +469,19 @@
         ListaSolicitudes = TodasSolicitudes.ToList();
     }
 
-    private bool PuedeResponder(PedidosDetalle detalle) => detalle.ServicioId.HasValue && detalle.EstadoAprobacion == "Pendiente" && detalle.Pedido?.Estado == "PendienteAprobacion";
+    private bool PuedeResponder(PedidosDetalle detalle) =>
+        detalle.ServicioId.HasValue &&
+        detalle.Estado == "Pendiente" &&
+        detalle.Pedido?.Estado == "Pendiente" &&
+        detalle.Pedido.FechaConfirmacion != null;
 
-    private void Visualizar(PedidosDetalle detalle) => detalleVisualizar = detalle;
+    private bool PuedeEntregar(PedidosDetalle detalle) =>
+        detalle.ServicioId.HasValue &&
+        detalle.Estado == "EnProceso" &&
+        detalle.Pedido?.EstadoPago == "Pagado";
+
+    private void Visualizar(PedidosDetalle detalle) => 
+        detalleVisualizar = detalle;
 
     private void CerrarVisualizacion()
     {
@@ -519,7 +539,7 @@
             var verificacion = await pedidosService.Buscar(pedidoId);
             var detalleActualizado = verificacion.Value?.PedidosDetalle.FirstOrDefault(d => d.DetalleId == detalleId);
 
-            if (detalleActualizado?.EstadoAprobacion != "Aprobado")
+            if (detalleActualizado?.Estado != "Aprobado")
             {
                 toastService.ShowError("No fue posible verificar la aprobación de la solicitud.");
                 return;
@@ -565,7 +585,7 @@
             var verificacion = await pedidosService.Buscar(pedidoId);
             var detalleActualizado = verificacion.Value?.PedidosDetalle.FirstOrDefault(d => d.DetalleId == detalleId);
 
-            if (detalleActualizado?.EstadoAprobacion != "Rechazado")
+            if (detalleActualizado?.Estado != "Rechazado")
             {
                 toastService.ShowError("No fue posible verificar el rechazo de la solicitud.");
                 return;
@@ -579,6 +599,40 @@
         catch (Exception)
         {
             toastService.ShowError("No fue posible rechazar la solicitud.");
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private async Task EntregarSolicitud(PedidosDetalle detalle)
+    {
+        if (procesando || string.IsNullOrWhiteSpace(usuarioId) || !PuedeEntregar(detalle))
+            return;
+
+        procesando = true;
+
+        try
+        {
+            var resultado = await pedidosService.MarcarEntregadoDetalle(detalle.DetalleId, usuarioId);
+
+            var verificacion = await pedidosService.Buscar(detalle.PedidoId);
+            var actualizado = verificacion.Value?.PedidosDetalle.FirstOrDefault(d => d.DetalleId == detalle.DetalleId);
+
+            if (!resultado.IsSuccess || actualizado?.Estado != "Entregado")
+            {
+                toastService.ShowError("No fue posible entregar la solicitud.");
+                return;
+            }
+
+            detalleVisualizar = null;
+            await CargarSolicitudes();
+            toastService.ShowSuccess("Servicio marcado como entregado correctamente.");
+        }
+        catch (Exception)
+        {
+            toastService.ShowError("No fue posible entregar la solicitud.");
         }
         finally
         {
@@ -604,6 +658,9 @@
         "Aprobado" => "Aprobado",
         "Rechazado" => "Rechazado",
         "Vencido" => "Vencido",
+        "EnProceso" => "En proceso",
+        "Entregado" => "Entregado",
+        "Completado" => "Completado",
         _ => estado
     };
 }

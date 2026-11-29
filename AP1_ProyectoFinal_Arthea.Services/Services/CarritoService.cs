@@ -90,7 +90,7 @@ public class CarritoService(
                     ServicioId = null,
                     Cantidad = detalle.Cantidad,
                     Precio = Convert.ToDouble(obra.Precio),
-                    EstadoAprobacion = "Pendiente"
+                    Estado = "Pendiente"
                 });
 
                 pedido.Total += detalle.Cantidad * Convert.ToDouble(obra.Precio);
@@ -117,7 +117,7 @@ public class CarritoService(
                 DireccionEntrega = detalle.DireccionEntrega,
                 MedioEntrega = detalle.MedioEntrega,
                 ContactoEntrega = detalle.ContactoEntrega,
-                EstadoAprobacion = "Pendiente",
+                Estado = "Pendiente",
                 Referencias = detalle.Referencias.Select(r => new PedidosReferencias
                 {
                     Imagen = r.Imagen
@@ -196,7 +196,7 @@ public class CarritoService(
             }).ToList();
         }
 
-        existente.EstadoAprobacion = "Pendiente";
+        existente.Estado = "Pendiente";
         existente.Pedido.Total += existente.Subtotal - subtotalAnterior;
 
         var modifico = await contexto.SaveChangesAsync() > 0;
