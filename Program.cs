@@ -82,4 +82,10 @@ app.MapPost("/auth/login", async (HttpContext http, UserManager<Usuarios> userMa
     return Results.LocalRedirect("/inicio");
 });
 
+app.MapPost("/CerrarSesion", async (SignInManager<Usuarios> signInManager) =>
+{
+    await signInManager.SignOutAsync();
+    return Results.LocalRedirect("/login");
+}).RequireAuthorization();
+
 app.Run();
