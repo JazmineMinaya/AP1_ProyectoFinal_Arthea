@@ -5,6 +5,7 @@
 @using AP1_ProyectoFinal_Arthea.Data.DTOs
 
 @inject HistorialService historialService
+@inject PedidosService pedidosService
 @inject ToastService toastService
 
 <PageTitle>Historial de Ventas</PageTitle>
@@ -32,7 +33,7 @@
             @* Filtros *@
             <div class="row align-items-end">
                 <div class="col-3">
-                    <InputSelect class="form-select" @bind-Value="Filtro">
+                    <InputSelect class="form-select" @bind-Value="Filtro" @bind-Value:after="CambiarFiltro">
                         <option value="" disabled>Elija una opción</option>
                         <option value="PedidoId">PedidoId</option>
                         <option value="Articulo">Artículo</option>
@@ -52,6 +53,17 @@
                                 <option value="">Elija una opción</option>
                                 <option value="Obra">Obra</option>
                                 <option value="Servicio">Servicio</option>
+                            </InputSelect>
+                        }
+                        else if (Filtro == "Estado")
+                        {
+                            <InputSelect class="form-select" @bind-Value="ValorFiltro">
+                                <option value="">Elija una opción</option>
+                                <option value="EnProceso">En proceso</option>
+                                <option value="Entregado">Entregado</option>
+                                <option value="Completado">Completado</option>
+                                <option value="Aprobado">Aprobado</option>
+                                <option value="Cancelado">Cancelado</option>
                             </InputSelect>
                         }
                         else if (Filtro == "EstadoPago")
@@ -110,7 +122,14 @@
                     <PropertyColumn Property="v => v.EstadoPago" Title="Estado de Pago" Sortable="true" />
 
                     <TemplateColumn Title="Opciones" Align="Align.Center">
-                        <button type="button" class="btn btn-outline-primary bi bi-eye" title="Visualizar venta" @onclick="() => Visualizar(context.DetalleId)"></button>
+                        @if (context.Estado == "EnProceso" && context.EstadoPago == "Pagado")
+                        {
+                            <button type="button" class="btn btn-outline-primary bi bi-box-seam" title="Marcar como entregado" disabled="@procesando" @onclick="() => AbrirModalEntrega(context.DetalleId)"></button>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-outline-primary bi bi-eye" title="Visualizar venta" @onclick="() => Visualizar(context.DetalleId)"></button>
+                        }
                     </TemplateColumn>
 
                 </QuickGrid>
@@ -129,10 +148,62 @@
         @* Footer *@
         <div class="card-footer d-flex justify-content-between align-items-center">
             <label><strong>Cantidad: </strong> @ListaHistorial.Count</label>
-            <label><strong>Total pagado: </strong> @ListaHistorial.Where(v => v.EstadoPago == "Pagado").Sum(v => v.Subtotal).ToString("N2")</label>
+            <label><strong>Total pagado: </strong> @(ListaHistorial.Where(v => v.EstadoPago == "Pagado").Sum(v => v.Subtotal).ToString("N2"))</label>
         </div>
     </div>
 </div>
+
+@* Modal de confirmación de entrega *@
+@if (ventaEntrega is not null)
+{
+    <div class="modal show d-block ventas-modal-animado" id="confirmarEntregaModal" tabindex="-1" aria-labelledby="confirmarEntregaModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmarEntregaModalLabel">Confirmar entrega</h5>
+                    <button type="button" class="btn-close" aria-label="Cerrar" disabled="@procesando" @onclick="CerrarModalEntrega"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <p class="ventas-entrega-pregunta">¿Está seguro de que desea marcar este artículo como entregado?</p>
+
+                    <div class="ventas-entrega-detalle">
+                        <span class="ventas-etiqueta">Pedido #@ventaEntrega.PedidoId</span>
+                        <div class="ventas-articulo-nombre">@ventaEntrega.Articulo</div>
+                        <span class="ventas-etiqueta">@ventaEntrega.Tipo</span>
+                        <strong class="ventas-articulo-subtotal">@ventaEntrega.Subtotal.ToString("C", CulturaRD)</strong>
+                    </div>
+
+                    <div class="ventas-entrega-aviso">
+                        <i class="bi bi-info-circle"></i>
+                        <span>El cliente deberá confirmar la recepción del artículo para completar la operación.</span>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CerrarModalEntrega">Cancelar</button>
+
+                    <button type="button" class="btn btn-primary" disabled="@procesando" @onclick="ConfirmarEntrega">
+                        @if (procesando)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1"></span>
+                            <span>Procesando...</span>
+                        }
+                        else
+                        {
+                            <span>Confirmar entrega</span>
+                        }
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop show ventas-backdrop-animado"></div>
+}
 
 @* Modal de visualización *@
 @if (ventaSeleccionada is not null)
@@ -184,7 +255,39 @@
                                     <span class="ventas-valor">@ventaSeleccionada.FechaPago.Value.ToString("dd/MM/yyyy HH:mm")</span>
                                 </div>
                             }
+
+                            @if (ventaSeleccionada.FechaEntrega.HasValue)
+                            {
+                                <div class="ventas-dato">
+                                    <span class="ventas-etiqueta">Fecha de entrega</span>
+                                    <span class="ventas-valor">@ventaSeleccionada.FechaEntrega.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
+                            }
+
+                            @if (ventaSeleccionada.FechaCompletado.HasValue)
+                            {
+                                <div class="ventas-dato">
+                                    <span class="ventas-etiqueta">Fecha de confirmación de recepción</span>
+                                    <span class="ventas-valor">@ventaSeleccionada.FechaCompletado.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
+                            }
                         </div>
+
+                        @if (ventaSeleccionada.Estado == "Entregado" && ventaSeleccionada.EstadoPago == "Pagado")
+                        {
+                            <div class="ventas-aviso mt-3">
+                                <i class="bi bi-info-circle"></i>
+                                <span>El artículo fue marcado como entregado. Está pendiente la confirmación de recepción por parte del cliente.</span>
+                            </div>
+                        }
+
+                        @if (ventaSeleccionada.Estado == "Completado" && ventaSeleccionada.FechaCompletado.HasValue)
+                        {
+                            <div class="ventas-aviso mt-3">
+                                <i class="bi bi-check-circle"></i>
+                                <span>La recepción del artículo ha sido confirmada y la operación ha finalizado.</span>
+                            </div>
+                        }
                     </div>
 
                     @* Información del artículo *@
@@ -310,8 +413,15 @@
 
     private List<VentaArtista> VentasArtista { get; set; } = new();
     private VentaArtista? ventaSeleccionada;
+    private VentaArtista? ventaEntrega;
+    private bool procesando;
     private string? usuarioId;
     private readonly CultureInfo CulturaRD = new("es-DO");
+
+    private string filtroAplicado = string.Empty;
+    private string valorAplicado = string.Empty;
+    private DateTime? desdeAplicado;
+    private DateTime? hastaAplicado;
 
     protected override async Task OnInitializedAsync()
     {
@@ -335,10 +445,12 @@
 
         VentasArtista = await historialService.GetVentasArtista(usuarioId);
 
-        ListaHistorial = VentasArtista
-            .OrderByDescending(v => v.Fecha)
-            .ThenByDescending(v => v.PedidoId)
-            .ToList();
+        AplicarFiltros();
+    }
+
+    private void CambiarFiltro()
+    {
+        ValorFiltro = string.Empty;
     }
 
     private async Task Buscar()
@@ -359,7 +471,7 @@
                 return;
             }
 
-            if (Desde > Hasta)
+            if (Desde.Value.Date > Hasta.Value.Date)
             {
                 toastService.ShowError("Seleccione un rango de fechas válido");
                 return;
@@ -371,34 +483,44 @@
             return;
         }
 
+        filtroAplicado = Filtro;
+        valorAplicado = ValorFiltro.Trim();
+        desdeAplicado = Desde;
+        hastaAplicado = Hasta;
+
         await CargarHistorial();
+    }
 
-        var valor = ValorFiltro.Trim();
+    private void AplicarFiltros()
+    {
+        ListaHistorial = VentasArtista.ToList();
 
-        if (Filtro == "PedidoId")
+        var valor = valorAplicado;
+
+        if (filtroAplicado == "PedidoId")
             ListaHistorial = VentasArtista.Where(v => v.PedidoId.ToString() == valor).ToList();
 
-        else if (Filtro == "Articulo")
+        else if (filtroAplicado == "Articulo")
             ListaHistorial = VentasArtista.Where(v => v.Articulo.Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        else if (Filtro == "Tipo")
+        else if (filtroAplicado == "Tipo")
             ListaHistorial = VentasArtista.Where(v => v.Tipo.Equals(valor, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        else if (Filtro == "Factura")
+        else if (filtroAplicado == "Factura")
             ListaHistorial = VentasArtista.Where(v => v.Factura != null && v.Factura.Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        else if (Filtro == "Estado")
-            ListaHistorial = VentasArtista.Where(v => NombreEstado(v.Estado).Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList();
+        else if (filtroAplicado == "Estado")
+            ListaHistorial = VentasArtista.Where(v => v.Estado.Equals(valor, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        else if (Filtro == "EstadoPago")
+        else if (filtroAplicado == "EstadoPago")
             ListaHistorial = VentasArtista.Where(v => v.EstadoPago.Equals(valor, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        else if (Filtro == "Fecha")
+        else if (filtroAplicado == "Fecha" && desdeAplicado.HasValue && hastaAplicado.HasValue)
         {
-            var desde = Desde!.Value.Date;
-            var hasta = Hasta!.Value.Date.AddDays(1);
+            var desde = desdeAplicado.Value.Date;
+            var hasta = hastaAplicado.Value.Date;
 
-            ListaHistorial = VentasArtista.Where(v => v.Fecha >= desde && v.Fecha < hasta).ToList();
+            ListaHistorial = VentasArtista.Where(v => v.Fecha.Date >= desde && v.Fecha.Date <= hasta).ToList();
         }
 
         ListaHistorial = ListaHistorial
@@ -414,12 +536,17 @@
         Desde = null;
         Hasta = null;
 
+        filtroAplicado = string.Empty;
+        valorAplicado = string.Empty;
+        desdeAplicado = null;
+        hastaAplicado = null;
+
         await CargarHistorial();
     }
 
     private async Task Visualizar(int detalleId)
     {
-        if (string.IsNullOrWhiteSpace(usuarioId)) return;
+        if (string.IsNullOrWhiteSpace(usuarioId) || procesando) return;
 
         var resultado = await historialService.GetVentasArtista(usuarioId);
 
@@ -431,21 +558,80 @@
 
     private void CerrarModal() => ventaSeleccionada = null;
 
+    private async Task AbrirModalEntrega(int detalleId)
+    {
+        if (string.IsNullOrWhiteSpace(usuarioId) || procesando) return;
+
+        var resultado = await historialService.GetVentasArtista(usuarioId);
+
+        ventaEntrega = resultado.FirstOrDefault(v => v.DetalleId == detalleId && v.Estado == "EnProceso" && v.EstadoPago == "Pagado");
+
+        if (ventaEntrega == null)
+        {
+            toastService.ShowError("Esta venta no está disponible para entrega.");
+            await CargarHistorial();
+        }
+    }
+
+    private async Task ConfirmarEntrega()
+    {
+        if (ventaEntrega == null || string.IsNullOrWhiteSpace(usuarioId) || procesando) return;
+
+        procesando = true;
+
+        try
+        {
+            var detalleId = ventaEntrega.DetalleId;
+
+            await pedidosService.MarcarEntregadoDetalle(detalleId, usuarioId);
+
+            await CargarHistorial();
+
+            var ventaActualizada = VentasArtista.FirstOrDefault(v => v.DetalleId == detalleId);
+
+            if (ventaActualizada != null && (ventaActualizada.Estado == "Entregado" || ventaActualizada.Estado == "Completado"))
+            {
+                ventaEntrega = null;
+                toastService.ShowSuccess("La entrega se encuentra registrada correctamente.");
+            }
+            else
+            {
+                toastService.ShowError("No fue posible registrar la entrega.");
+            }
+        }
+        catch (Exception)
+        {
+            toastService.ShowError("Ocurrió un error al registrar la entrega. Actualice el historial para verificar su estado.");
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private void CerrarModalEntrega()
+    {
+        if (!procesando)
+            ventaEntrega = null;
+    }
+
     private string NombreEstado(string estado) => estado switch
     {
         "Pendiente" => "Pendiente",
         "PendientePago" => "Pendiente de pago",
+        "Aprobado" => "Aprobado",
         "EnProceso" => "En proceso",
+        "Entregado" => "Entregado",
         "Completado" => "Completado",
         _ => estado
     };
 
     private string ClaseEstado(string estado) => estado switch
     {
-        "Cancelado" or "Rechazado" => "cancelado",
-        "Completado" or "Entregado" or "Recibido" or "Pagado" => "pagado",
-        "EnProceso" => "proceso",
-        "PendientePago" or "Pendiente" => "pendiente",
+        "Cancelado" or "Rechazado" or "Vencido" => "cancelado",
+        "Completado" or "Recibido" or "Pagado" => "pagado",
+        "EnProceso" or "Entregado" => "proceso",
+        "PendientePago" or "Pendiente" or "Aprobado" => "pendiente",
         _ => "pendiente"
     };
 
