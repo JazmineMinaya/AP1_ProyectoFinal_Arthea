@@ -120,98 +120,149 @@
                 <div class="modal-body">
 
                     @* Información general *@
-                    <h5 class="historial-seccion-titulo">Información general</h5>
+                    <div class="historial-seccion">
+                        <div class="historial-seccion-titulo"><i class="bi bi-receipt-cutoff"></i> Información general</div>
 
-                    <div class="historial-detalle-grid">
-                        <div>
-                            <p><strong>PedidoId:</strong> @pedidoSeleccionado.PedidoId</p>
-                            <p><strong>Fecha del pedido:</strong> @pedidoSeleccionado.Fecha.ToString("dd/MM/yyyy")</p>
-                            <p><strong>Estado del pedido:</strong> <span class="historial-estado @ClaseEstado(pedidoSeleccionado.Estado)">@NombreEstado(pedidoSeleccionado.Estado)</span></p>
-                        </div>
+                        <div class="historial-datos-grid">
+                            <div class="historial-dato">
+                                <span class="historial-etiqueta">Número de pedido</span>
+                                <span class="historial-valor">#@pedidoSeleccionado.PedidoId</span>
+                            </div>
 
-                        <div>
-                            <p><strong>Estado del pago:</strong> <span class="historial-estado @ClaseEstadoPago(pedidoSeleccionado.EstadoPago)">@pedidoSeleccionado.EstadoPago</span></p>
+                            <div class="historial-dato">
+                                <span class="historial-etiqueta">Fecha del pedido</span>
+                                <span class="historial-valor">@pedidoSeleccionado.Fecha.ToString("dd/MM/yyyy")</span>
+                            </div>
+
+                            <div class="historial-dato">
+                                <span class="historial-etiqueta">Estado del pedido</span>
+                                <span class="historial-valor">@NombreEstado(pedidoSeleccionado.Estado)</span>
+                            </div>
+
+                            <div class="historial-dato">
+                                <span class="historial-etiqueta">Estado del pago</span>
+                                <span class="historial-valor">@pedidoSeleccionado.EstadoPago</span>
+                            </div>
 
                             @if (pedidoSeleccionado.FechaPago.HasValue)
                             {
-                                <p><strong>Fecha de pago:</strong> @pedidoSeleccionado.FechaPago.Value.ToString("dd/MM/yyyy HH:mm")</p>
+                                <div class="historial-dato">
+                                    <span class="historial-etiqueta">Fecha de pago</span>
+                                    <span class="historial-valor">@pedidoSeleccionado.FechaPago.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
                             }
+                        </div>
 
-                            <p><strong>Total:</strong> @pedidoSeleccionado.Total.ToString("C", CulturaRD)</p>
+                        <div class="historial-economia">
+                            <div class="historial-economia-total">
+                                <span>Total del pedido</span>
+                                <strong>@pedidoSeleccionado.Total.ToString("C", CulturaRD)</strong>
+                            </div>
                         </div>
                     </div>
 
-                    <hr />
-
                     @* Obras y servicios *@
-                    <h5 class="historial-seccion-titulo">Obras y servicios</h5>
+                    <div class="historial-seccion">
+                        <div class="historial-seccion-titulo"><i class="bi bi-palette"></i> Obras y servicios</div>
 
-                    @foreach (var detalle in pedidoSeleccionado.PedidosDetalle.OrderBy(d => d.DetalleId))
-                    {
-                        <div class="historial-articulo">
-                            <div class="historial-articulo-info">
-                                <strong>@NombreArticulo(detalle)</strong>
-                                <span>@detalle.Cantidad × @detalle.Precio.ToString("C", CulturaRD)</span>
+                        <div class="historial-articulos-lista">
+                            @foreach (var detalle in pedidoSeleccionado.PedidosDetalle.OrderBy(d => d.DetalleId))
+                            {
+                                <div class="historial-articulo">
 
-                                @if (detalle.ServicioId.HasValue)
-                                {
-                                    <span><strong>Estado de aprobación:</strong> @detalle.EstadoAprobacion</span>
-                                }
-                                else
-                                {
-                                    <span><strong>Tipo:</strong> Obra</span>
-                                }
+                                    <div class="historial-articulo-encabezado">
+                                        <div>
+                                            <span class="historial-articulo-tipo">@(detalle.ServicioId.HasValue ? "Servicio artístico" : "Obra de arte")</span>
+                                            <div class="historial-articulo-nombre">@NombreArticulo(detalle)</div>
+                                        </div>
 
-                                @if (detalle.EstadoAprobacion == "Rechazado" && !string.IsNullOrWhiteSpace(detalle.MotivoRechazo))
-                                {
-                                    <span class="historial-motivo"><strong>Motivo del rechazo:</strong> @detalle.MotivoRechazo</span>
-                                }
-                            </div>
+                                        <strong class="historial-articulo-subtotal">@detalle.Subtotal.ToString("C", CulturaRD)</strong>
+                                    </div>
 
-                            <strong>@detalle.Subtotal.ToString("C", CulturaRD)</strong>
+                                    <div class="historial-articulo-datos">
+                                        <div class="historial-dato">
+                                            <span class="historial-etiqueta">Cantidad</span>
+                                            <span class="historial-valor">@detalle.Cantidad</span>
+                                        </div>
+
+                                        <div class="historial-dato">
+                                            <span class="historial-etiqueta">Precio unitario</span>
+                                            <span class="historial-valor">@detalle.Precio.ToString("C", CulturaRD)</span>
+                                        </div>
+
+                                        @if (detalle.ServicioId.HasValue)
+                                        {
+                                            <div class="historial-dato">
+                                                <span class="historial-etiqueta">Estado de aprobación</span>
+                                                <span class="historial-valor">@detalle.EstadoAprobacion</span>
+                                            </div>
+                                        }
+                                    </div>
+
+                                    @if (detalle.EstadoAprobacion == "Rechazado" && !string.IsNullOrWhiteSpace(detalle.MotivoRechazo))
+                                    {
+                                        <div class="historial-rechazo-detalle">
+                                            <div class="historial-rechazo-titulo"><i class="bi bi-exclamation-circle"></i> Motivo del rechazo</div>
+                                            <p>@detalle.MotivoRechazo</p>
+                                        </div>
+                                    }
+
+                                </div>
+                            }
                         </div>
-                    }
+                    </div>
 
-                    @* Comprobante *@
-                    @if (pedidoSeleccionado.Factura is not null)
-                    {
-                        <div class="historial-comprobante">
-                            <h5 class="historial-seccion-titulo"><i class="bi bi-file-earmark-check"></i> Comprobante de Facturación</h5>
+                    @* Comprobante de facturación *@
+                    <div class="historial-seccion">
+                        <div class="historial-seccion-titulo"><i class="bi bi-file-earmark-check"></i> Comprobante de facturación</div>
 
-                            <div class="historial-comprobante-fila">
-                                <span>Número de factura</span>
-                                <strong>@pedidoSeleccionado.Factura.NumeroFactura</strong>
+                        @if (pedidoSeleccionado.Factura is not null)
+                        {
+                            <div class="historial-comprobante">
+
+                                <div class="historial-datos-grid">
+                                    <div class="historial-dato">
+                                        <span class="historial-etiqueta">Número de factura</span>
+                                        <span class="historial-valor">@pedidoSeleccionado.Factura.NumeroFactura</span>
+                                    </div>
+
+                                    <div class="historial-dato">
+                                        <span class="historial-etiqueta">Fecha de emisión</span>
+                                        <span class="historial-valor">@pedidoSeleccionado.Factura.Fecha.ToString("dd/MM/yyyy")</span>
+                                    </div>
+
+                                    <div class="historial-dato">
+                                        <span class="historial-etiqueta">Estado de factura</span>
+                                        <span class="historial-valor">@pedidoSeleccionado.Factura.Estado</span>
+                                    </div>
+                                </div>
+
+                                <div class="historial-comprobante-total">
+                                    <span>Total facturado</span>
+                                    <strong>@pedidoSeleccionado.Factura.Total.ToString("C", CulturaRD)</strong>
+                                </div>
+
                             </div>
-
-                            <div class="historial-comprobante-fila">
-                                <span>Fecha de emisión</span>
-                                <strong>@pedidoSeleccionado.Factura.Fecha.ToString("dd/MM/yyyy")</strong>
+                        }
+                        else
+                        {
+                            <div class="historial-aviso">
+                                <i class="bi bi-info-circle"></i>
+                                <span>Este pedido no tiene un comprobante de facturación emitido.</span>
                             </div>
+                        }
+                    </div>
 
-                            <div class="historial-comprobante-fila">
-                                <span>Estado</span>
-                                <strong>@pedidoSeleccionado.Factura.Estado</strong>
-                            </div>
-
-                            <div class="historial-comprobante-total">
-                                <strong>Total facturado</strong>
-                                <strong>@pedidoSeleccionado.Factura.Total.ToString("C", CulturaRD)</strong>
-                            </div>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="historial-aviso">
-                            <i class="bi bi-info-circle"></i>
-                            Este pedido no tiene un comprobante de facturación emitido.
-                        </div>
-                    }
-
+                    @* Reembolso *@
                     @if (pedidoSeleccionado.EstadoPago == "Reembolsado")
                     {
-                        <div class="historial-reembolso">
-                            <strong>Monto reembolsado:</strong>
-                            <strong>@pedidoSeleccionado.MontoReembolsado.ToString("C", CulturaRD)</strong>
+                        <div class="historial-seccion">
+                            <div class="historial-seccion-titulo"><i class="bi bi-arrow-counterclockwise"></i> Información de reembolso</div>
+
+                            <div class="historial-reembolso">
+                                <span>Monto reembolsado</span>
+                                <strong>@pedidoSeleccionado.MontoReembolsado.ToString("C", CulturaRD)</strong>
+                            </div>
                         </div>
                     }
 

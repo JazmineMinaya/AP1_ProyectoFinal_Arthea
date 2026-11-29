@@ -255,45 +255,241 @@
             box-shadow: 0 0 0 .2rem rgba(156,128,96,.15);
         }
 
-/* Detalles */
-.solicitud-detalle-grid {
-    display: grid;
-    grid-template-columns: repeat(2,minmax(0,1fr));
-    gap: 20px;
-}
-
-    .solicitud-detalle-grid p {
-        margin-bottom: 12px;
+    /* Contenido del detalle */
+    #visualizarSolicitudModal .modal-body {
+        padding: 24px 28px 28px;
     }
 
-#visualizarSolicitudModal hr {
-    border-color: #D8C7AF;
-    opacity: .8;
-    margin: 18px 0;
+/* Secciones */
+.solicitud-seccion {
+    margin-bottom: 24px;
 }
 
+    .solicitud-seccion:last-child {
+        margin-bottom: 0;
+    }
+
+.solicitud-seccion-titulo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #D8C7AF;
+    color: #6F563B;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 600;
+    font-variant: small-caps;
+    letter-spacing: .5px;
+}
+
+    .solicitud-seccion-titulo i {
+        color: #A68B64;
+        font-size: 17px;
+    }
+
+/* Información general */
+.solicitud-datos-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 18px 26px;
+}
+
+.solicitud-dato {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.solicitud-etiqueta {
+    color: #967F65;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .3px;
+}
+
+.solicitud-valor {
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* Información económica */
+.solicitud-economia {
+    background-color: #F7F1E8;
+    border: 1px solid #E4D7C6;
+    border-radius: 7px;
+    padding: 12px 17px;
+}
+
+.solicitud-economia-item,
+.solicitud-economia-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px;
+}
+
+.solicitud-economia-item {
+    color: #806B54;
+}
+
+    .solicitud-economia-item strong {
+        color: #493827;
+        font-weight: 500;
+    }
+
+.solicitud-economia-total {
+    border-top: 1px solid #D8C7AF;
+    margin-top: 5px;
+    padding-top: 13px;
+    color: #493827;
+    font-weight: 600;
+}
+
+    .solicitud-economia-total strong {
+        color: #6F563B;
+        font-size: 18px;
+    }
+
+/* Estado de aprobación */
+.solicitud-estado-fila {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 2px 0;
+}
+
+.solicitud-estado {
+    padding: 5px 12px;
+    border: 1px solid #D8C7AF;
+    border-radius: 20px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 13px;
+    background-color: #F4EDE3;
+    color: #806B54;
+}
+
+    .solicitud-estado.aprobado {
+        background-color: #EDF1EB;
+        border-color: #CAD5C6;
+        color: #6F806B;
+    }
+
+    .solicitud-estado.pendiente {
+        background-color: #F5EFE3;
+        border-color: #DFD0B6;
+        color: #A18A63;
+    }
+
+    .solicitud-estado.rechazado {
+        background-color: #F5EBE8;
+        border-color: #DFC9C3;
+        color: #A27068;
+    }
+
+    .solicitud-estado.vencido {
+        background-color: #F0EEEB;
+        border-color: #D8D1C8;
+        color: #8B8175;
+    }
+
+/* Requerimientos */
+.solicitud-requerimientos {
+    margin-bottom: 18px;
+}
+
+    .solicitud-requerimientos .solicitud-valor {
+        background-color: #F7F1E8;
+        border-left: 3px solid #C9B59B;
+        border-radius: 0 5px 5px 0;
+        padding: 11px 14px;
+        white-space: pre-wrap;
+    }
+
+/* Referencias artísticas */
 .solicitud-referencias {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    margin-top: 10px;
+    margin-top: 12px;
 }
 
-.solicitud-referencia-imagen {
-    width: 100px;
-    height: 100px;
-    object-fit: cover;
-    border: 1px solid #D8C7AF;
-    border-radius: 6px;
-    transition: transform .2s ease;
-}
-
-    .solicitud-referencia-imagen:hover {
-        transform: scale(1.05);
+    .solicitud-referencias a {
+        display: block;
+        padding: 5px;
+        background-color: #F7F1E8;
+        border: 1px solid #D8C7AF;
+        border-radius: 7px;
+        transition: border-color .2s ease,transform .2s ease;
     }
 
-.solicitud-motivo {
-    color: #A65D50;
+        .solicitud-referencias a:hover {
+            border-color: #A68B64;
+            transform: translateY(-2px);
+        }
+
+.solicitud-referencia-imagen {
+    display: block;
+    width: 112px;
+    height: 112px;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+.solicitud-enlace {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #806B54;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+    .solicitud-enlace:hover {
+        color: #493827;
+    }
+
+/* Motivo del rechazo */
+.solicitud-rechazo-detalle {
+    background-color: #F5EDE9;
+    border: 1px solid #E3D0C9;
+    border-left: 3px solid #A27068;
+    border-radius: 6px;
+    padding: 15px 18px;
+    margin-top: 4px;
+}
+
+.solicitud-rechazo-titulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #A27068;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.solicitud-rechazo-detalle p {
+    margin: 0;
+    color: #806B54;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 /* Animaciones */
@@ -349,9 +545,13 @@
         padding: 15px;
     }
 
-    .solicitud-detalle-grid {
+    #visualizarSolicitudModal .modal-body {
+        padding: 18px 16px;
+    }
+
+    .solicitud-datos-grid {
         grid-template-columns: 1fr;
-        gap: 0;
+        gap: 14px;
     }
 
     #visualizarSolicitudModal .modal-dialog,
@@ -361,8 +561,12 @@
     }
 
     .solicitud-referencia-imagen {
-        width: 85px;
-        height: 85px;
+        width: 90px;
+        height: 90px;
+    }
+
+    .solicitud-economia-total strong {
+        font-size: 16px;
     }
 }
 

@@ -155,7 +155,7 @@
 
     #visualizarHistorialModal .modal-body {
         background-color: #FBF7F0;
-        padding: 24px;
+        padding: 24px 28px 28px;
     }
 
     #visualizarHistorialModal .modal-footer {
@@ -177,137 +177,241 @@
             color: white;
         }
 
-/* Información general */
-.historial-seccion-titulo {
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 18px;
-    font-weight: 600;
-    color: #493827;
-    margin-bottom: 17px;
+/* Secciones del detalle */
+.historial-seccion {
+    margin-bottom: 26px;
 }
 
-.historial-detalle-grid {
+    .historial-seccion:last-child {
+        margin-bottom: 0;
+    }
+
+.historial-seccion-titulo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #D8C7AF;
+    color: #6F563B;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 600;
+    font-variant: small-caps;
+    letter-spacing: .5px;
+}
+
+    .historial-seccion-titulo i {
+        color: #A68B64;
+        font-size: 17px;
+    }
+
+/* Información general */
+.historial-datos-grid {
     display: grid;
     grid-template-columns: repeat(2,minmax(0,1fr));
-    gap: 20px;
+    gap: 18px 26px;
 }
 
-    .historial-detalle-grid p {
-        margin-bottom: 14px;
-        line-height: 1.6;
-        overflow-wrap: anywhere;
-    }
-
-#visualizarHistorialModal hr {
-    border-color: #D8C7AF;
-    opacity: .8;
-    margin: 20px 0;
-}
-
-/* Artículos */
-.historial-articulo {
-    display: flex;
-    justify-content: space-between;
-    gap: 20px;
-    padding: 15px 0;
-    border-bottom: 1px solid #E9DFD1;
-    font-size: 15px;
-}
-
-.historial-articulo-info {
+.historial-dato {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 5px;
+    min-width: 0;
 }
 
-    .historial-articulo-info > span {
-        color: #80694B;
-        font-size: 14px;
+.historial-etiqueta {
+    color: #967F65;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .3px;
+}
+
+.historial-valor {
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* Total del pedido */
+.historial-economia {
+    background-color: #F7F1E8;
+    border: 1px solid #E4D7C6;
+    border-radius: 7px;
+    padding: 12px 17px;
+    margin-top: 20px;
+}
+
+.historial-economia-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 5px 0;
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+    .historial-economia-total strong {
+        color: #6F563B;
+        font-size: 18px;
     }
 
-.historial-articulo > strong {
+/* Obras y servicios */
+.historial-articulos-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+.historial-articulo {
+    background-color: #F7F1E8;
+    border: 1px solid #E4D7C6;
+    border-radius: 7px;
+    padding: 16px 18px;
+}
+
+.historial-articulo-encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 13px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #E4D7C6;
+}
+
+.historial-articulo-tipo {
+    display: block;
+    color: #967F65;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 12px;
+    letter-spacing: .3px;
+    margin-bottom: 5px;
+}
+
+.historial-articulo-nombre {
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.historial-articulo-subtotal {
+    color: #6F563B;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 600;
     white-space: nowrap;
 }
 
-.historial-motivo {
-    color: #A65D50 !important;
+.historial-articulo-datos {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 14px;
 }
 
 /* Comprobante */
 .historial-comprobante {
-    padding: 22px;
-    border: 1px solid #D8C7AF;
-    border-radius: 6px;
-    background: #F4EBDD;
+    background-color: #F7F1E8;
+    border: 1px solid #E4D7C6;
+    border-radius: 7px;
+    padding: 18px;
 }
-
-    .historial-comprobante .historial-seccion-titulo {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 18px;
-    }
-
-        .historial-comprobante .historial-seccion-titulo i {
-            color: #A68B64;
-            font-size: 21px;
-        }
-
-.historial-comprobante-fila {
-    display: flex;
-    justify-content: space-between;
-    gap: 20px;
-    padding: 12px 0;
-    border-bottom: 1px solid #E9DFD1;
-    font-size: 14px;
-}
-
-    .historial-comprobante-fila span {
-        color: #80694B;
-    }
-
-    .historial-comprobante-fila strong {
-        text-align: right;
-        overflow-wrap: anywhere;
-    }
 
 .historial-comprobante-total {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 15px;
-    margin-top: 13px;
-    padding-top: 18px;
-    font-size: 19px;
+    gap: 12px;
+    border-top: 1px solid #D8C7AF;
+    margin-top: 18px;
+    padding-top: 15px;
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px;
+    font-weight: 600;
 }
 
-    .historial-comprobante-total strong:last-child {
-        font-size: 22px;
+    .historial-comprobante-total strong {
+        color: #6F563B;
+        font-size: 18px;
     }
 
 .historial-aviso {
     display: flex;
     align-items: center;
-    gap: 9px;
-    margin-top: 20px;
-    padding: 15px;
-    background: #F4EBDD;
-    border: 1px solid #D8C7AF;
-    border-radius: 5px;
-    color: #80694B;
+    gap: 10px;
+    padding: 15px 17px;
+    background-color: #F7F1E8;
+    border: 1px solid #E4D7C6;
+    border-radius: 6px;
+    color: #806B54;
+    font-family: Georgia, "Times New Roman", serif;
     font-size: 14px;
 }
 
+    .historial-aviso i {
+        color: #A68B64;
+        font-size: 17px;
+    }
+
+/* Motivo del rechazo */
+.historial-rechazo-detalle {
+    background-color: #F5EDE9;
+    border: 1px solid #E3D0C9;
+    border-left: 3px solid #A27068;
+    border-radius: 6px;
+    padding: 13px 15px;
+    margin-top: 16px;
+}
+
+.historial-rechazo-titulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #A27068;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 7px;
+}
+
+.historial-rechazo-detalle p {
+    margin: 0;
+    color: #806B54;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Reembolso */
 .historial-reembolso {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 15px;
-    margin-top: 20px;
-    padding: 15px;
-    border: 1px solid #D8C7AF;
-    border-radius: 5px;
-    background: #F4EBDD;
+    padding: 17px;
+    border: 1px solid #E4D7C6;
+    border-radius: 7px;
+    background-color: #F7F1E8;
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px;
 }
+
+    .historial-reembolso strong {
+        color: #6F563B;
+        font-size: 18px;
+    }
 
 /* Animaciones */
 .historial-modal-animado {
@@ -351,24 +455,36 @@
         padding: 15px;
     }
 
-    .historial-detalle-grid {
-        grid-template-columns: 1fr;
-        gap: 0;
-    }
-
     #visualizarHistorialModal .modal-dialog {
         margin: 15px;
     }
 
     #visualizarHistorialModal .modal-body {
-        padding: 17px;
+        padding: 18px 16px;
     }
 
-    .historial-articulo,
-    .historial-comprobante-fila,
+    .historial-datos-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .historial-articulo-encabezado,
+    .historial-economia-total,
     .historial-comprobante-total,
     .historial-reembolso {
         flex-wrap: wrap;
+    }
+
+    .historial-articulo-datos {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+
+    .historial-articulo-subtotal {
+        white-space: normal;
+    }
+
+    .historial-articulo {
+        padding: 14px;
     }
 
     .historial-comprobante {
