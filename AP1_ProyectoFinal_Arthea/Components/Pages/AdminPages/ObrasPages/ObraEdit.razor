@@ -1,9 +1,11 @@
 @page "/Obras/Edit/{ObraId:int}"
+@using Microsoft.AspNetCore.Components.Authorization
 @rendermode InteractiveServer
-@attribute [Authorize(Roles = "Administrador")]
+@attribute [Authorize(Roles = "Administrador, Artiista")]
 
 @inject ObrasService obrasService
 @inject ArtistasService artistasService
+@inject UserManager<Usuarios> userManager
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 @inject IWebHostEnvironment environment
@@ -56,7 +58,7 @@
                 @* Artista *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Artista</strong></label>
-                    <InputSelect class="form-select" @bind-Value="Obra.ArtistaId">
+                    <InputSelect class="form-select" @bind-Value="Obra.ArtistaId" disabled="@EsSoloArtista">
                         <option value="0">Seleccione un artista</option>
                         @foreach (var artista in ListaArtistas)
                         {
@@ -177,6 +179,8 @@
 
 @code {
     [Parameter] public int ObraId { get; set; }
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     public Obras Obra = new Obras();
     public List<Artistas> ListaArtistas = new();
@@ -186,6 +190,7 @@
     private bool mostrarModalImagen = false;
     private string mensajeModeracion = string.Empty;
     private bool verificandoImagen = false;
+    private bool EsSoloArtista { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -193,17 +198,37 @@
         ListaArtistas = artistasRes.Value ?? new();
 
         var resultado = await obrasService.Buscar(ObraId);
-        if (resultado.Value is not null)
-        {
-            Obra = resultado.Value;
-            imagenPreview = !string.IsNullOrWhiteSpace(Obra.ImagenUrl)
-                && Obra.ImagenUrl.StartsWith("/imagenes/obras/") ? Obra.ImagenUrl : null;
-        }
-        else
+        if (resultado.Value is null)
         {
             toastService.ShowError("Obra no encontrada");
             navigationManager.NavigateTo("/Obras/Index");
+            return;
         }
+
+        if (AuthenticationStateTask is not null)
+        {
+            var authState = await AuthenticationStateTask;
+            var user = authState.User;
+
+            if (user.Identity?.IsAuthenticated == true && user.IsInRole("Artista") && !user.IsInRole("Administrador"))
+            {
+                var appUser = await userManager.GetUserAsync(user);
+                var artistaLogueado = ListaArtistas.FirstOrDefault(a => a.UsuarioId == appUser?.Id);
+
+                if (artistaLogueado is null || resultado.Value.ArtistaId != artistaLogueado.ArtistaId)
+                {
+                    toastService.ShowError("No tiene permisos para editar esta obra");
+                    navigationManager.NavigateTo("/Obras/Index");
+                    return;
+                }
+
+                EsSoloArtista = true;
+            }
+        }
+
+        Obra = resultado.Value;
+        imagenPreview = !string.IsNullOrWhiteSpace(Obra.ImagenUrl)
+            && Obra.ImagenUrl.StartsWith("/imagenes/obras/") ? Obra.ImagenUrl : null;
     }
 
     private async Task Modificar()

@@ -72,30 +72,34 @@
             </div>
 
             @* Gestión Artística *@
-            <div class="nav-item px-3">
-                <button class="nav-link menu-desplegable" type="button" @onclick='() => AlternarMenu("Artistica")' aria-expanded='@(menuAbierto == "Artistica")'>
-                    <span class="bi bi-palette-fill"></span>
-                    Gestión Artística
-                    <span class="bi bi-chevron-down ms-auto"></span>
-                </button>
+            <AuthorizeView Roles="Administrador, Artista">
+                <Authorized>
+                    <div class="nav-item px-3">
+                        <button class="nav-link menu-desplegable" type="button" @onclick='() => AlternarMenu("Artistica")' aria-expanded='@(menuAbierto == "Artistica")'>
+                            <span class="bi bi-palette-fill"></span>
+                            Gestión Artística
+                            <span class="bi bi-chevron-down ms-auto"></span>
+                        </button>
 
-                @if (menuAbierto == "Artistica")
-                {
-                    <div class="submenu">
-                        <NavLink class="nav-link" href="/Portafolios/Index" @onclick="CerrarMenu">
-                            Portafolios
-                        </NavLink>
+                        @if (menuAbierto == "Artistica")
+                        {
+                            <div class="submenu">
+                                <NavLink class="nav-link" href="/Portafolios/Index" @onclick="CerrarMenu">
+                                    Portafolios
+                                </NavLink>
 
-                        <NavLink class="nav-link" href="/Obras/Index" @onclick="CerrarMenu">
-                            Obras
-                        </NavLink>
+                                <NavLink class="nav-link" href="/Obras/Index" @onclick="CerrarMenu">
+                                    Obras
+                                </NavLink>
 
-                        <NavLink class="nav-link" href="/Servicios/Index" @onclick="CerrarMenu">
-                            Servicios
-                        </NavLink>
+                                <NavLink class="nav-link" href="/Servicios/Index" @onclick="CerrarMenu">
+                                    Servicios
+                                </NavLink>
+                            </div>
+                        }
                     </div>
-                }
-            </div>
+                </Authorized>
+            </AuthorizeView>
 
             @* Gestión Comercial *@
             <div class="nav-item px-3">
@@ -158,12 +162,16 @@
             </div>
     
             @* Reportes *@
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="/Reportes/Index" @onclick="CerrarMenu">
-                    <span class="bi bi-bar-chart-fill"></span>
-                    Reportes
-                </NavLink>
-            </div>
+            <AuthorizeView Roles="Administrador,Artista">
+                <Authorized>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/Reportes/Index" @onclick="CerrarMenu">
+                            <span class="bi bi-bar-chart-fill"></span>
+                            Reportes
+                        </NavLink>
+                    </div>
+                </Authorized>
+            </AuthorizeView>
 
         </nav>
     </div>

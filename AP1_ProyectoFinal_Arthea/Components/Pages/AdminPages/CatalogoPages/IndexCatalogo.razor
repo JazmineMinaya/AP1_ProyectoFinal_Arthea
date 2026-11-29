@@ -206,7 +206,10 @@
 
                                     <div class="catalogo-acciones">
                                         <button type="button" class="btn-detalles" @onclick="() => MostrarDetalles(servicio)">Ver detalles <i class="bi bi-arrow-up-right"></i></button>
+                                        @if(puedeAgregarAlCarrito)
+                                        {
                                         <button type="button" class="btn-carrito-icono" title="Agregar al carrito" aria-label="Agregar servicio al carrito" @onclick="() => AbrirSolicitud(servicio)"><i class="bi bi-cart-plus"></i></button>
+                                        }
                                     </div>
                                 </div>
                             </div>
@@ -286,7 +289,10 @@
                         <p class="modal-biografia">@servicioSeleccionado.Descripcion</p>
                         <h5>Precio</h5>
                         <p class="servicio-modal-precio">@servicioSeleccionado.Precio.ToString("C", CulturaRD)</p>
+                        @if(puedeAgregarAlCarrito)
+                        {
                         <button type="button" class="btn-carrito-modal" @onclick="() => AbrirSolicitud(servicioSeleccionado)"><i class="bi bi-cart-plus"></i> Agregar al carrito</button>
+                        }
                     </div>
                 </div>
             </div>
@@ -318,7 +324,10 @@
                         <p class="servicio-modal-texto">@obraSeleccionada.Estado (@obraSeleccionada.Cantidad disponible(s))</p>
                         <h5>Precio</h5>
                         <p class="servicio-modal-precio">@obraSeleccionada.Precio.ToString("C", CulturaRD)</p>
+                        @if(puedeAgregarAlCarrito)
+                        {
                         <button type="button" class="btn-carrito-modal" @onclick="() => AgregarObra(obraSeleccionada)" disabled="@(obraSeleccionada.Estado != "Disponible" || obraSeleccionada.Cantidad <= 0 || agregandoCarrito)"><i class="bi bi-cart-plus"></i> Agregar al carrito</button>
+                        }
                     </div>
                 </div>
             </div>
@@ -454,9 +463,21 @@
     private bool permitirLogin;
     private string tituloModalAcceso = string.Empty;
     private string mensajeModalAcceso = string.Empty;
+    private bool puedeAgregarAlCarrito = true;
 
     private static readonly System.Globalization.CultureInfo CulturaRD = System.Globalization.CultureInfo.GetCultureInfo("es-DO");
 
+    protected override async Task OnParametersSetAsync() // <-- AGREGAR ESTE MÉTODO
+    {
+        if (AuthenticationStateTask is null) return;
+
+        var autenticacion = await AuthenticationStateTask;
+        var usuario = autenticacion.User;
+
+        puedeAgregarAlCarrito = !(usuario.Identity?.IsAuthenticated == true &&
+                                  usuario.IsInRole("Artista") &&
+                                  !usuario.IsInRole("Administrador"));
+    }
     protected override async Task OnInitializedAsync()
     {
         await Reestablecer();

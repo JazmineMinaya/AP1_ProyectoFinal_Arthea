@@ -1,10 +1,12 @@
 @page "/Portafolios/Edit/{PortafolioId:int}"
+@using Microsoft.AspNetCore.Components.Authorization
 @rendermode InteractiveServer
-@attribute [Authorize(Roles = "Administrador")]
+@attribute [Authorize(Roles = "Administrador,Artista ")]
 
 @inject PortafoliosService portafoliosService
 @inject ArtistasService artistasService
 @inject ObrasService obrasService
+@inject UserManager<Usuarios> userManager
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 @inject IWebHostEnvironment environment
@@ -194,6 +196,8 @@
 @code {
     [Parameter] public int PortafolioId { get; set; }
 
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
     public Portafolios Portafolio { get; set; } = new();
     public PortafoliosDetalle DetalleActual { get; set; } = new();
 
@@ -218,6 +222,25 @@
             toastService.ShowError("Portafolio no encontrado");
             navigationManager.NavigateTo("/Portafolios/Index");
             return;
+        }
+
+        if (AuthenticationStateTask is not null)
+        {
+            var authState = await AuthenticationStateTask;
+            var user = authState.User;
+
+            if (user.Identity?.IsAuthenticated == true && user.IsInRole("Artista") && !user.IsInRole("Administrador"))
+            {
+                var appUser = await userManager.GetUserAsync(user);
+                var artistaLogueado = ListaArtistas.FirstOrDefault(a => a.UsuarioId == appUser?.Id);
+
+                if (artistaLogueado is null || resultado.Value.ArtistaId != artistaLogueado.ArtistaId)
+                {
+                    toastService.ShowError("No tiene permisos para editar este portafolio");
+                    navigationManager.NavigateTo("/Portafolios/Index");
+                    return;
+                }
+            }
         }
 
         Portafolio = resultado.Value;

@@ -1,9 +1,11 @@
 @page "/Obras/Create"
 @rendermode InteractiveServer
-@attribute [Authorize(Roles = "Administrador")]
+@using Microsoft.AspNetCore.Components.Authorization
+@attribute [Authorize(Roles = "Administrador, Artista")]
 
 @inject ObrasService obrasService
 @inject ArtistasService artistasService
+@inject UserManager<Usuarios> userManager
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 @inject IWebHostEnvironment environment
@@ -56,7 +58,7 @@
                 @* Artista *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Artista</strong></label>
-                    <InputSelect class="form-select" @bind-Value="Obra.ArtistaId">
+                    <InputSelect class="form-select" @bind-Value="Obra.ArtistaId" disabled="@EsSoloArtista">
                         <option value="0">Seleccione un artista</option>
                         @foreach (var artista in ListaArtistas)
                         {
@@ -156,11 +158,14 @@
                       OnCerrar="CerrarModalImagen" />
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
     public Obras Obra = new Obras();
     public List<Artistas> ListaArtistas = new();
 
     private IBrowserFile? imagenSeleccionada;
     private string? imagenPreview;
+    private bool EsSoloArtista { get; set; }
 
     private bool mostrarModalImagen = false;
     private string mensajeModeracion = string.Empty;
@@ -170,6 +175,24 @@
     {
         var resultado = await artistasService.GetList(a => a.Usuario != null && a.Usuario.Estado);
         ListaArtistas = resultado.Value ?? new();
+
+        if (AuthenticationStateTask is not null)
+        {
+            var authState = await AuthenticationStateTask;
+            var user = authState.User;
+
+            if (user.Identity?.IsAuthenticated == true && user.IsInRole("Artista") && !user.IsInRole("Administrador"))
+            {
+                var appUser = await userManager.GetUserAsync(user);
+                var artistaLogueado = ListaArtistas.FirstOrDefault(a => a.UsuarioId == appUser?.Id);
+
+                if (artistaLogueado is not null)
+                {
+                    EsSoloArtista = true;
+                    Obra.ArtistaId = artistaLogueado.ArtistaId;
+                }
+            }
+        }
     }
 
     private void CerrarModalImagen()

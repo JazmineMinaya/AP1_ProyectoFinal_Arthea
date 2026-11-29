@@ -1,8 +1,11 @@
 @page "/Obras/Index"
+@using Microsoft.AspNetCore.Components.Authorization
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "Administrador")]
 
 @inject ObrasService obrasService
+@inject ArtistasService artistasService
+@inject UserManager<Usuarios> userManager
 @inject ToastService toastService
 
 <PageTitle>Obras</PageTitle>
@@ -117,6 +120,8 @@
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
 
@@ -124,27 +129,46 @@
 
     public DateTime? Desde { get; set; }
     public DateTime? Hasta { get; set; }
+    private int? ArtistaLogueadoId { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
-        var resultado = await obrasService.GetList(o => o.ObraId > 0);
-        ListaObras = resultado.Value ?? new();
+        await IdentificarArtistaSiAplica();
+        await Reestablecer();
     }
 
+    private async Task IdentificarArtistaSiAplica()
+    {
+        if (AuthenticationStateTask is null) return;
+
+        var authState = await AuthenticationStateTask;
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated == true && user.IsInRole("Artista") && !user.IsInRole("Administrador"))
+        {
+            var appUser = await userManager.GetUserAsync(user);
+            if (appUser is not null)
+            {
+                var artistaRes = await artistasService.GetList(a => a.UsuarioId == appUser.Id);
+                ArtistaLogueadoId = artistaRes.Value?.FirstOrDefault()?.ArtistaId;
+            }
+        }
+    }
     private async Task Buscar()
     {
         if (Filtro == "ObraId")
         {
             var valor = ValorFiltro.Trim();
-            var resultado = await obrasService.GetList(o => o.ObraId.ToString() == valor);
+            var resultado = await obrasService.GetList(o => (!ArtistaLogueadoId.HasValue || o.ArtistaId == ArtistaLogueadoId.Value) &&
+                o.ObraId.ToString() == valor);
 
             ListaObras = resultado.Value ?? new();
         }
-
         else if (Filtro == "Titulo")
         {
             var valor = ValorFiltro.Trim().ToLower();
-            var resultado = await obrasService.GetList(o => o.Titulo.ToLower().Contains(valor));
+            var resultado = await obrasService.GetList(o => (!ArtistaLogueadoId.HasValue || o.ArtistaId == ArtistaLogueadoId.Value) &&
+                o.Titulo.ToLower().Contains(valor));
 
             ListaObras = resultado.Value ?? new();
         }
@@ -152,7 +176,9 @@
         else if (Filtro == "Artista")
         {
             var valor = ValorFiltro.Trim().ToLower();
-            var resultado = await obrasService.GetList(o => o.Artista != null && o.Artista.Usuario != null && (o.Artista.Usuario.Nombres + " " + o.Artista.Usuario.Apellidos).ToLower().Contains(valor));
+            var resultado = await obrasService.GetList(o => (!ArtistaLogueadoId.HasValue || o.ArtistaId == ArtistaLogueadoId.Value) &&
+                o.Artista != null && o.Artista.Usuario != null &&
+                (o.Artista.Usuario.Nombres + " " + o.Artista.Usuario.Apellidos).ToLower().Contains(valor));
 
             ListaObras = resultado.Value ?? new();
         }
@@ -160,7 +186,8 @@
         else if (Filtro == "Categoria")
         {
             var valor = ValorFiltro.Trim().ToLower();
-            var resultado = await obrasService.GetList(o => o.Categoria.ToLower().Contains(valor));
+            var resultado = await obrasService.GetList(o => (!ArtistaLogueadoId.HasValue || o.ArtistaId == ArtistaLogueadoId.Value) &&
+                o.Categoria.ToLower().Contains(valor));
 
             ListaObras = resultado.Value ?? new();
         }
@@ -168,7 +195,8 @@
         else if (Filtro == "Tecnica")
         {
             var valor = ValorFiltro.Trim().ToLower();
-            var resultado = await obrasService.GetList(o => o.Tecnica.ToLower().Contains(valor));
+            var resultado = await obrasService.GetList(o =>(!ArtistaLogueadoId.HasValue || o.ArtistaId == ArtistaLogueadoId.Value) &&
+                o.Tecnica.ToLower().Contains(valor));
 
             ListaObras = resultado.Value ?? new();
         }
@@ -176,7 +204,8 @@
         else if (Filtro == "Estado")
         {
             var valor = ValorFiltro.Trim().ToLower();
-            var resultado = await obrasService.GetList(o => o.Estado.ToLower().Contains(valor));
+            var resultado = await obrasService.GetList(o => (!ArtistaLogueadoId.HasValue || o.ArtistaId == ArtistaLogueadoId.Value) &&
+                o.Estado.ToLower().Contains(valor));
 
             ListaObras = resultado.Value ?? new();
         }
@@ -198,7 +227,8 @@
             var desde = Desde.Value.Date;
             var hasta = Hasta.Value.Date.AddDays(1);
 
-            var resultado = await obrasService.GetList(o => o.FechaPublicacion >= desde && o.FechaPublicacion < hasta);
+            var resultado = await obrasService.GetList(o => (!ArtistaLogueadoId.HasValue || o.ArtistaId == ArtistaLogueadoId.Value) &&
+                o.FechaPublicacion >= desde && o.FechaPublicacion < hasta);
             ListaObras = resultado.Value ?? new();
         }
 
@@ -210,7 +240,7 @@
 
     private async Task Reestablecer()
     {
-        var resultado = await obrasService.GetList(o => o.ObraId > 0);
+        var resultado = await obrasService.GetList(o => !ArtistaLogueadoId.HasValue || o.ArtistaId == ArtistaLogueadoId.Value);
         ListaObras = resultado.Value ?? new();
 
         Filtro = string.Empty;

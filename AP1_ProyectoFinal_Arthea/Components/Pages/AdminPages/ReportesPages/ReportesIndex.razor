@@ -1,15 +1,18 @@
 ﻿@page "/Reportes/Index"
+@using Microsoft.AspNetCore.Components.Authorization
 @rendermode InteractiveServer
-@attribute [Authorize(Roles = "Administrador")]
+@attribute [Authorize(Roles = "Administrador, Artista")]
 
 @using ApexCharts
 
 @inject ObrasService obrasService
 @inject ArtistasService artistasService
 @inject ServiciosService serviciosService
+@inject PortafoliosService portafoliosService
+@inject UserManager<Usuarios> userManager
 @inject ToastService toastService
 
-<PageTitle>Reportes – Panel de Administrador</PageTitle>
+<PageTitle> @(EsSoloArtista ? "Reportes -  Panel Artista" : "Reportes – Panel de Administrador")</PageTitle>
 
 <div class="container arthea-reportes-index">
     <div class="card shadow-lg">
@@ -17,8 +20,11 @@
         @* Encabezado *@
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
-                <h5 class="card-title mb-0">Panel de Reportes – Administrador</h5>
-                <small class="reportes-subtitulo">Resumen estadístico de obras, artistas y servicios</small>
+                <h5 class="card-title mb-0">@(EsSoloArtista ? "Panel de Reportes - Artista" : "Panel de Reportes – Administrador")</h5>
+                <small class="reportes-subtitulo"> @(EsSoloArtista
+                        ? "Resumen estadístico de tus obras, portafolios y servicios"
+                        : "Resumen estadístico de obras, artistas y servicios")
+                </small>
             </div>
             <button type="button" class="btn btn-outline-secondary" @onclick="Reestablecer" title="Restablecer filtros">
                 <i class="bi bi-arrow-counterclockwise"></i> Restablecer
@@ -63,11 +69,22 @@
                     </div>
 
                     <div class="col-sm-6 col-lg-3">
-                        <div class="kpi-card">
-                            <span class="kpi-etiqueta">Artistas Activos</span>
-                            <h3 class="kpi-valor">@ArtistasFiltrados.Count</h3>
-                            <span class="kpi-detalle">Perfiles registrados</span>
-                        </div>
+                        @if (EsSoloArtista)
+                        {
+                            <div class="kpi-card">
+                                <span class="kpi-etiqueta">Mis Portafolios</span>
+                                <h3 class="kpi-valor">@PortafoliosFiltrados.Count</h3>
+                                <span class="kpi-detalle">@PortafoliosFiltrados.Sum(p => p.PortafoliosDetalle.Count) obras agrupadas</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="kpi-card">
+                                <span class="kpi-etiqueta">Artistas Activos</span>
+                                <h3 class="kpi-valor">@ArtistasFiltrados.Count</h3>
+                                <span class="kpi-detalle">Perfiles registrados</span>
+                            </div>
+                        }
                     </div>
 
                     <div class="col-sm-6 col-lg-3">
@@ -138,19 +155,16 @@
                     </div>
                 </div>
             }
-
         </div>
-
-        @* Footer *@
-        <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <span><strong>Rango:</strong> @(FechaDesde?.ToString("dd/MM/yyyy") ?? "Inicio") – @(FechaHasta?.ToString("dd/MM/yyyy") ?? "Actualidad")</span>
-            <span><strong>Total registros analizados:</strong> @(ObrasFiltradas.Count + ArtistasFiltrados.Count + ServiciosFiltrados.Count)</span>
-        </div>
-
     </div>
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+    private int? ArtistaLogueadoId { get; set; }
+    private bool EsSoloArtista { get; set; }
+
     private bool cargando = true;
     private DateTime? FechaDesde { get; set; }
     private DateTime? FechaHasta { get; set; }
@@ -158,10 +172,12 @@
     private List<Obras> TodasLasObras { get; set; } = new();
     private List<Artistas> TodosLosArtistas { get; set; } = new();
     private List<Servicios> TodosLosServicios { get; set; } = new();
+    private List<Portafolios> TodosLosPortafolios { get; set; } = new();
 
     private List<Obras> ObrasFiltradas { get; set; } = new();
     private List<Artistas> ArtistasFiltrados { get; set; } = new();
     private List<Servicios> ServiciosFiltrados { get; set; } = new();
+private List<Portafolios> PortafoliosFiltrados { get; set; } = new();
 
     private List<DatoCategoria> DatosCategoria { get; set; } = new();
     private List<DatoCategoria> DatosEstado { get; set; } = new();
@@ -179,8 +195,29 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await IdentificarArtistaSiAplica();
         await CargarDatosBase();
         AplicarFiltro();
+    }
+
+    private async Task IdentificarArtistaSiAplica()
+    {
+        if (AuthenticationStateTask is null) return;
+
+        var authState = await AuthenticationStateTask;
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated == true && user.IsInRole("Artista") && !user.IsInRole("Administrador"))
+        {
+            EsSoloArtista = true;
+            var appUser = await userManager.GetUserAsync(user);
+
+            if (appUser is not null)
+            {
+                var resArtista = await artistasService.GetList(a => a.UsuarioId == appUser.Id);
+                ArtistaLogueadoId = resArtista.Value?.FirstOrDefault()?.ArtistaId;
+            }
+        }
     }
 
     private void ConfigurarOpcionesGraficos()
@@ -227,14 +264,33 @@
         cargando = true;
         try
         {
-            var resObras = await obrasService.GetList(o => o.ObraId > 0);
+            if (EsSoloArtista && !ArtistaLogueadoId.HasValue)
+            {
+                TodasLasObras = new();
+                TodosLosArtistas = new();
+                TodosLosServicios = new();
+                TodosLosPortafolios = new();
+                return;
+            }
+
+            var resObras = await obrasService.GetList(o =>
+                !ArtistaLogueadoId.HasValue || o.ArtistaId == ArtistaLogueadoId.Value);
             TodasLasObras = resObras.Value ?? new();
 
-            var resArtistas = await artistasService.GetList(a => a.ArtistaId > 0);
-            TodosLosArtistas = resArtistas.Value ?? new();
+            var resPortafolios = await portafoliosService.GetList(p =>
+                !ArtistaLogueadoId.HasValue || p.ArtistaId == ArtistaLogueadoId.Value);
+            TodosLosPortafolios = resPortafolios.Value ?? new();
 
-            var resServicios = await serviciosService.GetList(s => s.ServicioId > 0 && s.Estado);
+            var resServicios = await serviciosService.GetList(s => 
+            s.ServicioId > 0 && s.Estado &&
+                (!ArtistaLogueadoId.HasValue || s.ArtistaId == ArtistaLogueadoId.Value));
             TodosLosServicios = resServicios.Value ?? new();
+
+            if (!EsSoloArtista)
+            {
+                var resArtistas = await artistasService.GetList(a => a.ArtistaId > 0);
+                TodosLosArtistas = resArtistas.Value ?? new();
+            }
         }
         finally
         {
@@ -258,6 +314,11 @@
                          (!hasta.HasValue || o.FechaPublicacion.Date <= hasta.Value))
             .ToList();
 
+        PortafoliosFiltrados = TodosLosPortafolios
+            .Where(p => (!desde.HasValue || p.FechaCreacion.Date >= desde.Value) &&
+                        (!hasta.HasValue || p.FechaCreacion.Date <= hasta.Value))
+            .ToList();
+
         ArtistasFiltrados = TodosLosArtistas
             .Where(a => (!desde.HasValue || (a.Usuario != null && a.Usuario.FechaRegistro.Date >= desde.Value)) &&
                          (!hasta.HasValue || (a.Usuario != null && a.Usuario.FechaRegistro.Date <= hasta.Value)))
@@ -274,7 +335,8 @@
         DatosEstado = ObrasFiltradas
             .GroupBy(o => string.IsNullOrWhiteSpace(o.Estado) ? "Sin estado" : o.Estado)
             .Select(g => new DatoCategoria { Etiqueta = g.Key, Cantidad = g.Count() })
-            .OrderByDescending(d => d.Cantidad)
+            .OrderByDescending(d => string.Equals(d.Etiqueta, "Disponible", StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(d => d.Cantidad)
             .ToList();
     }
 

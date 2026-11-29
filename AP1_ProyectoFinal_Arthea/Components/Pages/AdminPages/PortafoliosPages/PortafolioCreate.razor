@@ -1,10 +1,12 @@
 @page "/Portafolios/Create"
+@using Microsoft.AspNetCore.Components.Authorization
 @rendermode InteractiveServer
-@attribute [Authorize(Roles = "Administrador")]
+@attribute [Authorize(Roles = "Administrador, Artista")]
 
 @inject PortafoliosService portafoliosService
 @inject ArtistasService artistasService
 @inject ObrasService obrasService
+@inject UserManager<Usuarios> userManager
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 @inject IWebHostEnvironment environment
@@ -65,7 +67,7 @@
                 @* Artista *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Artista</strong></label>
-                    <InputSelect class="form-select" @bind-Value="Portafolio.ArtistaId" @bind-Value:after="CargarObrasDelArtista">
+                    <InputSelect class="form-select" @bind-Value="Portafolio.ArtistaId" @bind-Value:after="CargarObrasDelArtista" disabled="@EsSoloArtista">
                         <option value="0">-- Seleccione un artista --</option>
                         @foreach (var artista in ListaArtistas)
                         {
@@ -163,8 +165,11 @@
                       OnCerrar="CerrarModalImagen" />
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
     public Portafolios Portafolio { get; set; } = new();
     public int ObraSeleccionadaId { get; set; }
+    private bool EsSoloArtista { get; set; }
 
     public List<Artistas> ListaArtistas { get; set; } = new();
     public List<Obras> ObrasDisponibles { get; set; } = new();
@@ -179,6 +184,25 @@
     {
         var artistas = await artistasService.GetList(a => a.ArtistaId > 0);
         ListaArtistas = artistas.Value ?? new();
+
+        if (AuthenticationStateTask is not null)
+        {
+            var authState = await AuthenticationStateTask;
+            var user = authState.User;
+
+            if (user.Identity?.IsAuthenticated == true && user.IsInRole("Artista") && !user.IsInRole("Administrador"))
+            {
+                var appUser = await userManager.GetUserAsync(user);
+                var artistaLogueado = ListaArtistas.FirstOrDefault(a => a.UsuarioId == appUser?.Id);
+
+                if (artistaLogueado is not null)
+                {
+                    EsSoloArtista = true;
+                    Portafolio.ArtistaId = artistaLogueado.ArtistaId;
+                    await CargarObrasDelArtista();
+                }
+            }
+        }
     }
     
     private async Task CargarObrasDelArtista()
