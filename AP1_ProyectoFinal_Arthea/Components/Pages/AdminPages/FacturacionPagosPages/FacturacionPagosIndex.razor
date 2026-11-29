@@ -3,7 +3,6 @@
 @attribute [Authorize(Roles = "Cliente,Administrador")]
 
 @inject PedidosService pedidosService
-@inject AuthenticationStateProvider authenticationStateProvider
 @inject ToastService toastService
 @inject NavigationManager navigationManager
 
@@ -204,6 +203,7 @@
 }
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
     private List<Pedidos> pedidos = new();
     private Pedidos? pedidoPagar;
     private Pedidos? pedidoPagado;
@@ -219,7 +219,8 @@
         cargando = true;
         try
         {
-            var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
+            if (AuthenticationStateTask is null) return;
+            var autenticacion = await AuthenticationStateTask;
             usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
             if (string.IsNullOrWhiteSpace(usuarioId))

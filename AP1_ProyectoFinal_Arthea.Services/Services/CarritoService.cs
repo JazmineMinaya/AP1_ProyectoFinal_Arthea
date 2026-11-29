@@ -1,8 +1,8 @@
 ﻿using AP1_ProyectoFinal_Arthea.Context;
 using AP1_ProyectoFinal_Arthea.Models;
 using Aplicada1.Core;
-using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Http;
 using System.Linq.Expressions;
 using System.Security.Claims;
 
@@ -10,17 +10,16 @@ namespace AP1_ProyectoFinal_Arthea.Services;
 
 public class CarritoService(
     IDbContextFactory<Contexto> contextFactory,
-    AuthenticationStateProvider authenticationStateProvider
+    IHttpContextAccessor httpContextAccessor
 ) : IServiceResult<PedidosDetalle, int>
 {
     public event Action? OnChange;
 
     private async Task<string?> ObtenerUsuarioId()
     {
-        var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
-        var usuario = autenticacion.User;
+        var usuario = httpContextAccessor.HttpContext?.User;
 
-        if (usuario.Identity?.IsAuthenticated != true || (!usuario.IsInRole("Cliente") && !usuario.IsInRole("Administrador")))
+        if (usuario?.Identity?.IsAuthenticated != true || (!usuario.IsInRole("Cliente") && !usuario.IsInRole("Administrador")))
             return null;
 
         return usuario.FindFirstValue(ClaimTypes.NameIdentifier);

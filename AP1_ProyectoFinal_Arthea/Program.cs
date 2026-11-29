@@ -28,6 +28,7 @@ builder.Services.AddHttpClient<ModeracionImagenService>();
 builder.Services.AddScoped<CarritoService>();
 builder.Services.AddScoped<RegistroService>();
 builder.Services.AddScoped<HistorialService>();
+builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddIdentity<Usuarios, IdentityRole>(options =>
 {

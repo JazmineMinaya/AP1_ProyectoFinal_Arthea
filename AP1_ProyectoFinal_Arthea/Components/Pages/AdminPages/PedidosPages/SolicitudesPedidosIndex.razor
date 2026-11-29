@@ -345,6 +345,9 @@
 }
 
 @code {
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public DateTime? Desde { get; set; }
@@ -363,9 +366,12 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
-        usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
-        esAdministrador = autenticacion.User.IsInRole("Administrador");
+        if (AuthenticationStateTask is not null)
+        {
+            var autenticacion = await AuthenticationStateTask;
+            usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            esAdministrador = autenticacion.User.IsInRole("Administrador");
+        }
         await CargarSolicitudes();
     }
 

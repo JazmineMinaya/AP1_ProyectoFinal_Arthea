@@ -1,6 +1,4 @@
 ﻿@rendermode InteractiveServer
-
-@inject AuthenticationStateProvider authenticationStateProvider
 @inject UserManager<Usuarios> userManager
 @inject IDbContextFactory<Contexto> contextFactory
 
@@ -169,13 +167,65 @@
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
     private string? menuAbierto = null;
     private string NombreUsuario = string.Empty;
     private string FotoUsuario = "/imagenes/usuario.jpeg";
+    private string? ultimoUsuarioId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+       if (AuthenticationStateTask is null) return;
+       var estado = await AuthenticationStateTask;
+
+        if (estado.User.Identity?.IsAuthenticated != true)
+        {
+            NombreUsuario = string.Empty;
+            FotoUsuario = "/imagenes/usuario.jpeg";
+            ultimoUsuarioId = null;
+            return;
+        }
+
+        var userId = estado.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId == ultimoUsuarioId)
+            return;
+
+        ultimoUsuarioId = userId;
+
+        var usuario = await userManager.GetUserAsync(estado.User);
+        if (usuario == null)
+            return;
+
+        NombreUsuario = $"{usuario.Nombres} {usuario.Apellidos}";
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        var foto = await contexto.Set<Administradores>().AsNoTracking()
+            .Where(a => a.UsuarioId == usuario.Id)
+            .Select(a => a.FotoPerfil)
+            .FirstOrDefaultAsync();
+
+        foto ??= await contexto.Set<Artistas>().AsNoTracking()
+            .Where(a => a.UsuarioId == usuario.Id)
+            .Select(a => a.FotoPerfil)
+            .FirstOrDefaultAsync();
+
+        foto ??= await contexto.Set<Clientes>().AsNoTracking()
+            .Where(c => c.UsuarioId == usuario.Id)
+            .Select(c => c.FotoPerfil)
+            .FirstOrDefaultAsync();
+
+        FotoUsuario = !string.IsNullOrWhiteSpace(foto) ? foto : "/imagenes/usuario.jpeg";
+    }
+
+    private void AlternarMenu(string menu) => menuAbierto = menuAbierto == menu ? null : menu;
+    private void CerrarMenu() => menuAbierto = null;
 
     protected override async Task OnInitializedAsync()
     {
-        var estado = await authenticationStateProvider.GetAuthenticationStateAsync();
+        if (AuthenticationStateTask is null) return;
+        var estado = await AuthenticationStateTask;
 
         if (estado.User.Identity?.IsAuthenticated != true)
             return;
@@ -197,15 +247,5 @@
 
         if (!string.IsNullOrWhiteSpace(foto))
             FotoUsuario = foto;
-    }
-
-    private void AlternarMenu(string menu)
-    {
-        menuAbierto = menuAbierto == menu ? null : menu;
-    }
-
-    private void CerrarMenu()
-    {
-        menuAbierto = null;
     }
 }

@@ -3,7 +3,6 @@
 @attribute [Authorize(Roles = "Cliente,Administrador")]
 
 @inject HistorialService historialService
-@inject AuthenticationStateProvider authenticationStateProvider
 @inject ToastService toastService
 
 <PageTitle>Historial de Transacciones</PageTitle>
@@ -279,6 +278,8 @@
 }
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public List<Pedidos> ListaHistorial { get; set; } = new();
@@ -291,8 +292,11 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
-        usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (AuthenticationStateTask is not null)
+        {
+            var autenticacion = await AuthenticationStateTask;
+            usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        }
         await CargarHistorial();
     }
 

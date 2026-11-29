@@ -5,7 +5,6 @@
 
 @inject PortafoliosService portafoliosService
 @inject ArtistasService artistasService
-@inject AuthenticationStateProvider authStateProvider
 @inject UserManager<Usuarios> userManager
 @inject ToastService toastService
 
@@ -126,6 +125,8 @@
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
 
@@ -144,7 +145,9 @@
 
     private async Task IdentificarArtistaSiAplica()
     {
-        var authState = await authStateProvider.GetAuthenticationStateAsync();
+        if (AuthenticationStateTask is null) return;
+
+        var authState = await AuthenticationStateTask;
         var user = authState.User;
 
         if (user.Identity?.IsAuthenticated == true && user.IsInRole("Artista") && !user.IsInRole("Administrador"))

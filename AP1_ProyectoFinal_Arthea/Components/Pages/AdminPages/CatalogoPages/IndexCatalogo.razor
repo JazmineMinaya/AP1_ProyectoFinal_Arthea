@@ -9,7 +9,6 @@
 @inject PortafoliosService portafoliosService
 @inject CarritoService carritoService
 @inject PedidosService pedidosService
-@inject AuthenticationStateProvider authenticationStateProvider
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 
@@ -424,6 +423,8 @@
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public List<Artistas> ListaArtistas { get; set; } = new();
@@ -729,7 +730,8 @@
 
     private async Task AbrirSolicitud(Servicios servicio)
     {
-        var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
+        if (AuthenticationStateTask is null) return;
+        var autenticacion = await AuthenticationStateTask;
         var usuario = autenticacion.User;
 
         if (usuario.Identity?.IsAuthenticated != true)
@@ -766,7 +768,8 @@
 
         try
         {
-            var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
+            if (AuthenticationStateTask is null) return;
+            var autenticacion = await AuthenticationStateTask;
             var usuario = autenticacion.User;
             var usuarioId = usuario.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -826,7 +829,8 @@
 
         try
         {
-            var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
+            if (AuthenticationStateTask is null) return;
+            var autenticacion = await AuthenticationStateTask;
             var usuario = autenticacion.User;
 
             if (usuario.Identity?.IsAuthenticated != true)

@@ -350,6 +350,9 @@
 
     private async Task SeleccionarImagen(InputFileChangeEventArgs archivoSeleccionado, int indice)
     {
+        if (Servicio is null)
+            return;
+
         var imagen = archivoSeleccionado.File;
         var formatos = new[] { "image/jpeg", "image/png" };
 
@@ -401,7 +404,7 @@
         {
             verificandoImagen[indice] = false;
         }
-    }   
+    }
 
     private void QuitarImagen(int indice)
     {
@@ -457,12 +460,13 @@
     };
 
     private List<string> TecnicasDisponibles =>
-        !string.IsNullOrEmpty(Servicio.Categoria) && TecnicasPorCategoria.TryGetValue(Servicio.Categoria, out var lista)
+        !string.IsNullOrEmpty(Servicio?.Categoria) && TecnicasPorCategoria.TryGetValue(Servicio.Categoria, out var lista)
             ? lista
             : new List<string>();
 
     private void OnCategoriaChanged()
     {
-        Servicio.Tecnica = string.Empty;
+        if (Servicio is not null)
+            Servicio.Tecnica = string.Empty;
     }
 }

@@ -3,7 +3,6 @@
 
 @inject CarritoService carritoService
 @inject PedidosService pedidosService
-@inject AuthenticationStateProvider authenticationStateProvider
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 
@@ -197,6 +196,8 @@
 }
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
     private List<PedidosDetalle> obras = new();
     private List<PedidosDetalle> servicios = new();
     private PedidosDetalle? detalleEliminar;
@@ -221,7 +222,9 @@
         cargando = true;
         try
         {
-            var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
+
+            if (AuthenticationStateTask is null) return;
+            var autenticacion = await AuthenticationStateTask;
             var usuario = autenticacion.User;
             autorizado = usuario.Identity?.IsAuthenticated == true && (usuario.IsInRole("Cliente") || usuario.IsInRole("Administrador"));
             if (!autorizado) return;
