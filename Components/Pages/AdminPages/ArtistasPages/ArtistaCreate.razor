@@ -1,5 +1,6 @@
 ﻿@page "/Artistas/Create"
 @rendermode InteractiveServer
+@inject ModeracionImagenService moderacionImagenService
 @attribute [Authorize(Roles = "Administrador")]
 
 @inject ArtistasService artistasService
@@ -41,6 +42,12 @@
                         </label>
 
                         <InputFile id="imagen" class="d-none" accept=".jpg,.jpeg,.png" OnChange="SeleccionarImagen" />
+                        @if (verificandoImagen)
+                        {
+                            <small class="text-muted d-block mt-1">
+                                <span class="spinner-border spinner-border-sm me-1"></span> Verificando imagen...
+                            </small>
+                        }
                     </div>
                 </div>
 
@@ -140,6 +147,10 @@
     </div>
 </EditForm>
 
+<ModalImagenExplicita Mostrar="mostrarModalImagen"
+                      Mensaje="@mensajeModeracion"
+                      OnCerrar="() => mostrarModalImagen = false" />
+
 @code {
     public Artistas Artista = new Artistas();
     public Usuarios Usuario = new Usuarios();
@@ -149,31 +160,34 @@
     private string? imagenPreview;
 
     private bool MostrarPassword = false;
-
+    private bool mostrarModalImagen = false;
+    private string mensajeModeracion = string.Empty;
+    private bool verificandoImagen = false;
     private async Task SeleccionarImagen(InputFileChangeEventArgs archivoSeleccionado)
     {
         var imagen = archivoSeleccionado.File;
+        verificandoImagen = true;
+        StateHasChanged();
 
-        var formatos = new[] { "image/jpeg", "image/png" };
-
-        if (!formatos.Contains(imagen.ContentType.ToLowerInvariant()))
+        try
         {
-            toastService.ShowError("Solo se permiten fotografías JPG, JPEG y PNG");
-            return;
-        }
+            var (esValida, mensaje, bytes) = await moderacionImagenService.ValidarArchivoAsync(imagen);
 
-        if (imagen.Size > 5 * 1024 * 1024)
+            if (!esValida || bytes is null)
+            {
+                imagenSeleccionada = null;
+                mensajeModeracion = mensaje;
+                mostrarModalImagen = true;
+                return;
+            }
+
+            imagenSeleccionada = imagen;
+            imagenPreview = $"data:{imagen.ContentType};base64,{Convert.ToBase64String(bytes)}";
+        }
+        finally
         {
-            toastService.ShowError("La fotografía no puede superar los 5 MB");
-            return;
+            verificandoImagen = false;
         }
-
-        imagenSeleccionada = imagen;
-
-        using var memoria = new MemoryStream();
-        await imagen.OpenReadStream(5 * 1024 * 1024).CopyToAsync(memoria);
-
-        imagenPreview = $"data:{imagen.ContentType};base64,{Convert.ToBase64String(memoria.ToArray())}";
     }
 
     private async Task GuardarFotografia()

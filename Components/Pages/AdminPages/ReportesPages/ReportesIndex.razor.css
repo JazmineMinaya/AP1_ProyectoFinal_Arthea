@@ -1,0 +1,174 @@
+/* Contenedor principal */
+.arthea-reportes-index {
+    color: #493827;
+}
+
+/* Tarjeta principal */
+.arthea-reportes-index .card {
+    background-color: #F7F1E8;
+    border: 1px solid #D8C7AF;
+    border-radius: 8px;
+    box-shadow: 0 12px 30px rgba(61, 44, 29, 0.13) !important;
+}
+
+/* Encabezado */
+.arthea-reportes-index .card-header {
+    background-color: #F7F1E8;
+    border-bottom: 1px solid #D8C7AF;
+    color: #493827;
+    position: relative;
+}
+
+.arthea-reportes-index .card-header::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 16px;
+    width: 260px;
+    height: 2px;
+    background-color: #A68B64;
+}
+
+.arthea-reportes-index .card-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-variant: small-caps;
+    letter-spacing: 0.6px;
+    color: #493827;
+}
+
+.reportes-subtitulo {
+    color: #80694B;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+}
+
+/* Cuerpo con textura de papel */
+.arthea-reportes-index .card-body {
+    background-color: #FBF7F0;
+    background-image: radial-gradient(rgba(111, 86, 59, 0.045) 0.7px, transparent 0.7px);
+    background-size: 9px 9px;
+}
+
+.arthea-reportes-index .col-form-label {
+    font-family: Georgia, "Times New Roman", serif;
+    color: #493827;
+    font-size: 16px;
+}
+
+.arthea-reportes-index .form-control,
+.arthea-reportes-index ::deep .form-control,
+.arthea-reportes-index ::deep input[type="date"] {
+    background-color: #FFFCF8;
+    border: 1px solid #D9CBB9;
+    border-radius: 6px;
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px;
+}
+
+.arthea-reportes-index ::deep input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.75;
+    filter: sepia(60%) saturate(150%) hue-rotate(350deg) brightness(45%);
+}
+
+.arthea-reportes-index .form-control:focus,
+.arthea-reportes-index ::deep .form-control:focus,
+.arthea-reportes-index ::deep input[type="date"]:focus {
+    border-color: #9C8060;
+    box-shadow: 0 0 0 0.2rem rgba(156, 128, 96, 0.15);
+}
+
+/* Botones */
+.arthea-reportes-index .btn-primary {
+    background-color: #6F563B;
+    border-color: #6F563B;
+    color: #FFFFFF;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+.arthea-reportes-index .btn-primary:hover {
+    background-color: #493827;
+    border-color: #493827;
+    color: #FFFFFF;
+}
+
+.arthea-reportes-index .btn-outline-secondary {
+    color: #806B54;
+    border-color: #B9AA98;
+    background-color: #FFFCF8;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+.arthea-reportes-index .btn-outline-secondary:hover {
+    background-color: #806B54;
+    border-color: #806B54;
+    color: #FFFFFF;
+}
+
+/* Tarjetas KPI */
+.kpi-card {
+    background-color: #FFFCF8;
+    border: 1px solid #E2D4C0;
+    border-radius: 7px;
+    padding: 16px 18px;
+    box-shadow: 0 3px 10px rgba(73, 56, 39, 0.06);
+    font-family: Georgia, "Times New Roman", serif;
+    height: 100%;
+}
+
+.kpi-etiqueta {
+    display: block;
+    font-size: 13px;
+    color: #80694B;
+    margin-bottom: 4px;
+}
+
+.kpi-valor {
+    font-size: 28px;
+    font-weight: normal;
+    color: #493827;
+    margin: 0 0 4px;
+}
+
+.kpi-detalle {
+    font-size: 13px;
+    color: #A68B64;
+    font-style: italic;
+}
+
+/* Paneles de gráficos */
+.grafico-panel {
+    background-color: #FFFCF8;
+    border: 1px solid #E2D4C0;
+    border-radius: 7px;
+    padding: 18px;
+    box-shadow: 0 3px 10px rgba(73, 56, 39, 0.06);
+    height: 100%;
+}
+
+.grafico-titulo {
+    font-family: Georgia, "Times New Roman", serif;
+    font-variant: small-caps;
+    font-size: 18px;
+    color: #493827;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #EFE5D7;
+}
+
+.reportes-mensaje,
+.reportes-vacio {
+    text-align: center;
+    padding: 36px 16px;
+    color: #80694B;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+/* Footer */
+.arthea-reportes-index .card-footer {
+    background-color: #F0E6D9;
+    border-top: 1px solid #D8C7AF;
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+}
