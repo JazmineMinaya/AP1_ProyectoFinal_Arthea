@@ -17,6 +17,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\AP1_ProyectoFinal_Arthea.Data\AP1_ProyectoFinal_Arthea.Data.csproj" />
+    <ProjectReference Include="..\AP1_ProyectoFinal_Arthea.Services\AP1_ProyectoFinal_Arthea.Services.csproj" />
     <ProjectReference Include="..\AP1_ProyectoFinal_Arthea\AP1_ProyectoFinal_Arthea.csproj" />
   </ItemGroup>
 
