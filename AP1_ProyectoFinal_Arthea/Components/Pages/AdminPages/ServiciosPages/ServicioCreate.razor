@@ -1,6 +1,6 @@
 ﻿@page "/Servicios/Create"
 @rendermode InteractiveServer
-@attribute [Authorize(Roles = "Administrador")]
+@attribute [Authorize(Roles = "Administrador, Artista")]
 
 @inject ServiciosService serviciosService
 @inject ArtistasService artistasService

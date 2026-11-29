@@ -1,9 +1,12 @@
 ﻿@page "/Servicios/Index"
 @rendermode InteractiveServer
-@attribute [Authorize(Roles = "Administrador")]
+@attribute [Authorize(Roles = "Administrador, Artista")]
 
 @inject ServiciosService serviciosService
+@inject ArtistasService artistasService
+@inject UserManager<Usuarios> userManager
 @inject ToastService toastService
+
 
 <PageTitle>Servicios</PageTitle>
 
@@ -41,7 +44,12 @@
                         <option value="" disabled>Elija una opción</option>
                         <option value="ServicioId">ServicioId</option>
                         <option value="Nombre">Nombre</option>
-                        <option value="Artista">Artista</option>
+
+                        @if (!EsSoloArtista)
+                        {
+                            <option value="Artista">Artista</option>
+                        }
+
                         <option value="Categoria">Categoría</option>
                         <option value="Estado">Estado</option>
                     </InputSelect>
@@ -103,80 +111,99 @@
 </div>
 
 @code {
-    public string Filtro { get; set; } = string.Empty;
-    public string ValorFiltro { get; set; } = string.Empty;
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    public List<Servicios> ListaServicios { get; set; } = new();
+    private List<Servicios> ListaServicios = new();
+    private string Filtro = "Nombre";
+    private string ValorFiltro = string.Empty;
+    private int? ArtistaLogueadoId;
+    private bool EsSoloArtista;
+    private bool PermisoVerificado;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
-        var resultado = await serviciosService.GetList(s => s.ServicioId > 0);
-        ListaServicios = resultado.Value ?? new();
+        ListaServicios.Clear();
+        ArtistaLogueadoId = null;
+        EsSoloArtista = false;
+        PermisoVerificado = false;
+
+        await IdentificarUsuario();
+        if (PermisoVerificado) await CargarServicios();
+    }
+
+    private async Task IdentificarUsuario()
+    {
+        if (AuthenticationStateTask is null) return;
+
+        var estado = await AuthenticationStateTask;
+        var usuario = estado.User;
+
+        if (usuario.Identity?.IsAuthenticated != true) return;
+
+        if (usuario.IsInRole("Administrador"))
+        {
+            EsSoloArtista = false;
+            PermisoVerificado = true;
+            return;
+        }
+
+        if (!usuario.IsInRole("Artista")) return;
+
+        EsSoloArtista = true;
+
+        var usuarioIdentity = await userManager.GetUserAsync(usuario);
+        if (usuarioIdentity is null) return;
+
+        var resultado = await artistasService.GetList(a => a.UsuarioId == usuarioIdentity.Id);
+        ArtistaLogueadoId = resultado.Value?.FirstOrDefault()?.ArtistaId;
+
+        if (!ArtistaLogueadoId.HasValue)
+        {
+            toastService.Notify(new(ToastType.Warning, "No se encontró un perfil de artista asociado a tu cuenta."));
+            return;
+        }
+
+        PermisoVerificado = true;
+    }
+
+    private async Task CargarServicios()
+    {
+        if (!PermisoVerificado) return;
+
+        var resultado = EsSoloArtista
+            ? await serviciosService.GetList(s => s.ArtistaId == ArtistaLogueadoId!.Value)
+            : await serviciosService.GetList(s => true);
+
+        ListaServicios = resultado.Value?.ToList() ?? new();
+        ListaServicios = ListaServicios.OrderByDescending(s => s.ServicioId).ToList();
     }
 
     private async Task Buscar()
     {
-        if (string.IsNullOrWhiteSpace(Filtro))
-        {
-            toastService.ShowError("Seleccione un filtro");
-            return;
-        }
+        if (!PermisoVerificado) return;
+
+        await CargarServicios();
+
+        if (string.IsNullOrWhiteSpace(ValorFiltro)) return;
 
         var valor = ValorFiltro.Trim();
 
-        if (string.IsNullOrWhiteSpace(valor))
+        ListaServicios = Filtro switch
         {
-            toastService.ShowError("Ingrese un valor de búsqueda");
-            return;
-        }
-
-        if (Filtro == "ServicioId")
-        {
-            if (!int.TryParse(valor, out int servicioId))
-            {
-                toastService.ShowError("Ingrese un ServicioId válido");
-                return;
-            }
-
-            var resultado = await serviciosService.GetList(s => s.ServicioId == servicioId);
-            ListaServicios = resultado.Value ?? new();
-        }
-        else if (Filtro == "Nombre")
-        {
-            var resultado = await serviciosService.GetList(s => s.Nombre.ToLower().Contains(valor.ToLower()));
-            ListaServicios = resultado.Value ?? new();
-        }
-        else if (Filtro == "Artista")
-        {
-            var resultado = await serviciosService.GetList(s => s.Artista != null && s.Artista.Usuario != null && (s.Artista.Usuario.Nombres + " " + s.Artista.Usuario.Apellidos).ToLower().Contains(valor.ToLower()));
-            ListaServicios = resultado.Value ?? new();
-        }
-        else if (Filtro == "Categoria")
-        {
-            var resultado = await serviciosService.GetList(s => s.Categoria.ToLower().Contains(valor.ToLower()));
-            ListaServicios = resultado.Value ?? new();
-        }
-        else if (Filtro == "Estado")
-        {
-            valor = valor.ToLower();
-
-            if (valor != "disponible" && valor != "no disponible")
-            {
-                toastService.ShowError("Ingrese Disponible o No disponible");
-                return;
-            }
-
-            var resultado = await serviciosService.GetList(s => s.Estado == (valor == "disponible"));
-            ListaServicios = resultado.Value ?? new();
-        }
+            "ServicioId" => ListaServicios.Where(s => s.ServicioId.ToString().Contains(valor)).ToList(),
+            "Nombre" => ListaServicios.Where(s => s.Nombre != null && s.Nombre.Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
+            "Artista" => ListaServicios.Where(s => $"{s.Artista?.Usuario?.Nombres} {s.Artista?.Usuario?.Apellidos}".Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
+            "Categoria" => ListaServicios.Where(s => s.Categoria.ToString().Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
+            "Estado" => ListaServicios.Where(s => (s.Estado ? "Disponible" : "No disponible").Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
+            _ => ListaServicios
+        };
     }
 
     private async Task Reestablecer()
     {
-        var resultado = await serviciosService.GetList(s => s.ServicioId > 0);
-        ListaServicios = resultado.Value?.OrderByDescending(s => s.ServicioId).ToList() ?? new();
-
-        Filtro = string.Empty;
+        Filtro = "Nombre";
         ValorFiltro = string.Empty;
+        await CargarServicios();
     }
 }
