@@ -817,7 +817,7 @@
             agregandoCarrito = false;
         }
     }
-
+ 
     private async Task AgregarObra(Obras obra)
     {
         if (agregandoCarrito) return;
@@ -877,14 +877,21 @@
                 Precio = Convert.ToDouble(obra.Precio)
             };
 
-            await carritoService.Guardar(detalle);
-            var cantidadActual = await carritoService.Cantidad(pedido.PedidoId);
+            var resultado = await carritoService.Guardar(detalle);
 
             CerrarDetalles();
 
-            if (cantidadActual <= cantidadAnterior)
+            if (!resultado.IsSuccess)
             {
                 toastService.ShowError("No fue posible agregar la obra al carrito. Verifique su disponibilidad");
+                return;
+            }
+
+            var cantidadActual = await carritoService.Cantidad(pedido.PedidoId);
+
+            if (cantidadActual <= cantidadAnterior)
+            {
+                toastService.ShowError("La cantidad solicitada supera la disponibilidad de la obra");
                 return;
             }
 
