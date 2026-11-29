@@ -16,6 +16,10 @@
                 {
                     <NavMenuArtista />
                 }
+                else if (menuAuth.User.IsInRole("Cliente"))
+                {
+                    <NavMenuCliente />
+                }
             </Authorized>
         </AuthorizeView>
 

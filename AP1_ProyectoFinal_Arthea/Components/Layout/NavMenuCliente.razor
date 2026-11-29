@@ -1,0 +1,136 @@
+﻿@rendermode InteractiveServer
+@inject UserManager<Usuarios> userManager
+@inject IDbContextFactory<Contexto> contextFactory
+
+<div class="arthea-navmenu">
+
+    <div class="top-row ps-3 navbar navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/inicio">
+                Arthea
+            </a>
+        </div>
+    </div>
+
+    <input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+    <div class="nav-scrollable">
+
+        @* Logotipo *@
+        <div class="text-center my-3">
+            <img src="/imagenes/logo-arthea.png" alt="Logo Arthea" class="logo-arthea" />
+        </div>
+
+        @* Perfil del usuario *@
+        <div class="perfil-usuario">
+            <div class="marco-usuario">
+                <img src="@FotoUsuario" alt="Usuario" class="foto-usuario" />
+            </div>
+            <h6 class="nombre-usuario">@NombreUsuario</h6>
+        </div>
+
+        <hr class="separador-arthea" />
+
+        <nav class="nav flex-column">
+
+            @* Inicio *@
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="/inicio" Match="NavLinkMatch.All" @onclick="CerrarMenu">
+                    <span class="bi bi-house-door-fill"></span>
+                    Inicio
+                </NavLink>
+            </div>
+
+            @* Catálogo *@
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="/Catalogo/Index" @onclick="CerrarMenu">
+                    <span class="bi bi-grid-fill"></span>
+                    Catálogo
+                </NavLink>
+            </div>
+
+            @* Gestión Comercial *@
+            <div class="nav-item px-3">
+                <button class="nav-link menu-desplegable" type="button" @onclick='() => AlternarMenu("Comercial")' aria-expanded='@(menuAbierto == "Comercial")'>
+                    <span class="bi bi-bag-fill"></span>
+                    Gestión Comercial
+                    <span class="bi bi-chevron-down ms-auto"></span>
+                </button>
+
+                @if (menuAbierto == "Comercial")
+                {
+                    <div class="submenu">
+
+                        <NavLink class="nav-link" href="/MisPedidos/Index" @onclick="CerrarMenu">
+                            Mis Pedidos
+                        </NavLink>
+
+                        <NavLink class="nav-link" href="/FacturacionPagos/Index" @onclick="CerrarMenu">
+                            Facturación y Pagos
+                        </NavLink>
+
+                        <NavLink class="nav-link" href="/MisTransacciones/Index" @onclick="CerrarMenu">
+                            Mis Transacciones
+                        </NavLink>
+
+                    </div>
+                }
+            </div>
+
+        </nav>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private string? menuAbierto = null;
+    private string NombreUsuario = string.Empty;
+    private string FotoUsuario = "/imagenes/usuario.jpeg";
+    private string? ultimoUsuarioId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthenticationStateTask is null) return;
+
+        var estado = await AuthenticationStateTask;
+
+        if (estado.User.Identity?.IsAuthenticated != true || !estado.User.IsInRole("Cliente"))
+        {
+            NombreUsuario = string.Empty;
+            FotoUsuario = "/imagenes/usuario.jpeg";
+            ultimoUsuarioId = null;
+            return;
+        }
+
+        var userId = estado.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(userId) || userId == ultimoUsuarioId)
+            return;
+
+        NombreUsuario = string.Empty;
+        FotoUsuario = "/imagenes/usuario.jpeg";
+
+        var usuario = await userManager.GetUserAsync(estado.User);
+
+        if (usuario == null)
+            return;
+
+        NombreUsuario = $"{usuario.Nombres} {usuario.Apellidos}";
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        var foto = await contexto.Set<Clientes>().AsNoTracking()
+            .Where(c => c.UsuarioId == usuario.Id)
+            .Select(c => c.FotoPerfil)
+            .FirstOrDefaultAsync();
+
+        FotoUsuario = !string.IsNullOrWhiteSpace(foto) ? foto : "/imagenes/usuario.jpeg";
+
+        ultimoUsuarioId = userId;
+    }
+
+    private void AlternarMenu(string menu) => menuAbierto = menuAbierto == menu ? null : menu;
+    private void CerrarMenu() => menuAbierto = null;
+}
