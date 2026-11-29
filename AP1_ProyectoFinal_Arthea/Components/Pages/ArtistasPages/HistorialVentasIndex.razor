@@ -1,0 +1,459 @@
+﻿@page "/HistorialVentas/Index"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Artista")]
+
+@using AP1_ProyectoFinal_Arthea.Data.DTOs
+
+@inject HistorialService historialService
+@inject ToastService toastService
+
+<PageTitle>Historial de Ventas</PageTitle>
+
+<div class="container arthea-crud arthea-ventas-index">
+    <div class="card shadow-lg">
+
+        @* Encabezado *@
+        <div class="card-header">
+            <h5 class="card-title">Historial de Ventas</h5>
+        </div>
+
+        <div class="card-body">
+
+            @* Labels *@
+            <div class="row">
+                <div class="col-3">
+                    <label class="col-form-label"><strong>Filtrar por</strong></label>
+                </div>
+                <div class="col-4">
+                    <label class="col-form-label"><strong>Búsqueda</strong></label>
+                </div>
+            </div>
+
+            @* Filtros *@
+            <div class="row align-items-end">
+                <div class="col-3">
+                    <InputSelect class="form-select" @bind-Value="Filtro">
+                        <option value="" disabled>Elija una opción</option>
+                        <option value="PedidoId">PedidoId</option>
+                        <option value="Articulo">Artículo</option>
+                        <option value="Tipo">Tipo</option>
+                        <option value="Factura">Factura</option>
+                        <option value="Estado">Estado</option>
+                        <option value="EstadoPago">Estado de Pago</option>
+                        <option value="Fecha">Fecha</option>
+                    </InputSelect>
+                </div>
+
+                <div class="col-4">
+                    <div class="input-group">
+                        @if (Filtro == "Tipo")
+                        {
+                            <InputSelect class="form-select" @bind-Value="ValorFiltro">
+                                <option value="">Elija una opción</option>
+                                <option value="Obra">Obra</option>
+                                <option value="Servicio">Servicio</option>
+                            </InputSelect>
+                        }
+                        else if (Filtro == "EstadoPago")
+                        {
+                            <InputSelect class="form-select" @bind-Value="ValorFiltro">
+                                <option value="">Elija una opción</option>
+                                <option value="Pagado">Pagado</option>
+                                <option value="Reembolsado">Reembolsado</option>
+                            </InputSelect>
+                        }
+                        else
+                        {
+                            <input class="form-control" @bind="ValorFiltro" placeholder="Buscar" disabled="@(Filtro == "Fecha")" />
+                        }
+
+                        <button type="button" class="btn btn-outline-primary bi bi-search" title="Buscar" @onclick="Buscar"></button>
+                    </div>
+                </div>
+
+                <div class="col-2">
+                    <button type="button" class="btn btn-outline-secondary bi bi-arrow-counterclockwise" title="Restablecer" @onclick="Reestablecer"></button>
+                </div>
+            </div>
+
+            @* Filtro Fecha *@
+            <div class="row mt-3">
+                <div class="col-3">
+                    <label class="col-form-label"><strong>Desde</strong></label>
+                    <InputDate class="form-control" @bind-Value="Desde"></InputDate>
+                </div>
+
+                <div class="col-3">
+                    <label class="col-form-label"><strong>Hasta</strong></label>
+                    <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
+                </div>
+            </div>
+
+            @* QuickGrid *@
+            <div class="grid table-responsive">
+                <QuickGrid Items="ListaHistorial.AsQueryable()" Class="table table-hover mt-3">
+
+                    <PropertyColumn Property="v => v.PedidoId" Title="PedidoId" Sortable="true" />
+
+                    <PropertyColumn Property="v => v.Fecha" Title="Fecha" Format="dd/MM/yyyy" Sortable="true" />
+
+                    <PropertyColumn Property="v => v.Articulo" Title="Artículo" Sortable="true" />
+
+                    <PropertyColumn Property="v => v.Tipo" Title="Tipo" Sortable="true" />
+
+                    <PropertyColumn Property="v => v.Subtotal" Title="Importe" Format="N2" Sortable="true" />
+
+                    <TemplateColumn Title="Estado" Sortable="true" SortBy="GridSort<VentaArtista>.ByAscending(v => v.Estado)">
+                        @NombreEstado(context.Estado)
+                    </TemplateColumn>
+
+                    <PropertyColumn Property="v => v.EstadoPago" Title="Estado de Pago" Sortable="true" />
+
+                    <TemplateColumn Title="Opciones" Align="Align.Center">
+                        <button type="button" class="btn btn-outline-primary bi bi-eye" title="Visualizar venta" @onclick="() => Visualizar(context.DetalleId)"></button>
+                    </TemplateColumn>
+
+                </QuickGrid>
+
+                @if (!ListaHistorial.Any())
+                {
+                    <div class="ventas-vacio">
+                        <i class="bi bi-receipt"></i>
+                        <span>No se encontraron ventas registradas</span>
+                    </div>
+                }
+            </div>
+
+        </div>
+
+        @* Footer *@
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <label><strong>Cantidad: </strong> @ListaHistorial.Count</label>
+            <label><strong>Total pagado: </strong> @ListaHistorial.Where(v => v.EstadoPago == "Pagado").Sum(v => v.Subtotal).ToString("N2")</label>
+        </div>
+    </div>
+</div>
+
+@* Modal de visualización *@
+@if (ventaSeleccionada is not null)
+{
+    <div class="modal show d-block ventas-modal-animado" id="visualizarVentaModal" tabindex="-1" aria-labelledby="visualizarVentaModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="visualizarVentaModalLabel">Detalle de Venta #@ventaSeleccionada.PedidoId</h5>
+                    <button type="button" class="btn-close" aria-label="Cerrar" @onclick="CerrarModal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    @* Información general *@
+                    <div class="ventas-seccion">
+                        <div class="ventas-seccion-titulo"><i class="bi bi-receipt-cutoff"></i> Información general</div>
+
+                        <div class="ventas-datos-grid">
+                            <div class="ventas-dato">
+                                <span class="ventas-etiqueta">Número de pedido</span>
+                                <span class="ventas-valor">#@ventaSeleccionada.PedidoId</span>
+                            </div>
+
+                            <div class="ventas-dato">
+                                <span class="ventas-etiqueta">Fecha de venta</span>
+                                <span class="ventas-valor">@ventaSeleccionada.Fecha.ToString("dd/MM/yyyy")</span>
+                            </div>
+
+                            <div class="ventas-dato">
+                                <span class="ventas-etiqueta">Estado de la operación</span>
+                                <span class="ventas-valor">
+                                    <span class="ventas-estado @ClaseEstado(ventaSeleccionada.Estado)">@NombreEstado(ventaSeleccionada.Estado)</span>
+                                </span>
+                            </div>
+
+                            <div class="ventas-dato">
+                                <span class="ventas-etiqueta">Estado del pago</span>
+                                <span class="ventas-valor">
+                                    <span class="ventas-estado @ClaseEstadoPago(ventaSeleccionada.EstadoPago)">@ventaSeleccionada.EstadoPago</span>
+                                </span>
+                            </div>
+
+                            @if (ventaSeleccionada.FechaPago.HasValue)
+                            {
+                                <div class="ventas-dato">
+                                    <span class="ventas-etiqueta">Fecha de pago</span>
+                                    <span class="ventas-valor">@ventaSeleccionada.FechaPago.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    @* Información del artículo *@
+                    <div class="ventas-seccion">
+                        <div class="ventas-seccion-titulo"><i class="bi bi-palette"></i> Información del artículo</div>
+
+                        <div class="ventas-articulo">
+
+                            <div class="ventas-articulo-encabezado">
+                                <div>
+                                    <span class="ventas-articulo-tipo">@(ventaSeleccionada.Tipo == "Obra" ? "Obra de arte" : "Servicio artístico")</span>
+                                    <div class="ventas-articulo-nombre">@ventaSeleccionada.Articulo</div>
+                                </div>
+
+                                <strong class="ventas-articulo-subtotal">@ventaSeleccionada.Subtotal.ToString("C", CulturaRD)</strong>
+                            </div>
+
+                            <div class="ventas-articulo-datos">
+                                <div class="ventas-dato">
+                                    <span class="ventas-etiqueta">Cantidad</span>
+                                    <span class="ventas-valor">@ventaSeleccionada.Cantidad</span>
+                                </div>
+
+                                <div class="ventas-dato">
+                                    <span class="ventas-etiqueta">Precio unitario</span>
+                                    <span class="ventas-valor">@ventaSeleccionada.Precio.ToString("C", CulturaRD)</span>
+                                </div>
+
+                                <div class="ventas-dato">
+                                    <span class="ventas-etiqueta">Subtotal</span>
+                                    <span class="ventas-valor">@ventaSeleccionada.Subtotal.ToString("C", CulturaRD)</span>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    @* Referencia de facturación *@
+                    <div class="ventas-seccion">
+                        <div class="ventas-seccion-titulo"><i class="bi bi-file-earmark-check"></i> Referencia de facturación</div>
+
+                        @if (!string.IsNullOrWhiteSpace(ventaSeleccionada.Factura))
+                        {
+                            <div class="ventas-comprobante">
+
+                                <div class="ventas-datos-grid">
+                                    <div class="ventas-dato">
+                                        <span class="ventas-etiqueta">Número de factura</span>
+                                        <span class="ventas-valor">@ventaSeleccionada.Factura</span>
+                                    </div>
+
+                                    <div class="ventas-dato">
+                                        <span class="ventas-etiqueta">Fecha de emisión</span>
+                                        <span class="ventas-valor">@(ventaSeleccionada.FechaFactura?.ToString("dd/MM/yyyy") ?? "No disponible")</span>
+                                    </div>
+
+                                    <div class="ventas-dato">
+                                        <span class="ventas-etiqueta">Estado de factura</span>
+                                        <span class="ventas-valor">@ventaSeleccionada.EstadoFactura</span>
+                                    </div>
+                                </div>
+
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="ventas-aviso">
+                                <i class="bi bi-info-circle"></i>
+                                <span>Esta venta no tiene una referencia de facturación emitida.</span>
+                            </div>
+                        }
+                    </div>
+
+                    @* Información económica *@
+                    <div class="ventas-seccion">
+                        <div class="ventas-seccion-titulo"><i class="bi bi-cash-coin"></i> Información económica</div>
+
+                        <div class="ventas-economia">
+                            <div class="ventas-economia-fila">
+                                <span>Importe original de la venta</span>
+                                <strong>@ventaSeleccionada.Subtotal.ToString("C", CulturaRD)</strong>
+                            </div>
+
+                            @if (ventaSeleccionada.EstadoPago == "Pagado")
+                            {
+                                <div class="ventas-economia-total">
+                                    <span>Importe pagado</span>
+                                    <strong>@ventaSeleccionada.Subtotal.ToString("C", CulturaRD)</strong>
+                                </div>
+                            }
+                        </div>
+
+                        @if (ventaSeleccionada.EstadoPago == "Reembolsado")
+                        {
+                            <div class="ventas-reembolso">
+                                <div class="ventas-reembolso-titulo"><i class="bi bi-arrow-counterclockwise"></i> Información de reembolso</div>
+                                <p>El pedido asociado a esta venta ha sido reembolsado. El importe no se incluye en el total pagado del historial.</p>
+                            </div>
+                        }
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarModal">Cerrar</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop show ventas-backdrop-animado"></div>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    public string Filtro { get; set; } = string.Empty;
+    public string ValorFiltro { get; set; } = string.Empty;
+    public List<VentaArtista> ListaHistorial { get; set; } = new();
+    public DateTime? Desde { get; set; }
+    public DateTime? Hasta { get; set; }
+
+    private List<VentaArtista> VentasArtista { get; set; } = new();
+    private VentaArtista? ventaSeleccionada;
+    private string? usuarioId;
+    private readonly CultureInfo CulturaRD = new("es-DO");
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is not null)
+        {
+            var autenticacion = await AuthenticationStateTask;
+            usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        }
+
+        await CargarHistorial();
+    }
+
+    private async Task CargarHistorial()
+    {
+        if (string.IsNullOrWhiteSpace(usuarioId))
+        {
+            VentasArtista = new();
+            ListaHistorial = new();
+            return;
+        }
+
+        VentasArtista = await historialService.GetVentasArtista(usuarioId);
+
+        ListaHistorial = VentasArtista
+            .OrderByDescending(v => v.Fecha)
+            .ThenByDescending(v => v.PedidoId)
+            .ToList();
+    }
+
+    private async Task Buscar()
+    {
+        if (string.IsNullOrWhiteSpace(usuarioId)) return;
+
+        if (string.IsNullOrWhiteSpace(Filtro))
+        {
+            toastService.ShowError("Seleccione un filtro");
+            return;
+        }
+
+        if (Filtro == "Fecha")
+        {
+            if (Desde == null || Hasta == null)
+            {
+                toastService.ShowError("Seleccione las fechas Desde y Hasta");
+                return;
+            }
+
+            if (Desde > Hasta)
+            {
+                toastService.ShowError("Seleccione un rango de fechas válido");
+                return;
+            }
+        }
+        else if (string.IsNullOrWhiteSpace(ValorFiltro))
+        {
+            toastService.ShowError("Ingrese un valor de búsqueda");
+            return;
+        }
+
+        await CargarHistorial();
+
+        var valor = ValorFiltro.Trim();
+
+        if (Filtro == "PedidoId")
+            ListaHistorial = VentasArtista.Where(v => v.PedidoId.ToString() == valor).ToList();
+
+        else if (Filtro == "Articulo")
+            ListaHistorial = VentasArtista.Where(v => v.Articulo.Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        else if (Filtro == "Tipo")
+            ListaHistorial = VentasArtista.Where(v => v.Tipo.Equals(valor, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        else if (Filtro == "Factura")
+            ListaHistorial = VentasArtista.Where(v => v.Factura != null && v.Factura.Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        else if (Filtro == "Estado")
+            ListaHistorial = VentasArtista.Where(v => NombreEstado(v.Estado).Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        else if (Filtro == "EstadoPago")
+            ListaHistorial = VentasArtista.Where(v => v.EstadoPago.Equals(valor, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        else if (Filtro == "Fecha")
+        {
+            var desde = Desde!.Value.Date;
+            var hasta = Hasta!.Value.Date.AddDays(1);
+
+            ListaHistorial = VentasArtista.Where(v => v.Fecha >= desde && v.Fecha < hasta).ToList();
+        }
+
+        ListaHistorial = ListaHistorial
+            .OrderByDescending(v => v.Fecha)
+            .ThenByDescending(v => v.PedidoId)
+            .ToList();
+    }
+
+    private async Task Reestablecer()
+    {
+        Filtro = string.Empty;
+        ValorFiltro = string.Empty;
+        Desde = null;
+        Hasta = null;
+
+        await CargarHistorial();
+    }
+
+    private async Task Visualizar(int detalleId)
+    {
+        if (string.IsNullOrWhiteSpace(usuarioId)) return;
+
+        var resultado = await historialService.GetVentasArtista(usuarioId);
+
+        ventaSeleccionada = resultado.FirstOrDefault(v => v.DetalleId == detalleId);
+
+        if (ventaSeleccionada == null)
+            toastService.ShowError("No fue posible cargar la venta.");
+    }
+
+    private void CerrarModal() => ventaSeleccionada = null;
+
+    private string NombreEstado(string estado) => estado switch
+    {
+        "Pendiente" => "Pendiente",
+        "PendientePago" => "Pendiente de pago",
+        "EnProceso" => "En proceso",
+        "Completado" => "Completado",
+        _ => estado
+    };
+
+    private string ClaseEstado(string estado) => estado switch
+    {
+        "Cancelado" or "Rechazado" => "cancelado",
+        "Completado" or "Entregado" or "Recibido" or "Pagado" => "pagado",
+        "EnProceso" => "proceso",
+        "PendientePago" or "Pendiente" => "pendiente",
+        _ => "pendiente"
+    };
+
+    private string ClaseEstadoPago(string estado) => estado switch
+    {
+        "Pagado" => "pagado",
+        "Reembolsado" => "reembolsado",
+        "Cancelado" => "cancelado",
+        _ => "pendiente"
+    };
+}
