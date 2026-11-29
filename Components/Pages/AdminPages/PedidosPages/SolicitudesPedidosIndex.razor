@@ -1,0 +1,529 @@
+﻿@page "/SolicitudesPedidos/Index"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Administrador,Artista")]
+
+@inject PedidosService pedidosService
+@inject AuthenticationStateProvider authenticationStateProvider
+@inject ToastService toastService
+
+<PageTitle>Solicitudes de Pedidos</PageTitle>
+
+<div class="container arthea-solicitudes-index">
+    <div class="card shadow-lg">
+
+        @* Encabezado *@
+        <div class="card-header">
+            <h5 class="card-title">Solicitudes de Pedidos</h5>
+        </div>
+
+        <div class="card-body">
+
+            @* Labels *@
+            <div class="row">
+                <div class="col-3">
+                    <label class="col-form-label"><strong>Filtrar por</strong></label>
+                </div>
+                <div class="col-4">
+                    <label class="col-form-label"><strong>Búsqueda</strong></label>
+                </div>
+            </div>
+
+            @* Filtros *@
+            <div class="row align-items-end">
+                <div class="col-3">
+                    <InputSelect class="form-select" @bind-Value="Filtro">
+                        <option value="" disabled>Elija una opción</option>
+                        <option value="PedidoId">PedidoId</option>
+                        <option value="Servicio">Servicio</option>
+                        <option value="Comprador">Comprador</option>
+                        <option value="Artista">Artista</option>
+                        <option value="Estado">Estado</option>
+                        <option value="Fecha">Fecha</option>
+                    </InputSelect>
+                </div>
+
+                <div class="col-4">
+                    <div class="input-group">
+                        <input class="form-control" @bind="ValorFiltro" placeholder="Buscar" />
+                        <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
+                    </div>
+                </div>
+
+                <div class="col-2">
+                    <button type="button" class="btn btn-outline-secondary bi bi-arrow-counterclockwise" title="Restablecer" @onclick="Reestablecer"></button>
+                </div>
+            </div>
+
+            @* Filtro Fecha *@
+            <div class="row mt-3">
+                <div class="col-3">
+                    <label class="col-form-label"><strong>Desde</strong></label>
+                    <InputDate class="form-control" @bind-Value="Desde"></InputDate>
+                </div>
+
+                <div class="col-3">
+                    <label class="col-form-label"><strong>Hasta</strong></label>
+                    <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
+                </div>
+            </div>
+
+            @* QuickGrid *@
+            <div class="grid">
+                <QuickGrid Items="ListaSolicitudes.AsQueryable()" Class="table table-hover mt-3">
+
+                    <PropertyColumn Property="p => p.PedidoId" Title="PedidoId" Sortable="true" />
+
+                    <TemplateColumn Title="Servicio" Sortable="true" SortBy="GridSort<PedidosDetalle>.ByAscending(d => d.Servicio!.Nombre)">
+                        @context.Servicio?.Nombre
+                    </TemplateColumn>
+
+                    <TemplateColumn Title="Comprador">
+                        @NombreComprador(context)
+                    </TemplateColumn>
+
+                    <TemplateColumn Title="Artista">
+                        @NombreArtista(context)
+                    </TemplateColumn>
+
+                    <PropertyColumn Property="p => p.Cantidad" Title="Cantidad" Sortable="true" />
+
+                    <TemplateColumn Title="Fecha" Sortable="true" SortBy="GridSort<PedidosDetalle>.ByAscending(d => d.Pedido!.Fecha)">
+                        @context.Pedido?.Fecha.ToString("dd/MM/yyyy")
+                    </TemplateColumn>
+
+                    <TemplateColumn Title="Subtotal">
+                        @context.Subtotal.ToString("N2")
+                    </TemplateColumn>
+
+                    <TemplateColumn Title="Estado" Sortable="true" SortBy="GridSort<PedidosDetalle>.ByAscending(d => d.EstadoAprobacion)">
+                        @NombreEstado(context.EstadoAprobacion)
+                    </TemplateColumn>
+
+                    <TemplateColumn Title="Opciones" Align="Align.Center">
+                        <div class="solicitud-opciones">
+                            @if (PuedeResponder(context))
+                            {
+                                <button type="button" class="btn btn-outline-primary bi bi-check2-square" title="Aprobar o rechazar solicitud" disabled="@procesando" @onclick="() => Visualizar(context)"></button>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-outline-primary bi bi-eye" title="Visualizar solicitud" @onclick="() => Visualizar(context)"></button>
+                            }
+                        </div>
+                    </TemplateColumn>
+
+                </QuickGrid>
+            </div>
+
+        </div>
+
+        @* Footer *@
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <label><strong>Cantidad: </strong> @ListaSolicitudes.Count</label>
+            <label><strong>Total: </strong> @ListaSolicitudes.Sum(p => p.Subtotal).ToString("N2")</label>
+        </div>
+    </div>
+</div>
+
+@* Modal de visualización y decisiones *@
+@if (detalleVisualizar is not null)
+{
+    <div class="modal show d-block solicitud-modal-animado" id="visualizarSolicitudModal" tabindex="-1" aria-labelledby="visualizarSolicitudModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="visualizarSolicitudModalLabel">Detalle de Solicitud #@detalleVisualizar.PedidoId</h5>
+                    <button type="button" class="btn-close" disabled="@procesando" @onclick="CerrarVisualizacion"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="solicitud-detalle-grid">
+                        <div>
+                            <p><strong>Comprador:</strong> @NombreComprador(detalleVisualizar)</p>
+                            <p><strong>Fecha:</strong> @detalleVisualizar.Pedido?.Fecha.ToString("dd/MM/yyyy hh:mm tt")</p>
+                            <p><strong>Servicio:</strong> @detalleVisualizar.Servicio?.Nombre</p>
+                            <p><strong>Artista:</strong> @NombreArtista(detalleVisualizar)</p>
+                        </div>
+
+                        <div>
+                            <p><strong>Cantidad:</strong> @detalleVisualizar.Cantidad</p>
+                            <p><strong>Precio:</strong> @detalleVisualizar.Precio.ToString("C", CulturaRD)</p>
+                            <p><strong>Subtotal:</strong> @detalleVisualizar.Subtotal.ToString("C", CulturaRD)</p>
+                            <p><strong>Estado:</strong> @NombreEstado(detalleVisualizar.EstadoAprobacion)</p>
+                        </div>
+                    </div>
+
+                    <hr />
+
+                    <p><strong>Requerimientos:</strong> @detalleVisualizar.Requerimientos</p>
+                    <p><strong>Modalidad de entrega:</strong> @detalleVisualizar.ModalidadEntrega</p>
+
+                    @if (detalleVisualizar.ModalidadEntrega == "Digital")
+                    {
+                        <p><strong>Medio de entrega:</strong> @detalleVisualizar.MedioEntrega</p>
+                        <p><strong>Contacto:</strong> @detalleVisualizar.ContactoEntrega</p>
+                    }
+                    else if (detalleVisualizar.ModalidadEntrega == "Presencial")
+                    {
+                        <p><strong>Dirección de entrega:</strong> @detalleVisualizar.DireccionEntrega</p>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(detalleVisualizar.EnlaceReferencia))
+                    {
+                        <p><strong>Enlace de referencia:</strong> <a href="@detalleVisualizar.EnlaceReferencia" target="_blank" rel="noopener noreferrer">Abrir referencia</a></p>
+                    }
+
+                    @if (detalleVisualizar.Referencias.Any())
+                    {
+                        <p><strong>Referencias:</strong></p>
+                        <div class="solicitud-referencias">
+                            @foreach (var referencia in detalleVisualizar.Referencias)
+                            {
+                                <a href="@referencia.Imagen" target="_blank" rel="noopener noreferrer">
+                                    <img src="@referencia.Imagen" alt="Referencia del servicio" class="solicitud-referencia-imagen" />
+                                </a>
+                            }
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(detalleVisualizar.MotivoRechazo))
+                    {
+                        <p class="solicitud-motivo"><strong>Motivo del rechazo:</strong> @detalleVisualizar.MotivoRechazo</p>
+                    }
+
+                </div>
+
+                <div class="modal-footer">
+                    @if (PuedeResponder(detalleVisualizar))
+                    {
+                        <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CerrarVisualizacion">Cancelar</button>
+                        <button type="button" class="btn btn-rechazar" disabled="@procesando" @onclick="() => SolicitarRechazo(detalleVisualizar)">Rechazar</button>
+                        <button type="button" class="btn btn-aprobar" disabled="@procesando" @onclick="() => SolicitarAprobacion(detalleVisualizar)">Aprobar</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CerrarVisualizacion">Cerrar</button>
+                    }
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop show solicitud-backdrop-animado"></div>
+}
+
+@* Modal de aprobación *@
+@if (detalleAprobar is not null)
+{
+    <div class="modal show d-block solicitud-modal-animado" id="aprobarSolicitudModal" tabindex="-1" aria-labelledby="aprobarSolicitudModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="aprobarSolicitudModalLabel">Confirmar aprobación</h5>
+                    <button type="button" class="btn-close" disabled="@procesando" @onclick="CancelarAprobacion"></button>
+                </div>
+
+                <div class="modal-body">
+                    ¿Está seguro que desea aprobar la solicitud del servicio <strong>@detalleAprobar.Servicio?.Nombre</strong>?
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CancelarAprobacion">Cancelar</button>
+                    <button type="button" class="btn btn-aprobar" disabled="@procesando" @onclick="AprobarSolicitud">Aprobar</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop show solicitud-backdrop-animado"></div>
+}
+
+@* Modal de rechazo *@
+@if (detalleRechazar is not null)
+{
+    <div class="modal show d-block solicitud-modal-animado" id="rechazarSolicitudModal" tabindex="-1" aria-labelledby="rechazarSolicitudModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="rechazarSolicitudModalLabel">Confirmar rechazo</h5>
+                    <button type="button" class="btn-close" disabled="@procesando" @onclick="CancelarRechazo"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p>¿Está seguro que desea rechazar la solicitud del servicio <strong>@detalleRechazar.Servicio?.Nombre</strong>?</p>
+
+                    <label class="form-label"><strong>Motivo del rechazo</strong></label>
+                    <textarea class="form-control" rows="3" disabled="@procesando" @bind="MotivoRechazo" placeholder="Ingrese el motivo del rechazo"></textarea>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CancelarRechazo">Cancelar</button>
+                    <button type="button" class="btn btn-rechazar" disabled="@procesando" @onclick="RechazarSolicitud">Rechazar</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop show solicitud-backdrop-animado"></div>
+}
+
+@code {
+    public string Filtro { get; set; } = string.Empty;
+    public string ValorFiltro { get; set; } = string.Empty;
+    public DateTime? Desde { get; set; }
+    public DateTime? Hasta { get; set; }
+    public List<PedidosDetalle> ListaSolicitudes { get; set; } = new();
+
+    private List<PedidosDetalle> TodasSolicitudes = new();
+    private PedidosDetalle? detalleVisualizar;
+    private PedidosDetalle? detalleAprobar;
+    private PedidosDetalle? detalleRechazar;
+    private string MotivoRechazo = string.Empty;
+    private string? usuarioId;
+    private bool procesando;
+    private bool esAdministrador;
+    private readonly CultureInfo CulturaRD = new("es-DO");
+
+    protected override async Task OnInitializedAsync()
+    {
+        var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
+        usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        esAdministrador = autenticacion.User.IsInRole("Administrador");
+        await CargarSolicitudes();
+    }
+
+    private async Task CargarSolicitudes()
+    {
+        if (string.IsNullOrWhiteSpace(usuarioId))
+        {
+            TodasSolicitudes = new();
+            ListaSolicitudes = new();
+            return;
+        }
+
+        try
+        {
+            var resultado = await pedidosService.GetList(p => p.Estado != "Carrito");
+            var pedidos = resultado.Value ?? new();
+
+            TodasSolicitudes = pedidos
+                .SelectMany(p => p.PedidosDetalle.Select(d => new { Pedido = p, Detalle = d }))
+                .Where(x => x.Detalle.ServicioId.HasValue && (esAdministrador || x.Detalle.Servicio?.Artista?.UsuarioId == usuarioId))
+                .Select(x =>
+                {
+                    x.Detalle.Pedido = x.Pedido;
+                    return x.Detalle;
+                })
+                .OrderByDescending(d => d.Pedido?.Fecha ?? DateTime.MinValue)
+                .ThenByDescending(d => d.DetalleId)
+                .ToList();
+
+            ListaSolicitudes = TodasSolicitudes.ToList();
+        }
+        catch (Exception)
+        {
+            TodasSolicitudes = new();
+            ListaSolicitudes = new();
+            toastService.ShowError("No fue posible cargar las solicitudes.");
+        }
+    }
+
+    private void Buscar()
+    {
+        var valor = ValorFiltro.Trim();
+
+        if (Filtro == "Fecha")
+        {
+            if (!Desde.HasValue || !Hasta.HasValue)
+            {
+                toastService.ShowError("Seleccione las fechas Desde y Hasta.");
+                return;
+            }
+
+            if (Desde > Hasta)
+            {
+                toastService.ShowError("Seleccione un rango de fechas válido.");
+                return;
+            }
+
+            ListaSolicitudes = TodasSolicitudes.Where(d => d.Pedido != null && d.Pedido.Fecha.Date >= Desde.Value.Date && d.Pedido.Fecha.Date <= Hasta.Value.Date).ToList();
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Filtro))
+        {
+            toastService.ShowError("Seleccione un filtro.");
+            return;
+        }
+
+        ListaSolicitudes = Filtro switch
+        {
+            "PedidoId" => TodasSolicitudes.Where(d => d.PedidoId.ToString() == valor).ToList(),
+            "Servicio" => TodasSolicitudes.Where(d => (d.Servicio?.Nombre ?? "").Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
+            "Comprador" => TodasSolicitudes.Where(d => NombreComprador(d).Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
+            "Artista" => TodasSolicitudes.Where(d => NombreArtista(d).Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
+            "Estado" => TodasSolicitudes.Where(d => NombreEstado(d.EstadoAprobacion).Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
+            _ => TodasSolicitudes.ToList()
+        };
+    }
+
+    private void Reestablecer()
+    {
+        Filtro = string.Empty;
+        ValorFiltro = string.Empty;
+        Desde = null;
+        Hasta = null;
+        ListaSolicitudes = TodasSolicitudes.ToList();
+    }
+
+    private bool PuedeResponder(PedidosDetalle detalle) => detalle.ServicioId.HasValue && detalle.EstadoAprobacion == "Pendiente" && detalle.Pedido?.Estado == "PendienteAprobacion";
+
+    private void Visualizar(PedidosDetalle detalle) => detalleVisualizar = detalle;
+    private void CerrarVisualizacion()
+    {
+        if (procesando) return;
+        detalleVisualizar = null;
+    }
+
+    private void SolicitarAprobacion(PedidosDetalle detalle)
+    {
+        if (procesando || !PuedeResponder(detalle)) return;
+        detalleVisualizar = null;
+        detalleAprobar = detalle;
+    }
+
+    private void CancelarAprobacion()
+    {
+        if (procesando) return;
+        detalleAprobar = null;
+        detalleVisualizar = null;
+    }
+
+    private void SolicitarRechazo(PedidosDetalle detalle)
+    {
+        if (procesando || !PuedeResponder(detalle)) return;
+        detalleVisualizar = null;
+        detalleRechazar = detalle;
+        MotivoRechazo = string.Empty;
+    }
+
+    private void CancelarRechazo()
+    {
+        if (procesando) return;
+        detalleRechazar = null;
+        detalleVisualizar = null;
+        MotivoRechazo = string.Empty;
+    }
+
+    private async Task AprobarSolicitud()
+    {
+        if (detalleAprobar is null || procesando || string.IsNullOrWhiteSpace(usuarioId)) return;
+
+        procesando = true;
+        try
+        {
+            var resultado = await pedidosService.AprobarDetalle(detalleAprobar.DetalleId, usuarioId);
+
+            if (!resultado.IsSuccess)
+            {
+                toastService.ShowError("No fue posible aprobar la solicitud.");
+                return;
+            }
+
+            var pedidoId = detalleAprobar.PedidoId;
+            var detalleId = detalleAprobar.DetalleId;
+            var verificacion = await pedidosService.Buscar(pedidoId);
+            var detalleActualizado = verificacion.Value?.PedidosDetalle.FirstOrDefault(d => d.DetalleId == detalleId);
+
+            if (detalleActualizado?.EstadoAprobacion != "Aprobado")
+            {
+                toastService.ShowError("No fue posible verificar la aprobación de la solicitud.");
+                return;
+            }
+
+            detalleAprobar = null;
+            await CargarSolicitudes();
+            toastService.ShowSuccess("Solicitud aprobada correctamente.");
+        }
+        catch (Exception)
+        {
+            toastService.ShowError("No fue posible aprobar la solicitud.");
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private async Task RechazarSolicitud()
+    {
+        if (detalleRechazar is null || procesando || string.IsNullOrWhiteSpace(usuarioId)) return;
+
+        if (string.IsNullOrWhiteSpace(MotivoRechazo))
+        {
+            toastService.ShowError("Ingrese el motivo del rechazo.");
+            return;
+        }
+
+        procesando = true;
+        try
+        {
+            var resultado = await pedidosService.RechazarDetalle(detalleRechazar.DetalleId, usuarioId, MotivoRechazo.Trim());
+
+            if (!resultado.IsSuccess)
+            {
+                toastService.ShowError("No fue posible rechazar la solicitud.");
+                return;
+            }
+
+            var pedidoId = detalleRechazar.PedidoId;
+            var detalleId = detalleRechazar.DetalleId;
+            var verificacion = await pedidosService.Buscar(pedidoId);
+            var detalleActualizado = verificacion.Value?.PedidosDetalle.FirstOrDefault(d => d.DetalleId == detalleId);
+
+            if (detalleActualizado?.EstadoAprobacion != "Rechazado")
+            {
+                toastService.ShowError("No fue posible verificar el rechazo de la solicitud.");
+                return;
+            }
+
+            detalleRechazar = null;
+            MotivoRechazo = string.Empty;
+            await CargarSolicitudes();
+            toastService.ShowSuccess("Solicitud rechazada correctamente.");
+        }
+        catch (Exception)
+        {
+            toastService.ShowError("No fue posible rechazar la solicitud.");
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private string NombreComprador(PedidosDetalle detalle)
+    {
+        var usuario = detalle.Pedido?.Usuario ?? detalle.Pedido?.Cliente?.Usuario;
+        return usuario == null ? "No disponible" : $"{usuario.Nombres} {usuario.Apellidos}";
+    }
+
+    private string NombreArtista(PedidosDetalle detalle)
+    {
+        var usuario = detalle.Servicio?.Artista?.Usuario;
+        return usuario == null ? "No disponible" : $"{usuario.Nombres} {usuario.Apellidos}";
+    }
+
+    private string NombreEstado(string estado) => estado switch
+    {
+        "Pendiente" => "Pendiente",
+        "Aprobado" => "Aprobado",
+        "Rechazado" => "Rechazado",
+        "Vencido" => "Vencido",
+        _ => estado
+    };
+}

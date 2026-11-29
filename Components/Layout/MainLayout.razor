@@ -1,10 +1,7 @@
 ﻿@inherits LayoutComponentBase
+@rendermode InteractiveServer
 
-<Toasts @rendermode="InteractiveServer"
-        class="p-3"
-        AutoHide="true"
-        StackLength="3"
-        Placement="ToastsPlacement.TopRight" />
+<Toasts class="p-3" AutoHide="true" StackLength="3" Placement="ToastsPlacement.TopRight" />
 
 <div class="page">
     <div class="sidebar">
@@ -12,17 +9,15 @@
     </div>
 
     <main style="background-color: #F3EDE4; min-height: 100vh;">
-
         <div class="top-row px-4">
             <div class="top-acciones">
-                <a href="/Pedidos/Create" class="btn-top-carrito" title="Carrito / Pedido">
-                    <i class="bi bi-bag"></i>
-                    <span>Carrito</span>
+                <a href="/Carrito/Index" class="btn-top-carrito" title="Mi Carrito">
+                    <span class="bi bi-cart3"></span> Carrito
                 </a>
-                <a href="Account/Login" class="btn-top-login" title="Iniciar Sesión">
-                        <i class="bi bi-box-arrow-in-right"></i>
-                        <span>Iniciar Sesión</span>
-                </a>
+
+                <button type="button" class="btn-cerrar-sesion" @onclick="() => mostrarModalCierre = true">
+                    <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
+                </button>
             </div>
         </div>
 
@@ -32,8 +27,43 @@
     </main>
 </div>
 
+@* Modal de confirmación *@
+@if (mostrarModalCierre)
+{
+    <div class="modal show d-block cierre-modal-animado" tabindex="-1" aria-modal="true" role="dialog">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirmar cierre de sesión</h5>
+                    <button type="button" class="btn-close" @onclick="CancelarCierre"></button>
+                </div>
+
+                <div class="modal-body">
+                    ¿Está seguro que desea cerrar sesión en Arthea?
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CancelarCierre">Cancelar</button>
+                    <form method="post" action="/CerrarSesion" class="m-0">
+                        <AntiforgeryToken />
+                        <button type="submit" class="btn btn-primary">Cerrar sesión</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop show cierre-backdrop-animado"></div>
+}
+
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    private bool mostrarModalCierre;
+
+    private void CancelarCierre() => mostrarModalCierre = false;
+}

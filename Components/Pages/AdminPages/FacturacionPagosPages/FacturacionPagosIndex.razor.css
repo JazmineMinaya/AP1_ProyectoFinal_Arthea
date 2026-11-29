@@ -1,0 +1,521 @@
+.arthea-facturacion {
+    padding-top: 25px;
+    padding-bottom: 45px;
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+    .arthea-facturacion .card {
+        background: #F7F1E8;
+        border: 1px solid #D8C7AF;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+.facturacion-encabezado {
+    padding: 25px 20px;
+    text-align: center;
+    background: #F7F1E8;
+    border-bottom: 1px solid #D8C7AF;
+}
+
+    .facturacion-encabezado h2 {
+        font-size: 30px;
+        font-weight: normal;
+        font-variant: small-caps;
+        letter-spacing: 1px;
+        margin-bottom: 8px;
+    }
+
+    .facturacion-encabezado p {
+        color: #8A745D;
+        font-size: 15px;
+        font-style: italic;
+        margin: 0;
+    }
+
+.arthea-facturacion .card-body {
+    padding: 28px;
+    background-color: #FBF7F0;
+    background-image: radial-gradient(rgba(111,86,59,.045) .7px,transparent .7px);
+    background-size: 9px 9px;
+}
+
+.facturacion-barra {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    padding-bottom: 18px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #D8C7AF;
+}
+
+    .facturacion-barra h3 {
+        font-size: 23px;
+        font-weight: normal;
+        font-variant: small-caps;
+        margin-bottom: 6px;
+    }
+
+    .facturacion-barra p {
+        font-size: 14px;
+        color: #8A745D;
+        font-style: italic;
+        margin: 0;
+    }
+
+.facturacion-btn-principal,
+.facturacion-btn-secundario {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 42px;
+    padding: 10px 20px;
+    border-radius: 5px;
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .2s ease;
+}
+
+.facturacion-btn-principal {
+    background: #6F563B;
+    border: 1px solid #6F563B;
+    color: white;
+}
+
+    .facturacion-btn-principal:hover:not(:disabled) {
+        background: #493827;
+    }
+
+.facturacion-btn-secundario {
+    background: #F4EBDD;
+    border: 1px solid #DCC9AE;
+    color: #80694B;
+}
+
+    .facturacion-btn-secundario:hover:not(:disabled) {
+        background: #EADBC4;
+    }
+
+    .facturacion-btn-principal:disabled,
+    .facturacion-btn-secundario:disabled {
+        opacity: .5;
+        cursor: not-allowed;
+    }
+
+.facturacion-vacio {
+    padding: 65px 20px;
+    text-align: center;
+    color: #80694B;
+}
+
+    .facturacion-vacio > i {
+        display: block;
+        font-size: 38px;
+        margin-bottom: 15px;
+        color: #A68B64;
+    }
+
+    .facturacion-vacio h4 {
+        font-weight: normal;
+        margin-bottom: 12px;
+    }
+
+    .facturacion-vacio p {
+        font-size: 15px;
+        margin-bottom: 22px;
+    }
+
+.facturacion-pedido {
+    background: #FFFCF8;
+    border: 1px solid #D8C7AF;
+    border-radius: 7px;
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(73,56,39,.05);
+}
+
+.facturacion-pedido-encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 18px 20px;
+    background: #F0E6D9;
+    border-bottom: 1px solid #D8C7AF;
+}
+
+    .facturacion-pedido-encabezado h4 {
+        font-size: 21px;
+        font-weight: normal;
+        margin: 0 0 5px;
+    }
+
+    .facturacion-pedido-encabezado div > span {
+        font-size: 13px;
+        color: #80694B;
+    }
+
+.facturacion-estado {
+    padding: 6px 12px;
+    border-radius: 5px;
+    border: 1px solid;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+    .facturacion-estado.pago {
+        background: #E9F5ED;
+        border-color: #BBD8C5;
+        color: #416C56;
+    }
+
+.facturacion-pedido-cuerpo {
+    padding: 22px;
+}
+
+.facturacion-articulo {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 14px 0;
+    border-bottom: 1px solid #E9DFD1;
+}
+
+    .facturacion-articulo:first-child {
+        padding-top: 0;
+    }
+
+.facturacion-articulo-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+    .facturacion-articulo-info strong {
+        font-size: 17px;
+        font-weight: 600;
+    }
+
+    .facturacion-articulo-info small {
+        font-size: 13px;
+        color: #80694B;
+    }
+
+.facturacion-articulo-estado {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 9px;
+    white-space: nowrap;
+}
+
+    .facturacion-articulo-estado strong {
+        font-size: 16px;
+    }
+
+.facturacion-aprobacion {
+    padding: 4px 9px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+    .facturacion-aprobacion.aprobado {
+        background: #E9F5ED;
+        color: #416C56;
+    }
+
+.facturacion-resumen {
+    margin-top: 23px;
+    padding: 24px;
+    background: #F7F1E8;
+    border: 1px solid #D8C7AF;
+    border-radius: 6px;
+}
+
+    .facturacion-resumen h5 {
+        font-size: 21px;
+        font-weight: normal;
+        margin-bottom: 13px;
+    }
+
+        .facturacion-resumen h5 i {
+            color: #A68B64;
+            margin-right: 8px;
+        }
+
+.facturacion-resumen-fila {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 12px 0;
+    font-size: 14px;
+}
+
+.facturacion-resumen-total {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 12px;
+    padding-top: 20px;
+    font-size: 21px;
+}
+
+.facturacion-acciones {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+}
+
+/* Modales */
+#confirmarPagoModal,
+#comprobantePagoModal {
+    z-index: 1060;
+}
+
+    #confirmarPagoModal .modal-dialog,
+    #comprobantePagoModal .modal-dialog {
+        margin-top: 28px;
+    }
+
+    #confirmarPagoModal .modal-content,
+    #comprobantePagoModal .modal-content {
+        background-color: #FBF7F0;
+        border: 1px solid #D8C7AF;
+        border-radius: 8px;
+        color: #493827;
+        font-family: Georgia, "Times New Roman", serif;
+        box-shadow: 0 12px 30px rgba(61,44,29,.13);
+    }
+
+    #confirmarPagoModal .modal-header,
+    #comprobantePagoModal .modal-header {
+        background-color: #F7F1E8;
+        border-bottom: 1px solid #D8C7AF;
+    }
+
+    #confirmarPagoModal .modal-title,
+    #comprobantePagoModal .modal-title {
+        font-family: Georgia, "Times New Roman", serif;
+        font-variant: small-caps;
+        letter-spacing: .6px;
+        color: #493827;
+    }
+
+    #confirmarPagoModal .modal-body,
+    #comprobantePagoModal .modal-body {
+        background-color: #FBF7F0;
+    }
+
+        #confirmarPagoModal .modal-body p,
+        #comprobantePagoModal .modal-body p {
+            color: #493827;
+            margin-bottom: 12px;
+        }
+
+    #confirmarPagoModal .modal-footer,
+    #comprobantePagoModal .modal-footer {
+        background-color: #F0E6D9;
+        border-top: 1px solid #D8C7AF;
+    }
+
+    #confirmarPagoModal .btn-secondary,
+    #comprobantePagoModal .btn-secondary {
+        background-color: transparent;
+        border-color: #B9AA98;
+        color: #806B54;
+        font-family: Georgia, "Times New Roman", serif;
+    }
+
+        #confirmarPagoModal .btn-secondary:hover,
+        #comprobantePagoModal .btn-secondary:hover {
+            background-color: #806B54;
+            border-color: #806B54;
+            color: white;
+        }
+
+    #confirmarPagoModal .btn-confirmar-pago,
+    #comprobantePagoModal .btn-confirmar-pago {
+        background-color: #6F563B;
+        border: 1px solid #6F563B;
+        border-radius: 5px;
+        color: white;
+        font-family: Georgia, "Times New Roman", serif;
+        padding: 6px 12px;
+    }
+
+        #confirmarPagoModal .btn-confirmar-pago:hover:not(:disabled),
+        #comprobantePagoModal .btn-confirmar-pago:hover:not(:disabled) {
+            background-color: #493827;
+            border-color: #493827;
+        }
+
+        #confirmarPagoModal .btn-confirmar-pago:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+.facturacion-modal-detalle {
+    margin: 18px 0;
+    padding: 15px 18px;
+    border: 1px solid #D8C7AF;
+    border-radius: 6px;
+    background: #F4EBDD;
+}
+
+    .facturacion-modal-detalle > div {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        padding: 9px 0;
+        font-size: 14px;
+    }
+
+        .facturacion-modal-detalle > div span {
+            color: #80694B;
+        }
+
+        .facturacion-modal-detalle > div strong {
+            text-align: right;
+        }
+
+.facturacion-modal-total {
+    border-top: 1px solid #D8C7AF;
+    margin-top: 9px;
+    padding-top: 18px !important;
+}
+
+    .facturacion-modal-total strong {
+        font-size: 21px;
+        color: #493827;
+    }
+
+#confirmarPagoModal .facturacion-modal-aviso,
+#comprobantePagoModal .facturacion-modal-aviso {
+    color: #8A745D;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 0;
+}
+
+.facturacion-comprobante-exito {
+    color: #416C56 !important;
+}
+
+    .facturacion-comprobante-exito i {
+        margin-right: 6px;
+    }
+
+.facturacion-numero-factura {
+    overflow-wrap: anywhere;
+}
+
+/* Animaciones */
+.facturacion-modal-animado {
+    animation: facturacionAparecer .25s ease-out both;
+}
+
+    .facturacion-modal-animado .modal-dialog {
+        animation: facturacionDeslizar .25s ease-out both;
+    }
+
+.facturacion-backdrop-animado {
+    background-color: rgba(35,27,19,.42);
+    animation: facturacionAparecer .25s ease-out both;
+}
+
+@keyframes facturacionAparecer {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes facturacionDeslizar {
+    from {
+        opacity: 0;
+        transform: translateY(-25px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 600px) {
+    .arthea-facturacion .card-body {
+        padding: 15px;
+    }
+
+    .facturacion-encabezado h2 {
+        font-size: 25px;
+    }
+
+    .facturacion-barra {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .facturacion-pedido-encabezado {
+        padding: 15px;
+    }
+
+    .facturacion-pedido-cuerpo {
+        padding: 15px;
+    }
+
+    .facturacion-articulo {
+        flex-wrap: wrap;
+    }
+
+    .facturacion-resumen {
+        padding: 16px;
+    }
+
+    .facturacion-resumen-fila {
+        flex-wrap: wrap;
+    }
+
+    #confirmarPagoModal .modal-dialog,
+    #comprobantePagoModal .modal-dialog {
+        margin: 15px;
+    }
+
+    .facturacion-modal-detalle {
+        padding: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .facturacion-modal-animado,
+    .facturacion-modal-animado .modal-dialog,
+    .facturacion-backdrop-animado {
+        animation: none;
+    }
+}
+
+.facturacion-resumen-fila {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 12px 0;
+    border-bottom: 1px solid #E2D4C0;
+    font-size: 14px;
+}
+
+.facturacion-resumen-total {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 12px;
+    padding-top: 20px;
+    font-size: 21px;
+}

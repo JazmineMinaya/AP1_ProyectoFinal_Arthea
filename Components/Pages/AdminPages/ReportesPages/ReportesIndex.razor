@@ -1,7 +1,8 @@
-@page "/Reportes"
-@page "/Reportes/Index"
+﻿@page "/Reportes/Index"
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "Administrador")]
+
+@using ApexCharts
 
 @inject ObrasService obrasService
 @inject ArtistasService artistasService

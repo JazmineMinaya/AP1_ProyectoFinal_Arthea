@@ -3,38 +3,38 @@
     color: #493827;
 }
 
-/* Tarjeta principal */
-.arthea-reportes-index .card {
-    background-color: #F7F1E8;
-    border: 1px solid #D8C7AF;
-    border-radius: 8px;
-    box-shadow: 0 12px 30px rgba(61, 44, 29, 0.13) !important;
-}
+    /* Tarjeta principal */
+    .arthea-reportes-index .card {
+        background-color: #F7F1E8;
+        border: 1px solid #D8C7AF;
+        border-radius: 8px;
+        box-shadow: 0 12px 30px rgba(61, 44, 29, 0.13) !important;
+    }
 
-/* Encabezado */
-.arthea-reportes-index .card-header {
-    background-color: #F7F1E8;
-    border-bottom: 1px solid #D8C7AF;
-    color: #493827;
-    position: relative;
-}
+    /* Encabezado */
+    .arthea-reportes-index .card-header {
+        background-color: #F7F1E8;
+        border-bottom: 1px solid #D8C7AF;
+        color: #493827;
+        position: relative;
+    }
 
-.arthea-reportes-index .card-header::after {
-    content: "";
-    position: absolute;
-    bottom: -1px;
-    left: 16px;
-    width: 260px;
-    height: 2px;
-    background-color: #A68B64;
-}
+        .arthea-reportes-index .card-header::after {
+            content: "";
+            position: absolute;
+            bottom: -1px;
+            left: 16px;
+            width: 260px;
+            height: 2px;
+            background-color: #A68B64;
+        }
 
-.arthea-reportes-index .card-title {
-    font-family: Georgia, "Times New Roman", serif;
-    font-variant: small-caps;
-    letter-spacing: 0.6px;
-    color: #493827;
-}
+    .arthea-reportes-index .card-title {
+        font-family: Georgia, "Times New Roman", serif;
+        font-variant: small-caps;
+        letter-spacing: 0.6px;
+        color: #493827;
+    }
 
 .reportes-subtitulo {
     color: #80694B;
@@ -66,18 +66,18 @@
     font-size: 15px;
 }
 
-.arthea-reportes-index ::deep input[type="date"]::-webkit-calendar-picker-indicator {
-    cursor: pointer;
-    opacity: 0.75;
-    filter: sepia(60%) saturate(150%) hue-rotate(350deg) brightness(45%);
-}
+    .arthea-reportes-index ::deep input[type="date"]::-webkit-calendar-picker-indicator {
+        cursor: pointer;
+        opacity: 0.75;
+        filter: sepia(60%) saturate(150%) hue-rotate(350deg) brightness(45%);
+    }
 
-.arthea-reportes-index .form-control:focus,
-.arthea-reportes-index ::deep .form-control:focus,
-.arthea-reportes-index ::deep input[type="date"]:focus {
-    border-color: #9C8060;
-    box-shadow: 0 0 0 0.2rem rgba(156, 128, 96, 0.15);
-}
+    .arthea-reportes-index .form-control:focus,
+    .arthea-reportes-index ::deep .form-control:focus,
+    .arthea-reportes-index ::deep input[type="date"]:focus {
+        border-color: #9C8060;
+        box-shadow: 0 0 0 0.2rem rgba(156, 128, 96, 0.15);
+    }
 
 /* Botones */
 .arthea-reportes-index .btn-primary {
@@ -87,11 +87,11 @@
     font-family: Georgia, "Times New Roman", serif;
 }
 
-.arthea-reportes-index .btn-primary:hover {
-    background-color: #493827;
-    border-color: #493827;
-    color: #FFFFFF;
-}
+    .arthea-reportes-index .btn-primary:hover {
+        background-color: #493827;
+        border-color: #493827;
+        color: #FFFFFF;
+    }
 
 .arthea-reportes-index .btn-outline-secondary {
     color: #806B54;
@@ -100,11 +100,11 @@
     font-family: Georgia, "Times New Roman", serif;
 }
 
-.arthea-reportes-index .btn-outline-secondary:hover {
-    background-color: #806B54;
-    border-color: #806B54;
-    color: #FFFFFF;
-}
+    .arthea-reportes-index .btn-outline-secondary:hover {
+        background-color: #806B54;
+        border-color: #806B54;
+        color: #FFFFFF;
+    }
 
 /* Tarjetas KPI */
 .kpi-card {
