@@ -14,7 +14,7 @@ builder.Services.AddRazorComponents()
 
 var ConStr = builder.Configuration.GetConnectionString("SqlConStr");
 
-builder.Services.AddDbContextFactory<Contexto>(o => o.UseSqlServer(ConStr));
+builder.Services.AddDbContextFactory<Contexto>(o => o.UseSqlServer(ConStr, sql => sql.MigrationsAssembly("AP1_ProyectoFinal_Arthea.Data")));
 builder.Services.AddScoped<Contexto>(sp => sp.GetRequiredService<IDbContextFactory<Contexto>>().CreateDbContext());
 
 builder.Services.AddScoped<AdministradoresService>();

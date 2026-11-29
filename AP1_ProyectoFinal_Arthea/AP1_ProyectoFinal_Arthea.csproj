@@ -33,12 +33,13 @@
     </PackageReference>
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Migrations\" />
-  </ItemGroup>
-
 	<ItemGroup>
 		<Compile Remove="AP1_ProyectoFinal_Arthea.Tests\**\*.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <ProjectReference Include="..\AP1_ProyectoFinal_Arthea.Data\AP1_ProyectoFinal_Arthea.Data.csproj" />
+	  <ProjectReference Include="..\AP1_ProyectoFinal_Arthea.Services\AP1_ProyectoFinal_Arthea.Services.csproj" />
 	</ItemGroup>
 
 </Project>
