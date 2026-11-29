@@ -5,7 +5,20 @@
 
 <div class="page">
     <div class="sidebar">
-        <NavMenu />
+
+        <AuthorizeView Context="menuAuth">
+            <Authorized>
+                @if (menuAuth.User.IsInRole("Administrador"))
+                {
+                    <NavMenu />
+                }
+                else if (menuAuth.User.IsInRole("Artista"))
+                {
+                    <NavMenuArtista />
+                }
+            </Authorized>
+        </AuthorizeView>
+
     </div>
 
     <main style="background-color: #F3EDE4; min-height: 100vh;">

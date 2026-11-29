@@ -2,168 +2,171 @@
 @inject UserManager<Usuarios> userManager
 @inject IDbContextFactory<Contexto> contextFactory
 
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="/inicio">
-            Arthea
-        </a>
-    </div>
-</div>
+<div class="arthea-navmenu">
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
-
-<div class="nav-scrollable">
-
-    @* Logotipo *@
-    <div class="text-center my-3">
-        <img src="/imagenes/logo-arthea.png" alt="Logo Arthea" class="logo-arthea" />
+    <div class="top-row ps-3 navbar navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/inicio">
+                Arthea
+            </a>
+        </div>
     </div>
 
-    @* Perfil del usuario *@
-    <div class="perfil-usuario">
-        <div class="marco-usuario">
-            <img src="@FotoUsuario" alt="Usuario" class="foto-usuario" />
-        </div>
-        <h6 class="nombre-usuario">@NombreUsuario</h6>
-    </div>
+    <input type="checkbox" title="Navigation menu" class="navbar-toggler" />
 
-    <hr class="separador-arthea" />
+    <div class="nav-scrollable">
 
-    <nav class="nav flex-column">
-
-        @* Inicio *@
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="/inicio" Match="NavLinkMatch.All" @onclick="CerrarMenu">
-                <span class="bi bi-house-door-fill"></span>
-                Inicio
-            </NavLink>
+        @* Logotipo *@
+        <div class="text-center my-3">
+            <img src="/imagenes/logo-arthea.png" alt="Logo Arthea" class="logo-arthea" />
         </div>
 
-        @* Catálogo *@
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="/Catalogo/Index" @onclick="CerrarMenu">
-                <span class="bi bi-grid-fill"></span>
-                Catálogo
-            </NavLink>
+        @* Perfil del usuario *@
+        <div class="perfil-usuario">
+            <div class="marco-usuario">
+                <img src="@FotoUsuario" alt="Usuario" class="foto-usuario" />
+            </div>
+            <h6 class="nombre-usuario">@NombreUsuario</h6>
         </div>
 
-        @* Gestión de Usuarios *@
-        <div class="nav-item px-3">
-            <button class="nav-link menu-desplegable" type="button" @onclick='() => AlternarMenu("Usuarios")' aria-expanded='@(menuAbierto == "Usuarios")'>
-                <span class="bi bi-people-fill"></span>
-                Gestión de Usuarios
-                <span class="bi bi-chevron-down ms-auto"></span>
-            </button>
+        <hr class="separador-arthea" />
 
-            @if (menuAbierto == "Usuarios")
-            {
-                <div class="submenu">
-                    <NavLink class="nav-link" href="/Artistas/Index" @onclick="CerrarMenu">
-                        Artistas
-                    </NavLink>
+        <nav class="nav flex-column">
 
-                    <NavLink class="nav-link" href="/Clientes/Index" @onclick="CerrarMenu">
-                        Clientes
-                    </NavLink>
-                </div>
-            }
-        </div>
+            @* Inicio *@
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="/inicio" Match="NavLinkMatch.All" @onclick="CerrarMenu">
+                    <span class="bi bi-house-door-fill"></span>
+                    Inicio
+                </NavLink>
+            </div>
 
-        @* Gestión Artística *@
-        <div class="nav-item px-3">
-            <button class="nav-link menu-desplegable" type="button" @onclick='() => AlternarMenu("Artistica")' aria-expanded='@(menuAbierto == "Artistica")'>
-                <span class="bi bi-palette-fill"></span>
-                Gestión Artística
-                <span class="bi bi-chevron-down ms-auto"></span>
-            </button>
+            @* Catálogo *@
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="/Catalogo/Index" @onclick="CerrarMenu">
+                    <span class="bi bi-grid-fill"></span>
+                    Catálogo
+                </NavLink>
+            </div>
 
-            @if (menuAbierto == "Artistica")
-            {
-                <div class="submenu">
-                    <NavLink class="nav-link" href="/Portafolios/Index" @onclick="CerrarMenu">
-                        Portafolios
-                    </NavLink>
+            @* Gestión de Usuarios *@
+            <div class="nav-item px-3">
+                <button class="nav-link menu-desplegable" type="button" @onclick='() => AlternarMenu("Usuarios")' aria-expanded='@(menuAbierto == "Usuarios")'>
+                    <span class="bi bi-people-fill"></span>
+                    Gestión de Usuarios
+                    <span class="bi bi-chevron-down ms-auto"></span>
+                </button>
 
-                    <NavLink class="nav-link" href="/Obras/Index" @onclick="CerrarMenu">
-                        Obras
-                    </NavLink>
+                @if (menuAbierto == "Usuarios")
+                {
+                    <div class="submenu">
+                        <NavLink class="nav-link" href="/Artistas/Index" @onclick="CerrarMenu">
+                            Artistas
+                        </NavLink>
 
-                    <NavLink class="nav-link" href="/Servicios/Index" @onclick="CerrarMenu">
-                        Servicios
-                    </NavLink>
-                </div>
-            }
-        </div>
+                        <NavLink class="nav-link" href="/Clientes/Index" @onclick="CerrarMenu">
+                            Clientes
+                        </NavLink>
+                    </div>
+                }
+            </div>
 
-        @* Gestión Comercial *@
-        <div class="nav-item px-3">
-            <button class="nav-link menu-desplegable" type="button" @onclick='() => AlternarMenu("Comercial")' aria-expanded='@(menuAbierto == "Comercial")'>
-                <span class="bi bi-bag-fill"></span>
-                Gestión Comercial
-                <span class="bi bi-chevron-down ms-auto"></span>
-            </button>
+            @* Gestión Artística *@
+            <div class="nav-item px-3">
+                <button class="nav-link menu-desplegable" type="button" @onclick='() => AlternarMenu("Artistica")' aria-expanded='@(menuAbierto == "Artistica")'>
+                    <span class="bi bi-palette-fill"></span>
+                    Gestión Artística
+                    <span class="bi bi-chevron-down ms-auto"></span>
+                </button>
 
-            @if (menuAbierto == "Comercial")
-            {
-                <div class="submenu">
-                    <NavLink class="nav-link" href="/Pedidos/Index" @onclick="CerrarMenu">
-                        Pedidos
-                    </NavLink>
+                @if (menuAbierto == "Artistica")
+                {
+                    <div class="submenu">
+                        <NavLink class="nav-link" href="/Portafolios/Index" @onclick="CerrarMenu">
+                            Portafolios
+                        </NavLink>
 
-                    <AuthorizeView Roles="Administrador,Artista">
-                        <Authorized>
-                            <NavLink class="nav-link" href="/SolicitudesPedidos/Index" @onclick="CerrarMenu">
-                                Solicitudes de Pedidos
-                            </NavLink>
-                        </Authorized>
-                    </AuthorizeView>
+                        <NavLink class="nav-link" href="/Obras/Index" @onclick="CerrarMenu">
+                            Obras
+                        </NavLink>
 
-                    <AuthorizeView Roles="Cliente,Administrador">
-                        <Authorized>
-                            <NavLink class="nav-link" href="/FacturacionPagos/Index" @onclick="CerrarMenu">
-                                Facturación y Pagos
-                            </NavLink>
-                        </Authorized>
-                    </AuthorizeView>
+                        <NavLink class="nav-link" href="/Servicios/Index" @onclick="CerrarMenu">
+                            Servicios
+                        </NavLink>
+                    </div>
+                }
+            </div>
 
-                    <AuthorizeView Roles="Cliente,Administrador">
-                        <Authorized>
-                            <NavLink class="nav-link" href="/HistorialTransacciones/Index" @onclick="CerrarMenu">
-                                Historial de Transacciones
-                            </NavLink>
-                        </Authorized>
-                    </AuthorizeView>
-                </div>
-            }
-        </div>
+            @* Gestión Comercial *@
+            <div class="nav-item px-3">
+                <button class="nav-link menu-desplegable" type="button" @onclick='() => AlternarMenu("Comercial")' aria-expanded='@(menuAbierto == "Comercial")'>
+                    <span class="bi bi-bag-fill"></span>
+                    Gestión Comercial
+                    <span class="bi bi-chevron-down ms-auto"></span>
+                </button>
 
-        @* Administración *@
-        <div class="nav-item px-3">
-            <button class="nav-link menu-desplegable" type="button" @onclick='() => AlternarMenu("Administracion")' aria-expanded='@(menuAbierto == "Administracion")'>
-                <span class="bi bi-gear-fill"></span>
-                Administración
-                <span class="bi bi-chevron-down ms-auto"></span>
-            </button>
+                @if (menuAbierto == "Comercial")
+                {
+                    <div class="submenu">
+                        <NavLink class="nav-link" href="/Pedidos/Index" @onclick="CerrarMenu">
+                            Pedidos
+                        </NavLink>
 
-            @if (menuAbierto == "Administracion")
-            {
-                <div class="submenu">
-                    <NavLink class="nav-link" href="/Administradores/Index" @onclick="CerrarMenu">
-                        Administradores
-                    </NavLink>
-                </div>
-            }
-        </div>
+                        <AuthorizeView Roles="Administrador,Artista">
+                            <Authorized>
+                                <NavLink class="nav-link" href="/SolicitudesPedidos/Index" @onclick="CerrarMenu">
+                                    Solicitudes de Pedidos
+                                </NavLink>
+                            </Authorized>
+                        </AuthorizeView>
+
+                        <AuthorizeView Roles="Cliente,Administrador">
+                            <Authorized>
+                                <NavLink class="nav-link" href="/FacturacionPagos/Index" @onclick="CerrarMenu">
+                                    Facturación y Pagos
+                                </NavLink>
+                            </Authorized>
+                        </AuthorizeView>
+
+                        <AuthorizeView Roles="Cliente,Administrador">
+                            <Authorized>
+                                <NavLink class="nav-link" href="/HistorialTransacciones/Index" @onclick="CerrarMenu">
+                                    Historial de Transacciones
+                                </NavLink>
+                            </Authorized>
+                        </AuthorizeView>
+                    </div>
+                }
+            </div>
+
+            @* Administración *@
+            <div class="nav-item px-3">
+                <button class="nav-link menu-desplegable" type="button" @onclick='() => AlternarMenu("Administracion")' aria-expanded='@(menuAbierto == "Administracion")'>
+                    <span class="bi bi-gear-fill"></span>
+                    Administración
+                    <span class="bi bi-chevron-down ms-auto"></span>
+                </button>
+
+                @if (menuAbierto == "Administracion")
+                {
+                    <div class="submenu">
+                        <NavLink class="nav-link" href="/Administradores/Index" @onclick="CerrarMenu">
+                            Administradores
+                        </NavLink>
+                    </div>
+                }
+            </div>
     
-        @* Reportes *@
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="/Reportes/Index" @onclick="CerrarMenu">
-                <span class="bi bi-bar-chart-fill"></span>
-                Reportes
-            </NavLink>
-        </div>
+            @* Reportes *@
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="/Reportes/Index" @onclick="CerrarMenu">
+                    <span class="bi bi-bar-chart-fill"></span>
+                    Reportes
+                </NavLink>
+            </div>
 
-    </nav>
+        </nav>
+    </div>
 </div>
 
 @code {

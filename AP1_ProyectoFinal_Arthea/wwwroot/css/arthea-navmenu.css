@@ -1,20 +1,18 @@
-/* Barra superior */
-
-.top-row {
+﻿/* Barra superior */
+.arthea-navmenu .top-row {
     min-height: 3.5rem;
     background-color: #4a3b28;
     border-bottom: 1px solid #80694b;
 }
 
-.navbar-brand {
+.arthea-navmenu .navbar-brand {
     font-family: Georgia, serif;
     font-size: 14px;
     color: #f5ead8;
 }
 
 /* Botón del menú móvil */
-
-.navbar-toggler {
+.arthea-navmenu .navbar-toggler {
     appearance: none;
     cursor: pointer;
     width: 3.5rem;
@@ -28,26 +26,24 @@
     border-radius: 4px;
 }
 
-    .navbar-toggler:checked {
+    .arthea-navmenu .navbar-toggler:checked {
         background-color: #80694b;
     }
 
 /* Menú lateral */
-
-.nav-scrollable {
+.arthea-navmenu .nav-scrollable {
     display: none;
     background-color: #4a3b28;
     overflow-x: hidden;
     box-sizing: border-box;
 }
 
-.navbar-toggler:checked ~ .nav-scrollable {
+.arthea-navmenu .navbar-toggler:checked ~ .nav-scrollable {
     display: block;
 }
 
 /* Logotipo */
-
-.logo-arthea {
+.arthea-navmenu .logo-arthea {
     width: 185px;
     max-width: 100%;
     height: 180px;
@@ -57,8 +53,7 @@
 }
 
 /* Perfil del usuario */
-
-.perfil-usuario {
+.arthea-navmenu .perfil-usuario {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -69,8 +64,7 @@
 }
 
 /* Marco circular */
-
-.marco-usuario {
+.arthea-navmenu .marco-usuario {
     position: relative;
     width: 85px;
     height: 85px;
@@ -84,8 +78,7 @@
 }
 
 /* Fotografía circular */
-
-.foto-usuario {
+.arthea-navmenu .foto-usuario {
     width: 57px;
     height: 57px;
     border-radius: 50%;
@@ -97,8 +90,7 @@
 }
 
 /* Marco dorado sobre la fotografía */
-
-.marco-usuario::after {
+.arthea-navmenu .marco-usuario::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -111,8 +103,7 @@
 }
 
 /* Nombre del usuario */
-
-.nombre-usuario {
+.arthea-navmenu .nombre-usuario {
     color: #f5ead8;
     font-family: Georgia, serif;
     font-size: 15px;
@@ -121,8 +112,7 @@
 }
 
 /* Separador */
-
-.separador-arthea {
+.arthea-navmenu .separador-arthea {
     border: none;
     border-top: 1px solid #a68b62;
     margin: 15px;
@@ -130,17 +120,15 @@
 }
 
 /* Opciones del menú */
-
-.nav-item {
+.arthea-navmenu .nav-item {
     font-size: 0.9rem;
     padding-bottom: 4px;
     min-width: 0;
 }
 
     /* Enlaces y botones principales */
-
-    .nav-item ::deep > .nav-link,
-    .nav-item > .menu-desplegable {
+    .arthea-navmenu .nav-item > .nav-link,
+    .arthea-navmenu .nav-item > .menu-desplegable {
         display: flex;
         align-items: center;
         gap: 10px;
@@ -162,16 +150,14 @@
     }
 
         /* Efecto al pasar el cursor */
-
-        .nav-item ::deep > .nav-link:hover,
-        .nav-item > .menu-desplegable:hover {
+        .arthea-navmenu .nav-item > .nav-link:hover,
+        .arthea-navmenu .nav-item > .menu-desplegable:hover {
             background-color: #68533a;
             color: #ffffff;
         }
 
-        /* Inicio y Reportes seleccionados */
-
-        .nav-item ::deep > .nav-link.active {
+        /* Enlace seleccionado */
+        .arthea-navmenu .nav-item > .nav-link.active {
             background-color: #80694b;
             color: #ffffff;
             border: none;
@@ -180,48 +166,42 @@
         }
 
     /* Iconos Bootstrap */
-
-    .nav-item ::deep .bi,
-    .nav-item .menu-desplegable .bi {
+    .arthea-navmenu .nav-item .bi {
         color: #c9a56c;
         font-size: 17px;
         flex-shrink: 0;
     }
 
-    .nav-item ::deep .nav-link.active .bi {
+    .arthea-navmenu .nav-item .nav-link.active .bi {
         color: #f5ead8;
     }
 
 /* Menús desplegables */
-
-.menu-desplegable {
+.arthea-navmenu .menu-desplegable {
     background-color: transparent;
     border: none;
     cursor: pointer;
 }
 
     /* Categoría desplegada */
-
-    .menu-desplegable[aria-expanded="true"] {
+    .arthea-navmenu .menu-desplegable[aria-expanded="true"] {
         background-color: #80694b;
         color: #ffffff;
     }
 
     /* Flecha del menú */
-
-    .menu-desplegable .bi-chevron-down {
+    .arthea-navmenu .menu-desplegable .bi-chevron-down {
         font-size: 12px;
         margin-left: auto;
         transition: transform 0.2s ease;
     }
 
-    .menu-desplegable[aria-expanded="true"] .bi-chevron-down {
+    .arthea-navmenu .menu-desplegable[aria-expanded="true"] .bi-chevron-down {
         transform: rotate(180deg);
     }
 
 /* Submenús */
-
-.submenu {
+.arthea-navmenu .submenu {
     margin: 3px 0 7px 25px;
     padding-left: 10px;
     background-color: transparent;
@@ -230,8 +210,7 @@
 }
 
     /* Opciones de los submenús */
-
-    .submenu ::deep .nav-link {
+    .arthea-navmenu .submenu .nav-link {
         display: flex;
         align-items: center;
         width: 100%;
@@ -246,15 +225,13 @@
     }
 
         /* Efecto al pasar el cursor */
-
-        .submenu ::deep .nav-link:hover {
+        .arthea-navmenu .submenu .nav-link:hover {
             background-color: #68533a;
             color: #ffffff;
         }
 
         /* Submenú seleccionado */
-
-        .submenu ::deep .nav-link.active {
+        .arthea-navmenu .submenu .nav-link.active {
             background-color: #80694b;
             color: #ffffff;
             border: none;
@@ -263,11 +240,11 @@
 
 /* Pantallas grandes */
 @media (min-width: 641px) {
-    .navbar-toggler {
+    .arthea-navmenu .navbar-toggler {
         display: none;
     }
 
-    .nav-scrollable {
+    .arthea-navmenu .nav-scrollable {
         display: block;
         height: calc(100vh - 3.5rem);
         overflow-y: auto;
@@ -276,7 +253,7 @@
         -ms-overflow-style: none;
     }
 
-        .nav-scrollable::-webkit-scrollbar {
+        .arthea-navmenu .nav-scrollable::-webkit-scrollbar {
             display: none;
         }
 }
