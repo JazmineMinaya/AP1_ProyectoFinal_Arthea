@@ -30,9 +30,8 @@
             content: "";
             position: absolute;
             bottom: -1px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 45%;
+            left: 30px;
+            width: 186px;
             height: 2px;
             background-color: #A68B64;
         }
@@ -158,27 +157,128 @@
         color: #493827;
     }
 
-    /* Selector de imágenes */
-    .arthea-modal-solicitud input[type="file"] {
-        padding: 7px 10px;
-        cursor: pointer;
+    /* Descripción de imágenes */
+    .arthea-modal-solicitud .referencia-descripcion {
+        color: #8A745D;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 14px;
+        margin-bottom: 18px;
     }
 
-        .arthea-modal-solicitud input[type="file"]::file-selector-button {
-            background-color: #F4EBDD;
-            color: #6F563B;
-            border: 1px solid #DCC9AE;
-            border-radius: 5px;
-            padding: 7px 13px;
-            margin-right: 14px;
-            font-family: Georgia, "Times New Roman", serif;
-            cursor: pointer;
-            transition: background-color 0.2s ease;
+    /* Contenedor de las tres imágenes */
+    .arthea-modal-solicitud .referencias-contenedor {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 22px;
+        margin-bottom: 12px;
+    }
+
+    /* Cada imagen */
+    .arthea-modal-solicitud .referencia-item {
+        width: 115px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 9px;
+    }
+
+    /* Título de cada imagen */
+    .arthea-modal-solicitud .referencia-titulo {
+        color: #6F563B;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 13px;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    /* Recuadro de imagen */
+    .arthea-modal-solicitud .referencia-cuadro {
+        position: relative;
+        width: 115px;
+        height: 115px;
+        border: 2px dashed #C9B59B;
+        border-radius: 8px;
+        background-color: #F7F1E8;
+        overflow: hidden;
+        transition: border-color .2s ease, background-color .2s ease;
+    }
+
+        .arthea-modal-solicitud .referencia-cuadro:hover {
+            border-color: #A68B64;
         }
 
-            .arthea-modal-solicitud input[type="file"]::file-selector-button:hover {
-                background-color: #EADBC4;
-            }
+    /* Botón agregar imagen */
+    .arthea-modal-solicitud .referencia-agregar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        color: #9C8060;
+        cursor: pointer;
+        position: relative;
+        transition: background-color .2s ease;
+    }
+
+        .arthea-modal-solicitud .referencia-agregar:hover {
+            background-color: #EFE4D5;
+        }
+
+        /* Símbolo + */
+        .arthea-modal-solicitud .referencia-agregar i {
+            font-size: 30px;
+            font-weight: normal;
+            pointer-events: none;
+        }
+
+        /* Enfoque del selector */
+        .arthea-modal-solicitud .referencia-agregar:focus-within {
+            outline: 2px solid #9C8060;
+            outline-offset: -3px;
+        }
+
+    /* Ocultar selector nativo sin desactivar su funcionamiento */
+    .arthea-modal-solicitud ::deep .referencia-input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+        font-size: 0;
+    }
+
+    /* Vista previa de imagen */
+    .arthea-modal-solicitud .referencia-vista {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    /* Botón eliminar imagen */
+    .arthea-modal-solicitud .referencia-eliminar {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: none;
+        border-radius: 4px;
+        background-color: #A65D50;
+        color: #FFFFFF;
+        font-size: 18px;
+        cursor: pointer;
+        transition: background-color .2s ease;
+    }
+
+        .arthea-modal-solicitud .referencia-eliminar:hover {
+            background-color: #8E493E;
+        }
 
     /* Texto informativo */
     .arthea-modal-solicitud .text-muted {
@@ -189,27 +289,6 @@
         margin-top: 8px;
     }
 
-    /* Imágenes de referencia */
-    .arthea-modal-solicitud .position-relative img {
-        border: 1px solid #D8C7AF !important;
-        border-radius: 6px !important;
-        background-color: #EADBC4;
-    }
-
-    /* Botón eliminar imagen */
-    .arthea-modal-solicitud .position-relative .btn-danger {
-        background-color: #A65D50;
-        border: 1px solid #A65D50;
-        color: #FFFFFF;
-        padding: 2px 7px;
-        font-size: 14px;
-    }
-
-        .arthea-modal-solicitud .position-relative .btn-danger:hover {
-            background-color: #8E493E;
-            border-color: #8E493E;
-        }
-
     /* Footer */
     .arthea-modal-solicitud .modal-footer {
         background-color: #F7F1E8;
@@ -218,7 +297,7 @@
         gap: 10px;
     }
 
-        /* Botones */
+        /* Botones del footer */
         .arthea-modal-solicitud .modal-footer .btn {
             border-radius: 5px;
             padding: 10px 22px;
@@ -280,5 +359,22 @@
 
     .arthea-modal-solicitud .modal-footer {
         padding: 15px 20px;
+    }
+
+    .arthea-modal-solicitud .referencias-contenedor {
+        gap: 15px;
+    }
+
+    .arthea-modal-solicitud .referencia-item {
+        width: 100px;
+    }
+
+    .arthea-modal-solicitud .referencia-cuadro {
+        width: 100px;
+        height: 100px;
+    }
+
+    .arthea-modal-solicitud .referencia-titulo {
+        font-size: 12px;
     }
 }
