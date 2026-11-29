@@ -1,0 +1,80 @@
+/* Líneas doradas */
+.arthea-servicios-create {
+    --arthea-linea: 150px;
+}
+
+/* Apartado de imágenes */
+.arthea-servicios-create .contenedor-imagenes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 12px;
+}
+
+.arthea-servicios-create .imagen-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    width: 125px;
+}
+
+.arthea-servicios-create .imagen-titulo {
+    font-size: 13px;
+    text-align: center;
+    margin-bottom: 0;
+}
+
+/* Cuadros de imágenes */
+.arthea-servicios-create .cuadro-imagen {
+    width: 115px;
+    height: 115px;
+    border: 2px dashed #B9A58B;
+    border-radius: 8px;
+    background-color: #F7F1E8;
+    color: #795D43;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+    .arthea-servicios-create .cuadro-imagen i {
+        font-size: 28px;
+    }
+
+    .arthea-servicios-create .cuadro-imagen img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .arthea-servicios-create .cuadro-imagen:hover {
+        background-color: #EEE3D4;
+        border-color: #9C8060;
+    }
+
+/* Botón quitar imagen */
+.arthea-servicios-create .btn-quitar-imagen {
+    background-color: transparent;
+    border: none;
+    color: #8B5145;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 13px;
+    padding: 2px 5px;
+}
+
+    .arthea-servicios-create .btn-quitar-imagen:hover {
+        color: #A34D43;
+        text-decoration: underline;
+    }
+
+/* Texto de ayuda */
+.arthea-servicios-create .texto-ayuda {
+    color: #806B54;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 13px;
+    margin-top: 5px;
+}

@@ -1,0 +1,917 @@
+﻿@page "/Catalogo/Index"
+@rendermode InteractiveServer
+
+@using AP1_ProyectoFinal_Arthea.Components.Pages.PedidosPages
+
+@inject ArtistasService artistasService
+@inject ServiciosService serviciosService
+@inject ObrasService obrasService
+@inject PortafoliosService portafoliosService
+@inject CarritoService carritoService
+@inject PedidosService pedidosService
+@inject AuthenticationStateProvider authenticationStateProvider
+@inject NavigationManager navigationManager
+@inject ToastService toastService
+
+<PageTitle>Catálogo Artístico</PageTitle>
+
+<div class="container arthea-catalogo">
+    <div class="card shadow-lg">
+
+        @* Encabezado *@
+        <div class="card-header catalogo-encabezado">
+            <h2>Catálogo Artístico</h2>
+            <p>Descubre el talento, las obras y los servicios de nuestros artistas</p>
+        </div>
+
+        <div class="card-body">
+
+            @* Categorías *@
+            <div class="catalogo-categorias">
+                <button type="button" class="categoria-btn @(categoriaSeleccionada == "Artistas" ? "activo" : "")" @onclick='() => CambiarCategoria("Artistas")'>Artistas</button>
+                <button type="button" class="categoria-btn @(categoriaSeleccionada == "Obras" ? "activo" : "")" @onclick='() => CambiarCategoria("Obras")'>Obras</button>
+                <button type="button" class="categoria-btn @(categoriaSeleccionada == "Portafolios" ? "activo" : "")" @onclick='() => CambiarCategoria("Portafolios")'>Portafolios</button>
+                <button type="button" class="categoria-btn @(categoriaSeleccionada == "Servicios" ? "activo" : "")" @onclick='() => CambiarCategoria("Servicios")'>Servicios</button>
+            </div>
+
+            @* Etiquetas *@
+            <div class="row">
+                <div class="col-3">
+                    <label class="col-form-label"><strong>Filtrar por</strong></label>
+                </div>
+                <div class="col-4">
+                    <label class="col-form-label"><strong>Búsqueda</strong></label>
+                </div>
+            </div>
+
+            @* Filtros *@
+            <div class="row align-items-end catalogo-filtros">
+                <div class="col-3">
+                    <select class="form-select" @bind="Filtro">
+                        <option value="" disabled>Elija una opción</option>
+
+                        @if (categoriaSeleccionada == "Artistas")
+                        {
+                            <option value="Nombre">Nombre</option>
+                            <option value="Disciplina">Disciplina</option>
+                        }
+                        else if (categoriaSeleccionada == "Obras")
+                        {
+                            <option value="Titulo">Título</option>
+                            <option value="Categoria">Categoría</option>
+                            <option value="Tecnica">Técnica</option>
+                            <option value="Artista">Artista</option>
+                        }
+                        else if (categoriaSeleccionada == "Portafolios")
+                        {
+                            <option value="Titulo">Título</option>
+                            <option value="Artista">Artista</option>
+                        }
+                        else
+                        {
+                            <option value="Nombre">Nombre</option>
+                            <option value="Categoria">Categoría</option>
+                            <option value="Artista">Artista</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-4">
+                    <div class="input-group">
+                        <input class="form-control" @bind="ValorFiltro" placeholder="Buscar" />
+                        <button type="button" class="btn btn-outline-primary bi bi-search" title="Buscar" @onclick="Buscar"></button>
+                    </div>
+                </div>
+
+                <div class="col-2">
+                    <button type="button" class="btn btn-outline-secondary bi bi-arrow-counterclockwise" title="Restablecer" @onclick="Reestablecer"></button>
+                </div>
+            </div>
+
+            @if (cargando)
+            {
+                <div class="catalogo-mensaje">Cargando @categoriaSeleccionada.ToLower()...</div>
+            }
+            else if (!string.IsNullOrEmpty(error))
+            {
+                <div class="catalogo-mensaje">@error</div>
+            }
+            else if (categoriaSeleccionada == "Artistas")
+            {
+                @if (!ListaArtistas.Any())
+                {
+                    <div class="catalogo-mensaje">No se encontraron artistas</div>
+                }
+                else
+                {
+                    <div class="catalogo-grid">
+                        @foreach (var artista in ListaArtistas)
+                        {
+                            <div class="artista-card" @key="artista.ArtistaId">
+                                <div class="artista-imagen">
+                                    <img src="@ObtenerFoto(artista.FotoPerfil)" alt="Fotografía de @ObtenerNombre(artista)" />
+                                </div>
+
+                                <div class="artista-informacion">
+                                    <h5>@ObtenerNombre(artista)</h5>
+                                    <p class="artista-disciplina">@artista.Disciplina</p>
+                                    <button type="button" class="btn-detalles" @onclick="() => MostrarDetalles(artista)">Ver detalles <i class="bi bi-arrow-up-right"></i></button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+            else if (categoriaSeleccionada == "Obras")
+            {
+                @if (!ListaObras.Any())
+                {
+                    <div class="catalogo-mensaje">No se encontraron obras</div>
+                }
+                else
+                {
+                    <div class="catalogo-grid">
+                        @foreach (var obra in ListaObras)
+                        {
+                            <div class="artista-card servicio-card" @key="obra.ObraId">
+                                <div class="artista-imagen">
+                                    <img src="@ObtenerFoto(obra.ImagenUrl)" alt="Imagen de @obra.Titulo" />
+                                    <span class="obra-disponibilidad">@(obra.Estado == "Disponible" && obra.Cantidad > 0 ? "Disponible" : "No disponible")</span>
+                                </div>
+
+                                <div class="artista-informacion">
+                                    <h5>@obra.Titulo</h5>
+                                    <p class="artista-disciplina">@obra.Categoria · @obra.Tecnica</p>
+                                    <p class="servicio-artista">Por @ObtenerNombre(obra.Artista)</p>
+                                    <p class="servicio-precio">@obra.Precio.ToString("C", CulturaRD)</p>
+
+                                    <div class="catalogo-acciones">
+                                        <button type="button" class="btn-detalles" @onclick="() => MostrarDetalles(obra)">Ver detalles <i class="bi bi-arrow-up-right"></i></button>
+                                        <button type="button" class="btn-carrito-icono" title="Agregar al carrito" aria-label="Agregar obra al carrito" @onclick="() => AgregarObra(obra)" disabled="@(obra.Estado != "Disponible" || obra.Cantidad <= 0 || agregandoCarrito)"><i class="bi bi-cart-plus"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+            else if (categoriaSeleccionada == "Portafolios")
+            {
+                @if (!ListaPortafolios.Any())
+                {
+                    <div class="catalogo-mensaje">No se encontraron portafolios</div>
+                }
+                else
+                {
+                    <div class="catalogo-grid">
+                        @foreach (var portafolio in ListaPortafolios)
+                        {
+                            <div class="artista-card servicio-card" @key="portafolio.PortafolioId">
+                                <div class="artista-imagen">
+                                    <img src="@ObtenerPortadaPortafolio(portafolio)" alt="Portada de @portafolio.Titulo" />
+                                </div>
+
+                                <div class="artista-informacion">
+                                    <h5>@portafolio.Titulo</h5>
+                                    <p class="artista-disciplina">@portafolio.PortafoliosDetalle.Count obras</p>
+                                    <p class="servicio-artista">Por @ObtenerNombre(portafolio.Artista)</p>
+                                    <button type="button" class="btn-detalles" @onclick="() => MostrarDetalles(portafolio)">Ver detalles <i class="bi bi-arrow-up-right"></i></button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+            else if (categoriaSeleccionada == "Servicios")
+            {
+                @if (!ListaServicios.Any())
+                {
+                    <div class="catalogo-mensaje">No se encontraron servicios</div>
+                }
+                else
+                {
+                    <div class="catalogo-grid">
+                        @foreach (var servicio in ListaServicios)
+                        {
+                            <div class="artista-card servicio-card" @key="servicio.ServicioId">
+                                <div class="artista-imagen">
+                                    <img src="@ObtenerFoto(servicio.Imagen1)" alt="Imagen de @servicio.Nombre" />
+                                    <span class="obra-disponibilidad">@(servicio.Estado ? "Disponible" : "No disponible")</span>
+                                </div>
+
+                                <div class="artista-informacion">
+                                    <h5>@servicio.Nombre</h5>
+                                    <p class="artista-disciplina">@servicio.Categoria</p>
+                                    <p class="servicio-artista">Por @ObtenerNombre(servicio.Artista)</p>
+                                    <p class="servicio-precio">@servicio.Precio.ToString("C", CulturaRD)</p>
+
+                                    <div class="catalogo-acciones">
+                                        <button type="button" class="btn-detalles" @onclick="() => MostrarDetalles(servicio)">Ver detalles <i class="bi bi-arrow-up-right"></i></button>
+                                        <button type="button" class="btn-carrito-icono" title="Agregar al carrito" aria-label="Agregar servicio al carrito" @onclick="() => AbrirSolicitud(servicio)"><i class="bi bi-cart-plus"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    @* Modal de artistas *@
+    @if (artistaSeleccionado is not null)
+    {
+        <div class="catalogo-modal-fondo" @onclick="CerrarDetalles">
+            <div class="catalogo-modal" role="dialog" aria-modal="true" aria-label="Detalles del artista" @onclick:stopPropagation="true">
+                <button type="button" class="modal-cerrar" aria-label="Cerrar" @onclick="CerrarDetalles"><i class="bi bi-x-lg"></i></button>
+
+                <div class="modal-artista">
+                    <div class="modal-imagen">
+                        <img src="@ObtenerFoto(artistaSeleccionado.FotoPerfil)" alt="Fotografía de @ObtenerNombre(artistaSeleccionado)" />
+                    </div>
+
+                    <div class="modal-informacion">
+                        <h3>@ObtenerNombre(artistaSeleccionado)</h3>
+                        <p class="modal-disciplina">@artistaSeleccionado.Disciplina</p>
+                        <h5>Biografía</h5>
+                        <p class="modal-biografia">@(string.IsNullOrWhiteSpace(artistaSeleccionado.Biografia) ? "Este artista todavía no ha agregado una biografía." : artistaSeleccionado.Biografia)</p>
+                        <h5>Teléfono</h5>
+                        <p class="modal-telefono"><i class="bi bi-telephone"></i> @artistaSeleccionado.Telefono</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @* Modal de servicios *@
+    @if (servicioSeleccionado is not null)
+    {
+        <div class="catalogo-modal-fondo" @onclick="CerrarDetalles">
+            <div class="catalogo-modal catalogo-modal-servicio" role="dialog" aria-modal="true" aria-label="Detalles del servicio" @onclick:stopPropagation="true">
+                <button type="button" class="modal-cerrar" aria-label="Cerrar" @onclick="CerrarDetalles"><i class="bi bi-x-lg"></i></button>
+
+                <div class="modal-servicio">
+                    <div class="servicio-galeria">
+                        <div class="servicio-galeria-imagen">
+                            @if (imagenesServicio.Count > 0)
+                            {
+                                <img src="@ObtenerFoto(imagenesServicio[indiceImagen])" alt="Imagen @(indiceImagen + 1) de @servicioSeleccionado.Nombre" />
+                            }
+
+                            @if (imagenesServicio.Count > 1)
+                            {
+                                <button type="button" class="galeria-anterior" title="Imagen anterior" @onclick="ImagenAnterior"><i class="bi bi-chevron-left"></i></button>
+                                <button type="button" class="galeria-siguiente" title="Imagen siguiente" @onclick="ImagenSiguiente"><i class="bi bi-chevron-right"></i></button>
+                            }
+                        </div>
+
+                        @if (imagenesServicio.Count > 1)
+                        {
+                            <div class="galeria-contador">@(indiceImagen + 1) de @imagenesServicio.Count</div>
+                            <div class="galeria-indicadores">
+                                @for (int i = 0; i < imagenesServicio.Count; i++)
+                                {
+                                    var posicion = i;
+                                    <button type="button" class="galeria-punto @(indiceImagen == posicion ? "activo" : "")" title="Imagen @(posicion + 1)" @onclick="() => CambiarImagen(posicion)"></button>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="modal-informacion">
+                        <h3>@servicioSeleccionado.Nombre</h3>
+                        <p class="modal-disciplina">@servicioSeleccionado.Categoria</p>
+                        <h5>Artista</h5>
+                        <p class="servicio-modal-texto">@ObtenerNombre(servicioSeleccionado.Artista)</p>
+                        <h5>Descripción</h5>
+                        <p class="modal-biografia">@servicioSeleccionado.Descripcion</p>
+                        <h5>Precio</h5>
+                        <p class="servicio-modal-precio">@servicioSeleccionado.Precio.ToString("C", CulturaRD)</p>
+                        <button type="button" class="btn-carrito-modal" @onclick="() => AbrirSolicitud(servicioSeleccionado)"><i class="bi bi-cart-plus"></i> Agregar al carrito</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @* Modal de obras *@
+    @if (obraSeleccionada is not null)
+    {
+        <div class="catalogo-modal-fondo" @onclick="CerrarDetalles">
+            <div class="catalogo-modal catalogo-modal-servicio" role="dialog" aria-modal="true" aria-label="Detalles de la obra" @onclick:stopPropagation="true">
+                <button type="button" class="modal-cerrar" aria-label="Cerrar" @onclick="CerrarDetalles"><i class="bi bi-x-lg"></i></button>
+
+                <div class="modal-servicio">
+                    <div class="servicio-galeria">
+                        <div class="servicio-galeria-imagen">
+                            <img src="@ObtenerFoto(obraSeleccionada.ImagenUrl)" alt="Imagen de @obraSeleccionada.Titulo" />
+                        </div>
+                    </div>
+
+                    <div class="modal-informacion">
+                        <h3>@obraSeleccionada.Titulo</h3>
+                        <p class="modal-disciplina">@obraSeleccionada.Categoria · @obraSeleccionada.Tecnica</p>
+                        <h5>Artista</h5>
+                        <p class="servicio-modal-texto">@ObtenerNombre(obraSeleccionada.Artista)</p>
+                        <h5>Descripción</h5>
+                        <p class="modal-biografia">@obraSeleccionada.Descripcion</p>
+                        <h5>Disponibilidad</h5>
+                        <p class="servicio-modal-texto">@obraSeleccionada.Estado (@obraSeleccionada.Cantidad disponible(s))</p>
+                        <h5>Precio</h5>
+                        <p class="servicio-modal-precio">@obraSeleccionada.Precio.ToString("C", CulturaRD)</p>
+                        <button type="button" class="btn-carrito-modal" @onclick="() => AgregarObra(obraSeleccionada)" disabled="@(obraSeleccionada.Estado != "Disponible" || obraSeleccionada.Cantidad <= 0 || agregandoCarrito)"><i class="bi bi-cart-plus"></i> Agregar al carrito</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @* Modal de portafolios *@
+    @if (portafolioSeleccionado is not null)
+    {
+        <div class="catalogo-modal-fondo" @onclick="CerrarDetalles">
+            <div class="catalogo-modal catalogo-modal-servicio" role="dialog" aria-modal="true" aria-label="Detalles del portafolio" @onclick:stopPropagation="true">
+                <button type="button" class="modal-cerrar" aria-label="Cerrar" @onclick="CerrarDetalles"><i class="bi bi-x-lg"></i></button>
+
+                <div class="modal-servicio">
+                    <div class="servicio-galeria">
+                        <div class="servicio-galeria-imagen">
+                            @if (obrasDelPortafolio.Count > 0)
+                            {
+                                <img src="@ObtenerFoto(obrasDelPortafolio[indiceImagen].ImagenUrl)" alt="@obrasDelPortafolio[indiceImagen].Titulo" />
+                            }
+                            else
+                            {
+                                <img src="@ObtenerFoto(null)" alt="Sin obras" />
+                            }
+
+                            @if (obrasDelPortafolio.Count > 1)
+                            {
+                                <button type="button" class="galeria-anterior" title="Obra anterior" @onclick="ImagenAnteriorPortafolio"><i class="bi bi-chevron-left"></i></button>
+                                <button type="button" class="galeria-siguiente" title="Obra siguiente" @onclick="ImagenSiguientePortafolio"><i class="bi bi-chevron-right"></i></button>
+                            }
+                        </div>
+
+                        @if (obrasDelPortafolio.Count > 0)
+                        {
+                            <div class="galeria-contador">@obrasDelPortafolio[indiceImagen].Titulo (@(indiceImagen + 1) de @obrasDelPortafolio.Count)</div>
+                        }
+
+                        @if (obrasDelPortafolio.Count > 1)
+                        {
+                            <div class="galeria-indicadores">
+                                @for (int i = 0; i < obrasDelPortafolio.Count; i++)
+                                {
+                                    var posicion = i;
+                                    <button type="button" class="galeria-punto @(indiceImagen == posicion ? "activo" : "")" title="Obra @(posicion + 1)" @onclick="() => CambiarImagenPortafolio(posicion)"></button>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="modal-informacion">
+                        <h3>@portafolioSeleccionado.Titulo</h3>
+                        <p class="modal-disciplina">@portafolioSeleccionado.PortafoliosDetalle.Count obras en colección</p>
+                        <h5>Artista</h5>
+                        <p class="servicio-modal-texto">@ObtenerNombre(portafolioSeleccionado.Artista)</p>
+                        <h5>Descripción</h5>
+                        <p class="modal-biografia">@portafolioSeleccionado.Descripcion</p>
+                        <h5>Fecha de creación</h5>
+                        <p class="servicio-modal-texto">@portafolioSeleccionado.FechaCreacion.ToString("dd/MM/yyyy")</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @* Solicitud de servicio *@
+    @if (detalleSolicitud is not null)
+    {
+        <SolicitarServicioModal Detalle="detalleSolicitud" Servicio="servicioSolicitud" OnConfirmar="AgregarAlCarrito" OnCancelar="CerrarSolicitud" />
+    }
+
+    @* Modal de inicio de sesión *@
+    @if (mostrarModalAcceso)
+    {
+        <div class="modal-backdrop fade show"></div>
+        <div class="modal fade show d-block arthea-modal-acceso @(animarModalAcceso ? "modal-animado" : "")" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="modalAccesoTitulo">
+            <div class="modal-dialog">
+                <div class="modal-content">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalAccesoTitulo">@tituloModalAcceso</h5>
+                        <button type="button" class="btn-close" aria-label="Cerrar" @onclick="CerrarModalAcceso"></button>
+                    </div>
+
+                    <div class="modal-body text-center">
+                        <i class="bi bi-person-lock modal-acceso-icono"></i>
+                        <h4>@tituloModalAcceso</h4>
+                        <p>@mensajeModalAcceso</p>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CerrarModalAcceso">Cancelar</button>
+                        @if (permitirLogin)
+                        {
+                            <button type="button" class="btn btn-primary" @onclick="IrAlLogin">Iniciar sesión</button>
+                        }
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    public string Filtro { get; set; } = string.Empty;
+    public string ValorFiltro { get; set; } = string.Empty;
+    public List<Artistas> ListaArtistas { get; set; } = new();
+    public List<Servicios> ListaServicios { get; set; } = new();
+    public List<Obras> ListaObras { get; set; } = new();
+    public List<Portafolios> ListaPortafolios { get; set; } = new();
+
+    private Artistas? artistaSeleccionado;
+    private Servicios? servicioSeleccionado;
+    private Obras? obraSeleccionada;
+    private Portafolios? portafolioSeleccionado;
+    private PedidosDetalle? detalleSolicitud;
+    private Servicios? servicioSolicitud;
+
+    private List<Obras> obrasDelPortafolio = new();
+    private List<string> imagenesServicio = new();
+
+    private string categoriaSeleccionada = "Artistas";
+    private string? error;
+    private bool agregandoCarrito;
+    private bool cargando = true;
+    private int indiceImagen;
+    private long versionImagen = DateTime.UtcNow.Ticks;
+
+    private bool mostrarModalAcceso;
+    private bool animarModalAcceso = false;
+    private bool permitirLogin;
+    private string tituloModalAcceso = string.Empty;
+    private string mensajeModalAcceso = string.Empty;
+
+    private static readonly System.Globalization.CultureInfo CulturaRD = System.Globalization.CultureInfo.GetCultureInfo("es-DO");
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Reestablecer();
+    }
+
+    private async Task Buscar()
+    {
+        cargando = true;
+        error = null;
+
+        try
+        {
+            var valor = ValorFiltro.Trim().ToLower();
+
+            if (categoriaSeleccionada == "Artistas")
+            {
+                if (Filtro == "Nombre")
+                {
+                    var resultado = await artistasService.GetList(a => a.Usuario != null && (a.Usuario.Nombres + " " + a.Usuario.Apellidos).ToLower().Contains(valor));
+                    ListaArtistas = resultado.Value ?? new();
+                }
+                else if (Filtro == "Disciplina")
+                {
+                    var resultado = await artistasService.GetList(a => a.Disciplina.ToLower().Contains(valor));
+                    ListaArtistas = resultado.Value ?? new();
+                }
+                else error = "Seleccione un filtro para realizar la búsqueda";
+            }
+            else if (categoriaSeleccionada == "Servicios")
+            {
+                if (Filtro == "Nombre")
+                {
+                    var resultado = await serviciosService.GetList(s => s.Estado && s.Nombre.ToLower().Contains(valor));
+                    ListaServicios = resultado.Value ?? new();
+                }
+                else if (Filtro == "Categoria")
+                {
+                    var resultado = await serviciosService.GetList(s => s.Estado && s.Categoria.ToLower().Contains(valor));
+                    ListaServicios = resultado.Value ?? new();
+                }
+                else if (Filtro == "Artista")
+                {
+                    var resultado = await serviciosService.GetList(s => s.Estado && s.Artista != null && s.Artista.Usuario != null && (s.Artista.Usuario.Nombres + " " + s.Artista.Usuario.Apellidos).ToLower().Contains(valor));
+                    ListaServicios = resultado.Value ?? new();
+                }
+                else error = "Seleccione un filtro para realizar la búsqueda";
+            }
+            else if (categoriaSeleccionada == "Obras")
+            {
+                if (Filtro == "Titulo")
+                {
+                    var resultado = await obrasService.GetList(o => o.Titulo.ToLower().Contains(valor));
+                    ListaObras = resultado.Value ?? new();
+                }
+                else if (Filtro == "Categoria")
+                {
+                    var resultado = await obrasService.GetList(o => o.Categoria.ToLower().Contains(valor));
+                    ListaObras = resultado.Value ?? new();
+                }
+                else if (Filtro == "Tecnica")
+                {
+                    var resultado = await obrasService.GetList(o => o.Tecnica.ToLower().Contains(valor));
+                    ListaObras = resultado.Value ?? new();
+                }
+                else if (Filtro == "Artista")
+                {
+                    var resultado = await obrasService.GetList(o => o.Artista != null && o.Artista.Usuario != null && (o.Artista.Usuario.Nombres + " " + o.Artista.Usuario.Apellidos).ToLower().Contains(valor));
+                    ListaObras = resultado.Value ?? new();
+                }
+                else error = "Seleccione un filtro para realizar la búsqueda";
+            }
+            else if (categoriaSeleccionada == "Portafolios")
+            {
+                if (Filtro == "Titulo")
+                {
+                    var resultado = await portafoliosService.GetList(p => p.Titulo.ToLower().Contains(valor));
+                    ListaPortafolios = resultado.Value ?? new();
+                }
+                else if (Filtro == "Artista")
+                {
+                    var resultado = await portafoliosService.GetList(p => p.Artista != null && p.Artista.Usuario != null && (p.Artista.Usuario.Nombres + " " + p.Artista.Usuario.Apellidos).ToLower().Contains(valor));
+                    ListaPortafolios = resultado.Value ?? new();
+                }
+                else error = "Seleccione un filtro para realizar la búsqueda";
+            }
+
+            versionImagen = DateTime.UtcNow.Ticks;
+        }
+        catch
+        {
+            error = "No fue posible realizar la búsqueda";
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task Reestablecer()
+    {
+        cargando = true;
+        error = null;
+
+        try
+        {
+            if (categoriaSeleccionada == "Artistas")
+            {
+                var resultado = await artistasService.GetList(a => a.ArtistaId > 0);
+                ListaArtistas = resultado.Value ?? new();
+            }
+            else if (categoriaSeleccionada == "Servicios")
+            {
+                var resultado = await serviciosService.GetList(s => s.ServicioId > 0);
+                ListaServicios = resultado.Value ?? new();
+            }
+            else if (categoriaSeleccionada == "Obras")
+            {
+                var resultado = await obrasService.GetList(o => o.ObraId > 0);
+                ListaObras = resultado.Value ?? new();
+            }
+            else if (categoriaSeleccionada == "Portafolios")
+            {
+                var resultado = await portafoliosService.GetList(p => p.PortafolioId > 0);
+                ListaPortafolios = resultado.Value ?? new();
+            }
+
+            Filtro = string.Empty;
+            ValorFiltro = string.Empty;
+            versionImagen = DateTime.UtcNow.Ticks;
+        }
+        catch
+        {
+            error = "No fue posible cargar los registros";
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task CambiarCategoria(string categoria)
+    {
+        categoriaSeleccionada = categoria;
+        CerrarDetalles();
+        await Reestablecer();
+    }
+
+    private static string ObtenerNombre(Artistas? artista)
+    {
+        var nombre = $"{artista?.Usuario?.Nombres} {artista?.Usuario?.Apellidos}".Trim();
+        return string.IsNullOrWhiteSpace(nombre) ? "Artista" : nombre;
+    }
+
+    private string ObtenerFoto(string? foto)
+    {
+        if (string.IsNullOrWhiteSpace(foto)) return "/imagenes/artista-default.png";
+
+        var ruta = foto.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || foto.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? foto : "/" + foto.TrimStart('/');
+        return ruta + (ruta.Contains('?') ? "&" : "?") + "v=" + versionImagen;
+    }
+
+    private string ObtenerPortadaPortafolio(Portafolios portafolio)
+    {
+        return ObtenerFoto(portafolio.ImagenPortada);
+    }
+
+    private void MostrarDetalles(Artistas artista)
+    {
+        CerrarDetalles();
+        artistaSeleccionado = artista;
+    }
+
+    private void MostrarDetalles(Servicios servicio)
+    {
+        CerrarDetalles();
+        servicioSeleccionado = servicio;
+        indiceImagen = 0;
+
+        imagenesServicio = new[] { servicio.Imagen1, servicio.Imagen2, servicio.Imagen3, servicio.Imagen4, servicio.Imagen5 }
+            .Where(imagen => !string.IsNullOrWhiteSpace(imagen))
+            .Select(imagen => imagen!)
+            .ToList();
+    }
+
+    private void MostrarDetalles(Obras obra)
+    {
+        CerrarDetalles();
+        obraSeleccionada = obra;
+    }
+
+    private void MostrarDetalles(Portafolios portafolio)
+    {
+        CerrarDetalles();
+        portafolioSeleccionado = portafolio;
+        indiceImagen = 0;
+
+        obrasDelPortafolio = portafolio.PortafoliosDetalle
+            .Where(d => d.Obra is not null)
+            .Select(d => d.Obra!)
+            .ToList();
+    }
+
+    private void CerrarDetalles()
+    {
+        artistaSeleccionado = null;
+        servicioSeleccionado = null;
+        obraSeleccionada = null;
+        portafolioSeleccionado = null;
+        imagenesServicio.Clear();
+        obrasDelPortafolio.Clear();
+        indiceImagen = 0;
+    }
+
+    private void ImagenAnterior()
+    {
+        if (imagenesServicio.Count > 1)
+            indiceImagen = (indiceImagen - 1 + imagenesServicio.Count) % imagenesServicio.Count;
+    }
+
+    private void ImagenSiguiente()
+    {
+        if (imagenesServicio.Count > 1)
+            indiceImagen = (indiceImagen + 1) % imagenesServicio.Count;
+    }
+
+    private void CambiarImagen(int posicion)
+    {
+        if (posicion >= 0 && posicion < imagenesServicio.Count)
+            indiceImagen = posicion;
+    }
+
+    private void ImagenAnteriorPortafolio()
+    {
+        if (obrasDelPortafolio.Count > 1)
+            indiceImagen = (indiceImagen - 1 + obrasDelPortafolio.Count) % obrasDelPortafolio.Count;
+    }
+
+    private void ImagenSiguientePortafolio()
+    {
+        if (obrasDelPortafolio.Count > 1)
+            indiceImagen = (indiceImagen + 1) % obrasDelPortafolio.Count;
+    }
+
+    private void CambiarImagenPortafolio(int posicion)
+    {
+        if (posicion >= 0 && posicion < obrasDelPortafolio.Count)
+            indiceImagen = posicion;
+    }
+
+    private void MostrarModalAcceso(bool iniciarSesion, string titulo, string mensaje)
+    {
+        CerrarDetalles();
+        permitirLogin = iniciarSesion;
+        tituloModalAcceso = titulo;
+        mensajeModalAcceso = mensaje;
+        animarModalAcceso = true;
+        mostrarModalAcceso = true;
+    }
+
+    private void CerrarModalAcceso()
+    {
+        mostrarModalAcceso = false;
+        animarModalAcceso = false;
+    }
+
+    private void IrAlLogin()
+    {
+        CerrarModalAcceso();
+        navigationManager.NavigateTo("/login");
+    }
+
+    private async Task AbrirSolicitud(Servicios servicio)
+    {
+        var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
+        var usuario = autenticacion.User;
+
+        if (usuario.Identity?.IsAuthenticated != true)
+        {
+            MostrarModalAcceso(true, "Iniciar sesión", "Debe iniciar sesión como cliente para agregar obras y servicios al carrito");
+            return;
+        }
+
+        if (!usuario.IsInRole("Cliente") && !usuario.IsInRole("Administrador"))
+        {
+            MostrarModalAcceso(false, "Acceso restringido", "Solo los clientes y administradores pueden agregar servicios al carrito");
+            return;
+        }
+
+        CerrarDetalles();
+        servicioSolicitud = servicio;
+
+        detalleSolicitud = new PedidosDetalle
+        {
+            ServicioId = servicio.ServicioId,
+            Cantidad = 1,
+            Precio = Convert.ToDouble(servicio.Precio),
+            GuiaRequerimientos = servicio.GuiaRequerimientos,
+            ModalidadEntrega = servicio.ModalidadEntrega,
+            Referencias = new List<PedidosReferencias>()
+        };
+    }
+
+    private async Task AgregarAlCarrito(PedidosDetalle detalle)
+    {
+        if (agregandoCarrito) return;
+
+        agregandoCarrito = true;
+
+        try
+        {
+            var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
+            var usuario = autenticacion.User;
+            var usuarioId = usuario.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (usuario.Identity?.IsAuthenticated != true)
+            {
+                await CerrarSolicitud();
+                MostrarModalAcceso(true, "Iniciar sesión", "Debe iniciar sesión como cliente para agregar obras y servicios al carrito");
+                return;
+            }
+
+            if ((!usuario.IsInRole("Cliente") && !usuario.IsInRole("Administrador")) || string.IsNullOrWhiteSpace(usuarioId))
+            {
+                await CerrarSolicitud();
+                MostrarModalAcceso(false, "Acceso restringido", "Solo los clientes y administradores pueden agregar servicios al carrito");
+                return;
+            }
+
+            var resultadoCarrito = await pedidosService.ObtenerOCrearCarrito(usuarioId);
+            var pedido = resultadoCarrito.Value;
+
+            if (pedido == null)
+            {
+                toastService.ShowError("Debe completar su perfil de cliente para utilizar el carrito");
+                return;
+            }
+
+            detalle.PedidoId = pedido.PedidoId;
+
+            var cantidadAnterior = await carritoService.Cantidad(pedido.PedidoId);
+            await carritoService.Guardar(detalle);
+            var cantidadActual = await carritoService.Cantidad(pedido.PedidoId);
+
+            if (cantidadActual <= cantidadAnterior)
+            {
+                toastService.ShowError("No fue posible agregar el servicio al carrito");
+                return;
+            }
+
+            await CerrarSolicitud();
+            toastService.ShowSuccess("Servicio agregado al carrito correctamente");
+        }
+        catch
+        {
+            toastService.ShowError("Ocurrió un error al agregar el servicio al carrito");
+        }
+        finally
+        {
+            agregandoCarrito = false;
+        }
+    }
+ 
+    private async Task AgregarObra(Obras obra)
+    {
+        if (agregandoCarrito) return;
+
+        agregandoCarrito = true;
+
+        try
+        {
+            var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
+            var usuario = autenticacion.User;
+
+            if (usuario.Identity?.IsAuthenticated != true)
+            {
+                MostrarModalAcceso(true, "Iniciar sesión", "Debe iniciar sesión como cliente para agregar obras y servicios al carrito");
+                return;
+            }
+
+            if (!usuario.IsInRole("Cliente") && !usuario.IsInRole("Administrador"))
+            {
+                MostrarModalAcceso(false, "Acceso restringido", "Solo los clientes y administradores pueden agregar obras al carrito");
+                return;
+            }
+
+            if (obra.Estado != "Disponible" || obra.Cantidad <= 0)
+            {
+                CerrarDetalles();
+                toastService.ShowError("Esta obra no se encuentra disponible");
+                return;
+            }
+
+            var usuarioId = usuario.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(usuarioId))
+            {
+                toastService.ShowError("No fue posible identificar al usuario");
+                return;
+            }
+
+            var resultadoCarrito = await pedidosService.ObtenerOCrearCarrito(usuarioId);
+            var pedido = resultadoCarrito.Value;
+
+            if (pedido == null)
+            {
+                CerrarDetalles();
+                toastService.ShowError("Debe completar su perfil de cliente para utilizar el carrito");
+                return;
+            }
+
+            var cantidadAnterior = await carritoService.Cantidad(pedido.PedidoId);
+
+            var detalle = new PedidosDetalle
+            {
+                PedidoId = pedido.PedidoId,
+                ObraId = obra.ObraId,
+                ServicioId = null,
+                Cantidad = 1,
+                Precio = Convert.ToDouble(obra.Precio)
+            };
+
+            var resultado = await carritoService.Guardar(detalle);
+
+            CerrarDetalles();
+
+            if (!resultado.IsSuccess)
+            {
+                toastService.ShowError("No fue posible agregar la obra al carrito. Verifique su disponibilidad");
+                return;
+            }
+
+            var cantidadActual = await carritoService.Cantidad(pedido.PedidoId);
+
+            if (cantidadActual <= cantidadAnterior)
+            {
+                toastService.ShowError("La cantidad solicitada supera la disponibilidad de la obra");
+                return;
+            }
+
+            toastService.ShowSuccess("Obra agregada al carrito correctamente");
+        }
+        catch
+        {
+            CerrarDetalles();
+            toastService.ShowError("Ocurrió un error al agregar la obra al carrito");
+        }
+        finally
+        {
+            agregandoCarrito = false;
+        }
+    }
+
+    private Task CerrarSolicitud()
+    {
+        detalleSolicitud = null;
+        servicioSolicitud = null;
+        return Task.CompletedTask;
+    }
+}

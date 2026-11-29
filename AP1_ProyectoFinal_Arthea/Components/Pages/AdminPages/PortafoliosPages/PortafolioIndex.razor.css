@@ -1,0 +1,31 @@
+/* Líneas doradas */
+.arthea-portafolio-index {
+    --arthea-linea: 240px;
+}
+
+/* Ícono del calendario en Desde y Hasta */
+.arthea-portafolio-index ::deep input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.75;
+    filter: sepia(60%) saturate(150%) hue-rotate(350deg) brightness(45%);
+}
+
+/* Portada del portafolio */
+.arthea-portafolio-index ::deep .portada-portafolio {
+    width: 55px;
+    height: 55px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #D8C7AF;
+    display: block;
+}
+
+/* Miniatura de la portada en tabla */
+.arthea-portafolio-index ::deep .imagen-portada-index {
+    width: 55px;
+    height: 55px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #D8C7AF;
+    display: block;
+}

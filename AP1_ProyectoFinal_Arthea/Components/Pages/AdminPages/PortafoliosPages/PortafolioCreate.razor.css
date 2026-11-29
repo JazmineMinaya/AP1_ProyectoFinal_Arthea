@@ -1,0 +1,112 @@
+/* Líneas doradas */
+.arthea-portafolio-create {
+    --arthea-linea: 173px;
+}
+
+/* Cuadros de imágenes */
+.arthea-portafolio-create .cuadro-imagen {
+    width: 115px;
+    height: 115px;
+    border: 2px dashed #B9A58B;
+    border-radius: 8px;
+    background-color: #F7F1E8;
+    color: #795D43;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+    .arthea-portafolio-create .cuadro-imagen i {
+        font-size: 28px;
+    }
+
+    .arthea-portafolio-create .cuadro-imagen img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .arthea-portafolio-create .cuadro-imagen:hover {
+        background-color: #EEE3D4;
+        border-color: #9C8060;
+    }
+
+/* Caja de Detalles (idéntica a Pedidos) */
+.arthea-portafolio-create .detalle-box {
+    background-color: #F7F1E8;
+    border: 1px solid #D8C7AF;
+    border-radius: 8px;
+    padding: 1.25rem;
+}
+
+.arthea-portafolio-create .detalle-titulo {
+    font-family: Georgia, "Times New Roman", serif;
+    font-variant: small-caps;
+    letter-spacing: 0.6px;
+    color: #493827;
+    margin-bottom: 1rem;
+}
+
+.arthea-portafolio-create .input-group-text {
+    background-color: #EFE5D7;
+    border: 1px solid #D9CBB9;
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+}
+
+.arthea-portafolio-create .btn-agregar {
+    background-color: #E8DEC8;
+    border: 1px solid #CBBBA0;
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+}
+
+    .arthea-portafolio-create .btn-agregar:hover {
+        background-color: #6F563B;
+        border-color: #6F563B;
+        color: #FFFFFF;
+    }
+
+.arthea-portafolio-create .detalle-separador {
+    border-color: #D8C7AF;
+    opacity: 1;
+}
+
+.arthea-portafolio-create .tabla-detalle {
+    --bs-table-bg: transparent;
+    --bs-table-color: #493827;
+    --bs-table-border-color: #DCCDBA;
+}
+
+    .arthea-portafolio-create .tabla-detalle th {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 600;
+        color: #493827;
+    }
+
+.imagen-obra-detalle {
+    width: 65px;
+    height: 65px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #D8C7AF;
+}
+
+/* Botón Remover */
+.arthea-portafolio-create .btn-danger {
+    background-color: #A65D50 !important;
+    border-color: #A65D50 !important;
+    color: white !important;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+    .arthea-portafolio-create .btn-danger:hover {
+        background-color: #854438 !important;
+        border-color: #854438 !important;
+        color: white !important;
+    }

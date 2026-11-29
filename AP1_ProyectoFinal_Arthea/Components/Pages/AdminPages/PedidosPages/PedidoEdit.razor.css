@@ -1,0 +1,230 @@
+/* Líneas doradas */
+.arthea-pedidos-edit {
+    --arthea-linea: 175px;
+}
+
+    /* Títulos */
+    .arthea-pedidos-edit .card-title,
+    .arthea-pedidos-edit .detalle-servicios h5 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-variant: small-caps;
+        letter-spacing: 0.6px;
+        color: #493827;
+    }
+
+    /* Contenedor de detalles */
+    .arthea-pedidos-edit .detalle-servicios {
+        border: 1px solid #D8C7AF !important;
+        border-radius: 8px;
+        background-color: #F7F1E8;
+    }
+
+    /* Etiquetas del picker */
+    .arthea-pedidos-edit .input-group-text {
+        background-color: #F0E6D9;
+        border-color: #D9CBB9;
+        color: #493827;
+        font-family: Georgia, "Times New Roman", serif;
+    }
+
+    /* Precio del picker */
+    .arthea-pedidos-edit .detalle-servicios .input-group > label.form-control {
+        min-width: 60px;
+        display: flex;
+        align-items: center;
+    }
+
+    /* Botón Agregar Servicio */
+    .arthea-pedidos-edit .detalle-servicios .btn-outline-primary {
+        background-color: #E8D8C0;
+        border: 1px solid #BDA482;
+        color: #493827;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 16px;
+        white-space: nowrap;
+        padding: 8px 16px;
+        flex-shrink: 0;
+    }
+
+        .arthea-pedidos-edit .detalle-servicios .btn-outline-primary:hover {
+            background-color: #D7C1A2;
+            border-color: #A68B64;
+            color: #493827;
+        }
+
+    /* Ajustes del picker */
+    .arthea-pedidos-edit .detalle-servicios .input-group {
+        flex-wrap: wrap;
+        gap: 0;
+    }
+
+        .arthea-pedidos-edit .detalle-servicios .input-group > .form-select {
+            min-width: 190px;
+        }
+
+        .arthea-pedidos-edit .detalle-servicios .input-group > .form-control {
+            min-width: 70px;
+        }
+
+    /* Tabla de detalles */
+    .arthea-pedidos-edit .table {
+        --bs-table-bg: transparent;
+        --bs-table-color: #493827;
+        --bs-table-border-color: #DCCDBA;
+        font-family: Georgia, "Times New Roman", serif;
+    }
+
+        .arthea-pedidos-edit .table th {
+            font-weight: 600;
+            color: #493827;
+        }
+
+        .arthea-pedidos-edit .table td {
+            vertical-align: middle;
+        }
+
+    /* Footer */
+    .arthea-pedidos-edit .card-footer {
+        background-color: #F0E6D9;
+        border-top: 1px solid #D8C7AF;
+        color: #493827;
+        font-family: Georgia, "Times New Roman", serif;
+    }
+
+    /* Botón Modificar */
+    .arthea-pedidos-edit .btn-primary {
+        background-color: #6F563B;
+        border-color: #6F563B;
+        color: white;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 16px;
+    }
+
+        .arthea-pedidos-edit .btn-primary:hover {
+            background-color: #493827;
+            border-color: #493827;
+            color: white;
+        }
+
+    /* Botón Volver */
+    .arthea-pedidos-edit .btn-secondary {
+        background-color: transparent;
+        border-color: #B9AA98;
+        color: #806B54;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 16px;
+    }
+
+        .arthea-pedidos-edit .btn-secondary:hover {
+            background-color: #806B54;
+            border-color: #806B54;
+            color: white;
+        }
+
+    /* Botón Eliminar */
+    .arthea-pedidos-edit .btn-danger {
+        background-color: #A65D50 !important;
+        border-color: #A65D50 !important;
+        color: white !important;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 16px;
+    }
+
+        .arthea-pedidos-edit .btn-danger:hover {
+            background-color: #854438 !important;
+            border-color: #854438 !important;
+            color: white !important;
+        }
+
+    /* Validaciones */
+    .arthea-pedidos-edit ::deep .validation-message {
+        color: #A34D43;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 14px;
+    }
+
+/* Modal de eliminación */
+#eliminarModal .modal-content {
+    background-color: #FBF7F0;
+    border: 1px solid #D8C7AF;
+    border-radius: 8px;
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    box-shadow: 0 12px 30px rgba(61, 44, 29, 0.13);
+}
+
+#eliminarModal .modal-header {
+    background-color: #F7F1E8;
+    border-bottom: 1px solid #D8C7AF;
+}
+
+#eliminarModal .modal-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-variant: small-caps;
+    letter-spacing: 0.6px;
+    color: #493827;
+}
+
+#eliminarModal .modal-footer {
+    background-color: #F0E6D9;
+    border-top: 1px solid #D8C7AF;
+}
+
+#eliminarModal .btn-secondary {
+    background-color: transparent;
+    border-color: #B9AA98;
+    color: #806B54;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+    #eliminarModal .btn-secondary:hover {
+        background-color: #806B54;
+        border-color: #806B54;
+        color: white;
+    }
+
+#eliminarModal .btn-danger {
+    background-color: #A65D50;
+    border-color: #A65D50;
+    color: white;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+    #eliminarModal .btn-danger:hover {
+        background-color: #854438;
+        border-color: #854438;
+        color: white;
+    }
+
+/* Pantallas pequeñas */
+@media (max-width: 768px) {
+    .arthea-pedidos-edit .detalle-servicios .input-group {
+        gap: 8px;
+    }
+
+        .arthea-pedidos-edit .detalle-servicios .input-group > .form-select {
+            min-width: 100%;
+        }
+
+    .arthea-pedidos-edit .detalle-servicios .btn-outline-primary {
+        width: 100%;
+    }
+
+    .arthea-pedidos-edit .detalle-servicios {
+        overflow-x: auto;
+    }
+}
+
+/* Igualar tamaño de botones Editar y Eliminar del detalle */
+.arthea-pedidos-edit .detalle-servicios .table .btn-outline-primary,
+.arthea-pedidos-edit .detalle-servicios .table .btn-danger {
+    width: 42px;
+    height: 38px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    font-size: 16px;
+    line-height: 1;
+}

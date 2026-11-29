@@ -1,4 +1,6 @@
 <Solution>
-  <Project Path="AP1_ProyectoFinal_Arthea.csproj" />
+  <Project Path="AP1_ProyectoFinal_Arthea.Data/AP1_ProyectoFinal_Arthea.Data.csproj" Id="52d502e5-a370-4325-969c-22522228f415" />
+  <Project Path="AP1_ProyectoFinal_Arthea.Services/AP1_ProyectoFinal_Arthea.Services.csproj" Id="8ba6b885-da04-46d2-ad42-77a3db913142" />
   <Project Path="AP1_ProyectoFinal_Arthea.Tests/AP1_ProyectoFinal_Arthea.Tests.csproj" />
+  <Project Path="AP1_ProyectoFinal_Arthea/AP1_ProyectoFinal_Arthea.csproj" />
 </Solution>

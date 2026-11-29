@@ -1,0 +1,10 @@
+/* Línea decorativa del encabezado */
+.arthea-artista-index .card-header::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 16px;
+    width: 210px;
+    height: 2px;
+    background-color: #A68B64;
+}

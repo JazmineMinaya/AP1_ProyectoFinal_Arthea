@@ -1,0 +1,194 @@
+﻿/* Estilos generales de los CRUD de Arthea */
+.arthea-crud {
+    color: #493827;
+}
+
+    /* Tarjeta principal */
+    .arthea-crud .card {
+        background-color: #F7F1E8;
+        border: 1px solid #D8C7AF;
+        border-radius: 8px;
+        box-shadow: 0 12px 30px rgba(61,44,29,.13) !important;
+    }
+
+    /* Encabezado */
+    .arthea-crud .card-header {
+        background-color: #F7F1E8;
+        border-bottom: 1px solid #D8C7AF;
+        color: #493827;
+        position: relative;
+    }
+
+        .arthea-crud .card-header::after {
+            content: "";
+            position: absolute;
+            bottom: -1px;
+            left: 16px;
+            width: var(--arthea-linea,210px);
+            height: 2px;
+            background-color: #A68B64;
+        }
+
+    .arthea-crud .card-title {
+        font-family: Georgia,"Times New Roman",serif;
+        font-variant: small-caps;
+        letter-spacing: .6px;
+        color: #493827;
+        margin: 0;
+    }
+
+    /* Cuerpo */
+    .arthea-crud .card-body {
+        background-color: #FBF7F0;
+        background-image: radial-gradient(rgba(111,86,59,.045) .7px,transparent .7px);
+        background-size: 9px 9px;
+    }
+
+    /* Etiquetas */
+    .arthea-crud .form-label, .arthea-crud .col-form-label {
+        font-family: Georgia,"Times New Roman",serif;
+        color: #493827;
+        font-size: 17px;
+        letter-spacing: .2px;
+    }
+
+    /* Campos y filtros */
+    .arthea-crud .form-control, .arthea-crud .form-select {
+        background-color: #FFFCF8;
+        border: 1px solid #D9CBB9;
+        border-radius: 6px;
+        color: #493827;
+        font-family: Georgia,"Times New Roman",serif;
+        font-size: 16px;
+    }
+
+        .arthea-crud .form-control:focus, .arthea-crud .form-select:focus {
+            border-color: #9C8060;
+            box-shadow: 0 0 0 .2rem rgba(156,128,96,.15);
+        }
+
+        .arthea-crud .form-control[readonly] {
+            background-color: #F1E8DC;
+            color: #806B54;
+        }
+
+        .arthea-crud .form-select option {
+            background-color: #FFFCF8;
+            color: #493827;
+            font-family: Georgia,"Times New Roman",serif;
+        }
+
+    /* Botón principal */
+    .arthea-crud .btn-primary {
+        background-color: #6F563B;
+        border-color: #6F563B;
+        color: white;
+        font-family: Georgia,"Times New Roman",serif;
+        font-size: 16px;
+    }
+
+        .arthea-crud .btn-primary:hover {
+            background-color: #493827;
+            border-color: #493827;
+            color: white;
+        }
+
+    /* Botón secundario */
+    .arthea-crud .btn-secondary {
+        background-color: transparent;
+        border-color: #B9AA98;
+        color: #806B54;
+        font-family: Georgia,"Times New Roman",serif;
+        font-size: 16px;
+    }
+
+        .arthea-crud .btn-secondary:hover {
+            background-color: #806B54;
+            border-color: #806B54;
+            color: white;
+        }
+
+    /* Botón eliminar */
+    .arthea-crud .btn-danger {
+        background-color: #A65D50;
+        border-color: #A65D50;
+        color: white;
+        font-family: Georgia,"Times New Roman",serif;
+        font-size: 16px;
+    }
+
+        .arthea-crud .btn-danger:hover {
+            background-color: #854438;
+            border-color: #854438;
+            color: white;
+        }
+
+    /* Botones de búsqueda y modificación */
+    .arthea-crud .btn-outline-primary {
+        color: #6F563B;
+        border-color: #9C8060;
+    }
+
+        .arthea-crud .btn-outline-primary:hover {
+            background-color: #6F563B;
+            border-color: #6F563B;
+            color: white;
+        }
+
+    .arthea-crud .btn-outline-secondary {
+        color: #806B54;
+        border-color: #B9AA98;
+    }
+
+        .arthea-crud .btn-outline-secondary:hover {
+            background-color: #806B54;
+            border-color: #806B54;
+            color: white;
+        }
+
+    /* QuickGrid */
+    .arthea-crud .table {
+        --bs-table-bg: transparent;
+        --bs-table-color: #493827;
+        --bs-table-border-color: #DCCDBA;
+        --bs-table-hover-bg: #EFE5D7;
+        --bs-table-hover-color: #493827;
+    }
+
+        .arthea-crud .table th {
+            font-family: Georgia,"Times New Roman",serif;
+            font-weight: 600;
+            color: #493827;
+        }
+
+        .arthea-crud .table td {
+            vertical-align: middle;
+        }
+
+    /* Footer */
+    .arthea-crud .card-footer {
+        background-color: #F0E6D9;
+        border-top: 1px solid #D8C7AF;
+        color: #493827;
+        font-family: Georgia,"Times New Roman",serif;
+    }
+
+    /* Validaciones */
+    .arthea-crud .validation-message {
+        color: #A34D43;
+        font-family: Georgia,"Times New Roman",serif;
+        font-size: 14px;
+    }
+
+    /* Botón de contraseña */
+    .arthea-crud .btn-password {
+        background-color: #FFFCF8;
+        color: #6F563B;
+        border: 1px solid #9C8060;
+    }
+
+        .arthea-crud .btn-password:hover, .arthea-crud .btn-password:focus {
+            background-color: #6F563B;
+            border-color: #6F563B;
+            color: white;
+        }

@@ -1,0 +1,44 @@
+/* Línea decorativa del encabezado */
+.arthea-artista-create .card-header::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 16px;
+    width: 142px;
+    height: 2px;
+    background-color: #A68B64;
+}
+
+/* Contenedor de fotografía */
+.arthea-artista-create .cuadro-imagen {
+    width: 110px;
+    height: 110px;
+    border: 2px dashed #B9A58B;
+    border-radius: 8px;
+    background-color: #F7F1E8;
+    color: #795D43;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+    /* Símbolo para agregar fotografía */
+    .arthea-artista-create .cuadro-imagen i {
+        font-size: 28px;
+    }
+
+    /* Fotografía seleccionada */
+    .arthea-artista-create .cuadro-imagen img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    /* Efecto al pasar el cursor */
+    .arthea-artista-create .cuadro-imagen:hover {
+        background-color: #EEE3D4;
+        border-color: #9C8060;
+    }
