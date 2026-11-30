@@ -132,14 +132,18 @@
         }
 
         var userId = estado.User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (userId == ultimoUsuarioId) return;
-
-        var usuario = await userManager.GetUserAsync(estado.User);
 
         if (string.IsNullOrWhiteSpace(userId) || userId == ultimoUsuarioId)
             return;
 
-        ultimoUsuarioId = userId;
+        NombreUsuario = string.Empty;
+        FotoUsuario = "/imagenes/usuario.jpeg";
+
+        var usuario = await userManager.GetUserAsync(estado.User);
+
+        if (usuario is null)
+            return;
+
         NombreUsuario = $"{usuario.Nombres} {usuario.Apellidos}";
 
         await using var contexto = await contextFactory.CreateDbContextAsync();
@@ -150,6 +154,8 @@
             .FirstOrDefaultAsync();
 
         FotoUsuario = !string.IsNullOrWhiteSpace(foto) ? foto : "/imagenes/usuario.jpeg";
+
+        ultimoUsuarioId = userId;
     }
 
     private void AlternarMenu(string menu)

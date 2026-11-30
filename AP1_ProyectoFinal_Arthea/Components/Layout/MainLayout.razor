@@ -37,6 +37,9 @@
                 <AuthorizeView Context="accionesAuth">
                     <Authorized>
 
+                        @* Notificaciones *@
+                        <CampanaNotificaciones @ref="campanaNotificaciones" />
+
                         @* Carrito *@
                         @if (accionesAuth.User.IsInRole("Cliente"))
                         {
@@ -59,7 +62,7 @@
                             <span class="bi bi-cart3"></span> Carrito
                         </a>
 
-                        @* Salir como visitante *@
+                        @* Salir *@
                         <button type="button" class="btn-cerrar-sesion" @onclick="AbrirModalCierre">
                             <i class="bi bi-box-arrow-right"></i> Salir
                         </button>
@@ -140,6 +143,16 @@
     private void AbrirModalCierre() => mostrarModalCierre = true;
 
     private void CancelarCierre() => mostrarModalCierre = false;
+
+    private CampanaNotificaciones? campanaNotificaciones;
+
+    private async Task DesconectarNotificaciones()
+    {
+        if (campanaNotificaciones is not null)
+        {
+            await campanaNotificaciones.DesconectarSignalR();
+        }
+    }
 
     private void SalirVisitante()
     {

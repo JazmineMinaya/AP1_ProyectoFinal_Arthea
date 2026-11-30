@@ -4,9 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AP1_ProyectoFinal_Arthea.Services;
 
-public class NotificacionesService(
-    IDbContextFactory<Contexto> contextFactory,
-    INotificacionesTiempoReal tiempoReal)
+public class NotificacionesService(IDbContextFactory<Contexto> contextFactory, INotificacionesTiempoReal tiempoReal)
 {
     public async Task Enviar(string? usuarioId, string titulo, string mensaje, int? pedidoId = null)
     {
@@ -44,8 +42,7 @@ public class NotificacionesService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
 
-        return await contexto.Notificaciones
-            .AsNoTracking()
+        return await contexto.Notificaciones.AsNoTracking()
             .Where(n => n.UsuarioId == usuarioId)
             .OrderByDescending(n => n.Fecha)
             .ToListAsync();
@@ -55,16 +52,14 @@ public class NotificacionesService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
 
-        return await contexto.Notificaciones
-            .CountAsync(n => n.UsuarioId == usuarioId && !n.Leida);
+        return await contexto.Notificaciones.CountAsync(n => n.UsuarioId == usuarioId && !n.Leida);
     }
 
     public async Task<bool> MarcarLeida(int notificacionId, string usuarioId)
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
 
-        var notificacion = await contexto.Notificaciones
-            .FirstOrDefaultAsync(n => n.NotificacionId == notificacionId && n.UsuarioId == usuarioId);
+        var notificacion = await contexto.Notificaciones.FirstOrDefaultAsync(n => n.NotificacionId == notificacionId && n.UsuarioId == usuarioId);
 
         if (notificacion == null)
             return false;
@@ -80,9 +75,7 @@ public class NotificacionesService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
 
-        var notificaciones = await contexto.Notificaciones
-            .Where(n => n.UsuarioId == usuarioId && !n.Leida)
-            .ToListAsync();
+        var notificaciones = await contexto.Notificaciones.Where(n => n.UsuarioId == usuarioId && !n.Leida).ToListAsync();
 
         foreach (var notificacion in notificaciones)
         {
