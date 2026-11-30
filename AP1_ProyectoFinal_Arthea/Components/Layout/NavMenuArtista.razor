@@ -88,7 +88,7 @@
                             Solicitudes de Pedidos
                         </NavLink>
 
-                        <NavLink class="nav-link" href="HistorialVentas/Index" @onclick="CerrarMenu">
+                        <NavLink class="nav-link" href="/HistorialVentas/Index" @onclick="CerrarMenu">
                             Historial de Ventas
                         </NavLink>
                     </div>
@@ -123,7 +123,7 @@
 
         var estado = await AuthenticationStateTask;
 
-        if (estado.User.Identity?.IsAuthenticated != true)
+        if (estado.User.Identity?.IsAuthenticated != true || !estado.User.IsInRole("Artista"))
         {
             NombreUsuario = string.Empty;
             FotoUsuario = "/imagenes/usuario.jpeg";
@@ -135,7 +135,9 @@
         if (userId == ultimoUsuarioId) return;
 
         var usuario = await userManager.GetUserAsync(estado.User);
-        if (usuario is null) return;
+
+        if (string.IsNullOrWhiteSpace(userId) || userId == ultimoUsuarioId)
+            return;
 
         ultimoUsuarioId = userId;
         NombreUsuario = $"{usuario.Nombres} {usuario.Apellidos}";
@@ -150,6 +152,20 @@
         FotoUsuario = !string.IsNullOrWhiteSpace(foto) ? foto : "/imagenes/usuario.jpeg";
     }
 
-    private void AlternarMenu(string menu) => menuAbierto = menuAbierto == menu ? null : menu;
-    private void CerrarMenu() => menuAbierto = null;
+    private void AlternarMenu(string menu)
+    {
+        if (menuAbierto == menu)
+        {
+            menuAbierto = null;
+        }
+        else
+        {
+            menuAbierto = menu;
+        }
+    }
+
+    private void CerrarMenu()
+    {
+        menuAbierto = null;
+    }
 }

@@ -158,6 +158,7 @@
         </div>
     </div>
 }
+
 <ModalImagenExplicita Mostrar="mostrarModalImagen"
                       Mensaje="@mensajeModeracion"
                       OnCerrar="CerrarModalImagen" />
@@ -210,7 +211,7 @@
                     if (!esValida || bytesImagen is null)
                     {
                         mensajeModeracion = string.IsNullOrWhiteSpace(mensajeError)
-                            ? "La imagen seleccionada no será agregada porque infringe las normas comunitarias y políticas de contenido seguro de Arthea."
+                            ? "La imagen seleccionada no será agregada porque infringe las normas comunitarias y políticas de contenido seguro de Arthea"
                             : mensajeError;
 
                         mostrarModalImagen = true;

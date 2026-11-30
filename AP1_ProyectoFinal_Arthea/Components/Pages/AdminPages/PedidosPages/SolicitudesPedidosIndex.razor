@@ -417,7 +417,7 @@
         {
             TodasSolicitudes = new();
             ListaSolicitudes = new();
-            toastService.ShowError("No fue posible cargar las solicitudes.");
+            toastService.ShowError("No fue posible cargar las solicitudes");
         }
     }
 
@@ -429,13 +429,13 @@
         {
             if (!Desde.HasValue || !Hasta.HasValue)
             {
-                toastService.ShowError("Seleccione las fechas Desde y Hasta.");
+                toastService.ShowError("Seleccione las fechas Desde y Hasta");
                 return;
             }
 
             if (Desde > Hasta)
             {
-                toastService.ShowError("Seleccione un rango de fechas válido.");
+                toastService.ShowError("Seleccione un rango de fechas válido");
                 return;
             }
 
@@ -445,7 +445,7 @@
 
         if (string.IsNullOrWhiteSpace(Filtro))
         {
-            toastService.ShowError("Seleccione un filtro.");
+            toastService.ShowError("Seleccione un filtro");
             return;
         }
 
@@ -547,11 +547,11 @@
 
             detalleAprobar = null;
             await CargarSolicitudes();
-            toastService.ShowSuccess("Solicitud aprobada correctamente.");
+            toastService.ShowSuccess("Solicitud aprobada correctamente");
         }
         catch (Exception)
         {
-            toastService.ShowError("No fue posible aprobar la solicitud.");
+            toastService.ShowError("No fue posible aprobar la solicitud");
         }
         finally
         {
@@ -565,7 +565,7 @@
 
         if (string.IsNullOrWhiteSpace(MotivoRechazo))
         {
-            toastService.ShowError("Ingrese el motivo del rechazo.");
+            toastService.ShowError("Ingrese el motivo del rechazo");
             return;
         }
 
@@ -576,7 +576,7 @@
 
             if (!resultado.IsSuccess)
             {
-                toastService.ShowError("No fue posible rechazar la solicitud.");
+                toastService.ShowError("No fue posible rechazar la solicitud");
                 return;
             }
 
@@ -587,18 +587,18 @@
 
             if (detalleActualizado?.Estado != "Rechazado")
             {
-                toastService.ShowError("No fue posible verificar el rechazo de la solicitud.");
+                toastService.ShowError("No fue posible verificar el rechazo de la solicitud");
                 return;
             }
 
             detalleRechazar = null;
             MotivoRechazo = string.Empty;
             await CargarSolicitudes();
-            toastService.ShowSuccess("Solicitud rechazada correctamente.");
+            toastService.ShowSuccess("Solicitud rechazada correctamente");
         }
         catch (Exception)
         {
-            toastService.ShowError("No fue posible rechazar la solicitud.");
+            toastService.ShowError("No fue posible rechazar la solicitud");
         }
         finally
         {
@@ -622,17 +622,17 @@
 
             if (!resultado.IsSuccess || actualizado?.Estado != "Entregado")
             {
-                toastService.ShowError("No fue posible entregar la solicitud.");
+                toastService.ShowError("No fue posible entregar la solicitud");
                 return;
             }
 
             detalleVisualizar = null;
             await CargarSolicitudes();
-            toastService.ShowSuccess("Servicio marcado como entregado correctamente.");
+            toastService.ShowSuccess("Servicio marcado como entregado correctamente");
         }
         catch (Exception)
         {
-            toastService.ShowError("No fue posible entregar la solicitud.");
+            toastService.ShowError("No fue posible entregar la solicitud");
         }
         finally
         {
