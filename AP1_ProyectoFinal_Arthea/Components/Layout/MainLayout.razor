@@ -32,17 +32,40 @@
     <main style="background-color: #F3EDE4; min-height: 100vh;">
         <div class="top-row px-4">
             <div class="top-acciones">
-                <AuthorizeView Roles="Artista">
+
+                <AuthorizeView Context="accionesAuth">
+                    <Authorized>
+
+                        @* Carrito *@
+                        @if (accionesAuth.User.IsInRole("Cliente"))
+                        {
+                            <a href="/Carrito/Index" class="btn-top-carrito" title="Mi Carrito">
+                                <span class="bi bi-cart3"></span> Carrito
+                            </a>
+                        }
+
+                        @* Cerrar sesión *@
+                        <button type="button" class="btn-cerrar-sesion" @onclick="() => mostrarModalCierre = true">
+                            <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
+                        </button>
+
+                    </Authorized>
+
                     <NotAuthorized>
+
+                        @* Carrito del visitante *@
                         <a href="/Carrito/Index" class="btn-top-carrito" title="Mi Carrito">
                             <span class="bi bi-cart3"></span> Carrito
                         </a>
+
+                        @* Salir como visitante *@
+                        <a href="/login" class="btn-cerrar-sesion">
+                            <i class="bi bi-box-arrow-right"></i> Salir
+                        </a>
+
                     </NotAuthorized>
                 </AuthorizeView>
 
-                <button type="button" class="btn-cerrar-sesion" @onclick="() => mostrarModalCierre = true">
-                    <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
-                </button>
             </div>
         </div>
 
