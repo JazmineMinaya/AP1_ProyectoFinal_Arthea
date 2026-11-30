@@ -1,0 +1,52 @@
+﻿@rendermode InteractiveServer
+
+<div class="arthea-navmenu">
+
+    <div class="top-row ps-3 navbar navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/inicio">
+                Arthea
+            </a>
+        </div>
+    </div>
+
+    <input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+    <div class="nav-scrollable">
+
+        @* Logotipo *@
+        <div class="text-center my-3">
+            <img src="/imagenes/logo-arthea.png" alt="Logo Arthea" class="logo-arthea" />
+        </div>
+
+        @* Perfil del visitante *@
+        <div class="perfil-usuario">
+            <div class="marco-usuario">
+                <img src="/imagenes/usuario.jpeg" alt="Visitante" class="foto-usuario" />
+            </div>
+            <h6 class="nombre-usuario">Visitante</h6>
+        </div>
+
+        <hr class="separador-arthea" />
+
+        <nav class="nav flex-column">
+
+            @* Inicio *@
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="/inicio" Match="NavLinkMatch.All">
+                    <span class="bi bi-house-door-fill"></span>
+                    Inicio
+                </NavLink>
+            </div>
+
+            @* Catálogo *@
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="/Catalogo/Index">
+                    <span class="bi bi-grid-fill"></span>
+                    Catálogo
+                </NavLink>
+            </div>
+
+        </nav>
+    </div>
+</div>
