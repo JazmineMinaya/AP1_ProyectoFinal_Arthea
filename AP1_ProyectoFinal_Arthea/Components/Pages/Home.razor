@@ -76,7 +76,7 @@
                             <div class="pieza-card" @key="obra.ObraId">
                                 <div class="pieza-imagen">
                                     <img src="@ObtenerImagen(obra.ImagenUrl)" alt="@obra.Titulo" />
-                                    <span class="pieza-badge">@obra.Estado</span>
+                                    <span class="pieza-badge">@(obra.Estado == "Disponible" && obra.Cantidad > 0 ? "Disponible" : "No disponible")</span>
                                 </div>
                                 <div class="pieza-cuerpo">
                                     <span class="pieza-meta">@obra.Categoria · @obra.Tecnica</span>
@@ -130,6 +130,7 @@
                             <div class="pieza-card" @key="servicio.ServicioId">
                                 <div class="pieza-imagen">
                                     <img src="@ObtenerImagen(servicio.Imagen1)" alt="@servicio.Nombre" />
+                                    <span class="pieza-badge">@(servicio.Estado ? "Disponible" : "No disponible")</span>
                                 </div>
                                 <div class="pieza-cuerpo">
                                     <span class="pieza-meta">@servicio.Categoria</span>
@@ -163,7 +164,7 @@
         }
         else if (!ObrasDestacadas.Any())
         {
-            <div class="inicio-mensaje">Aún no hay obras registradas para mostrar.</div>
+            <div class="inicio-mensaje">No hay obras registradas</div>
         }
         else
         {
@@ -173,7 +174,7 @@
                     <div class="pieza-card" @key="obra.ObraId">
                         <div class="pieza-imagen">
                             <img src="@ObtenerImagen(obra.ImagenUrl)" alt="@obra.Titulo" />
-                            <span class="pieza-badge">@obra.Estado</span>
+                            <span class="pieza-badge">@(obra.Estado == "Disponible" && obra.Cantidad > 0 ? "Disponible" : "No disponible")</span>
                         </div>
                         <div class="pieza-cuerpo">
                             <span class="pieza-meta">@obra.Categoria · @obra.Tecnica</span>
@@ -205,7 +206,7 @@
         }
         else if (!ArtistasDestacados.Any())
         {
-            <div class="inicio-mensaje">Aún no hay artistas registrados para mostrar.</div>
+            <div class="inicio-mensaje">No hay artistas registrados</div>
         }
         else
         {
@@ -223,7 +224,7 @@
                             <span class="pieza-meta">@artista.Disciplina</span>
                             <p class="artista-bio-resumen">
                                 @(string.IsNullOrWhiteSpace(artista.Biografia)
-                                    ? "Creador integrante de la comunidad artística de Arthea."
+                                    ? "Creador integrante de la comunidad artística de Arthea"
                                     : (artista.Biografia.Length > 105 ? artista.Biografia[..105] + "..." : artista.Biografia))
                             </p>
                             <button type="button" class="btn-detalle" @onclick="() => AbrirModalArtista(artista)">
@@ -251,7 +252,7 @@
         }
         else if (!ServiciosDestacados.Any())
         {
-            <div class="inicio-mensaje">Aún no hay servicios activos para mostrar.</div>
+            <div class="inicio-mensaje">No hay servicios activos</div>
         }
         else
         {
@@ -261,6 +262,7 @@
                     <div class="pieza-card" @key="servicio.ServicioId">
                         <div class="pieza-imagen">
                             <img src="@ObtenerImagen(servicio.Imagen1)" alt="@servicio.Nombre" />
+                            <span class="pieza-badge">@(servicio.Estado ? "Disponible" : "No disponible")</span>
                         </div>
                         <div class="pieza-cuerpo">
                             <span class="pieza-meta">@servicio.Categoria</span>
@@ -295,7 +297,7 @@
                         <h6>Descripción</h6>
                         <p>@obraSeleccionada.Descripcion</p>
                         <h6>Disponibilidad y Precio</h6>
-                        <p class="modal-precio">@obraSeleccionada.Precio.ToString("C", CulturaRD) · <small>@obraSeleccionada.Estado (@obraSeleccionada.Cantidad)</small></p>
+                        <p class="modal-precio">@obraSeleccionada.Precio.ToString("C", CulturaRD) · <small>@(obraSeleccionada.Estado == "Disponible" && obraSeleccionada.Cantidad > 0 ? "Disponible" : "No disponible") (@obraSeleccionada.Cantidad)</small></p>
                     </div>
                 </div>
             </div>
@@ -342,8 +344,8 @@
                         <p>@ObtenerNombreArtista(servicioSeleccionado.Artista)</p>
                         <h6>Descripción</h6>
                         <p>@servicioSeleccionado.Descripcion</p>
-                        <h6>Precio</h6>
-                        <p class="modal-precio">@servicioSeleccionado.Precio.ToString("C", CulturaRD)</p>
+                        <h6>Disponibilidad y Precio</h6>
+                        <p class="modal-precio">@servicioSeleccionado.Precio.ToString("C", CulturaRD) · <small>@(servicioSeleccionado.Estado ? "Disponible" : "No disponible")</small></p>
                     </div>
                 </div>
             </div>
