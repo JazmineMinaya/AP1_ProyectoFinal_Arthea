@@ -28,9 +28,13 @@
     <main style="background-color: #F3EDE4; min-height: 100vh;">
         <div class="top-row px-4">
             <div class="top-acciones">
-                <a href="/Carrito/Index" class="btn-top-carrito" title="Mi Carrito">
-                    <span class="bi bi-cart3"></span> Carrito
-                </a>
+                <AuthorizeView Roles="Artista">
+                    <NotAuthorized>
+                        <a href="/Carrito/Index" class="btn-top-carrito" title="Mi Carrito">
+                            <span class="bi bi-cart3"></span> Carrito
+                        </a>
+                    </NotAuthorized>
+                </AuthorizeView>
 
                 <button type="button" class="btn-cerrar-sesion" @onclick="() => mostrarModalCierre = true">
                     <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
