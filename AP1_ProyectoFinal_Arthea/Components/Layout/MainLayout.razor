@@ -1,5 +1,6 @@
 ﻿@inherits LayoutComponentBase
-@rendermode InteractiveServer
+
+@inject NavigationManager navigationManager
 
 <Toasts class="p-3" AutoHide="true" StackLength="3" Placement="ToastsPlacement.TopRight" />
 
@@ -45,7 +46,7 @@
                         }
 
                         @* Cerrar sesión *@
-                        <button type="button" class="btn-cerrar-sesion" @onclick="() => mostrarModalCierre = true">
+                        <button type="button" class="btn-cerrar-sesion" @onclick="AbrirModalCierre">
                             <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
                         </button>
 
@@ -59,9 +60,9 @@
                         </a>
 
                         @* Salir como visitante *@
-                        <a href="/login" class="btn-cerrar-sesion">
+                        <button type="button" class="btn-cerrar-sesion" @onclick="AbrirModalCierre">
                             <i class="bi bi-box-arrow-right"></i> Salir
-                        </a>
+                        </button>
 
                     </NotAuthorized>
                 </AuthorizeView>
@@ -81,22 +82,45 @@
     <div class="modal show d-block cierre-modal-animado" tabindex="-1" aria-modal="true" role="dialog">
         <div class="modal-dialog">
             <div class="modal-content">
+
                 <div class="modal-header">
-                    <h5 class="modal-title">Confirmar cierre de sesión</h5>
+                    <h5 class="modal-title">
+                        <AuthorizeView>
+                            <Authorized>Confirmar cierre de sesión</Authorized>
+                            <NotAuthorized>Confirmar salida</NotAuthorized>
+                        </AuthorizeView>
+                    </h5>
                     <button type="button" class="btn-close" @onclick="CancelarCierre"></button>
                 </div>
 
                 <div class="modal-body">
-                    ¿Está seguro que desea cerrar sesión en Arthea?
+                    <AuthorizeView>
+                        <Authorized>
+                            ¿Está seguro que desea cerrar sesión en Arthea?
+                        </Authorized>
+                        <NotAuthorized>
+                            ¿Está seguro que desea salir de Arthea?
+                        </NotAuthorized>
+                    </AuthorizeView>
                 </div>
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" @onclick="CancelarCierre">Cancelar</button>
-                    <form method="post" action="/CerrarSesion" class="m-0">
-                        <AntiforgeryToken />
-                        <button type="submit" class="btn btn-primary">Cerrar sesión</button>
-                    </form>
+
+                    <AuthorizeView>
+                        <Authorized>
+                            <form method="post" action="/CerrarSesion" class="m-0">
+                                <AntiforgeryToken />
+                                <button type="submit" class="btn btn-primary">Cerrar sesión</button>
+                            </form>
+                        </Authorized>
+
+                        <NotAuthorized>
+                            <button type="button" class="btn btn-primary" @onclick="SalirVisitante">Salir</button>
+                        </NotAuthorized>
+                    </AuthorizeView>
                 </div>
+
             </div>
         </div>
     </div>
@@ -113,5 +137,13 @@
 @code {
     private bool mostrarModalCierre;
 
+    private void AbrirModalCierre() => mostrarModalCierre = true;
+
     private void CancelarCierre() => mostrarModalCierre = false;
+
+    private void SalirVisitante()
+    {
+        mostrarModalCierre = false;
+        navigationManager.NavigateTo("/login", forceLoad: true);
+    }
 }
