@@ -394,6 +394,7 @@ public class PedidosService(
     public async Task<Result> EnviarAprobacion(int pedidoId)
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
+        await using var transaccion = await contexto.Database.BeginTransactionAsync();
 
         var pedido = await contexto.Pedidos
             .Include(p => p.PedidosDetalle)
@@ -403,19 +404,62 @@ public class PedidosService(
         if (pedido == null || pedido.Estado != "Pendiente" || pedido.EstadoPago != "Pendiente" || pedido.FechaConfirmacion != null)
             return Result.Success(false);
 
-        if (!await ValidarDetalles(contexto, pedido))
+        if (!pedido.PedidosDetalle.Any() || !await ValidarDetalles(contexto, pedido))
             return Result.Success(false);
 
-        if (pedido.PedidosDetalle.Any(d => d.ObraId.HasValue))
-            return Result.Success(false);
+        var obras = pedido.PedidosDetalle.Where(d => d.ObraId.HasValue).ToList();
+        var servicios = pedido.PedidosDetalle.Where(d => d.ServicioId.HasValue).ToList();
+        var ahora = DateTime.Now;
 
-        var ahora = DateTime.UtcNow;
+        if (obras.Any() && servicios.Any())
+        {
+            var pedidoServicios = new Pedidos
+            {
+                UsuarioId = pedido.UsuarioId,
+                ClienteId = pedido.ClienteId,
+                Fecha = pedido.Fecha,
+                Estado = "Pendiente",
+                EstadoPago = "Pendiente",
+                FechaConfirmacion = ahora,
+                FechaLimiteAprobacion = ahora.AddHours(24),
+                Total = servicios.Sum(d => d.Subtotal)
+            };
 
+            contexto.Pedidos.Add(pedidoServicios);
+            await contexto.SaveChangesAsync();
+
+            foreach (var detalle in servicios)
+            {
+                detalle.PedidoId = pedidoServicios.PedidoId;
+                detalle.Pedido = pedidoServicios;
+            }
+
+            pedido.Total = obras.Sum(d => d.Subtotal);
+            pedido.Estado = "PendientePago";
+        }
+        else if (obras.Any())
+        {
+            pedido.Estado = "PendientePago";
+        }
+        else
+        {
+            pedido.Estado = "Pendiente";
+        }
+
+        pedido.EstadoPago = "Pendiente";
         pedido.FechaConfirmacion = ahora;
-        pedido.FechaLimiteAprobacion = ahora.AddHours(24);
-        pedido.Estado = "Pendiente";
+        pedido.FechaLimiteAprobacion = pedido.Estado == "Pendiente" ? ahora.AddHours(24) : default;
 
-        foreach (var detalle in pedido.PedidosDetalle)
+        foreach (var detalle in obras)
+        {
+            detalle.Estado = "Aprobado";
+            detalle.FechaRespuesta = ahora;
+            detalle.MotivoRechazo = null;
+            detalle.FechaEntrega = null;
+            detalle.FechaCompletado = null;
+        }
+
+        foreach (var detalle in servicios)
         {
             detalle.Estado = "Pendiente";
             detalle.FechaRespuesta = null;
@@ -424,7 +468,12 @@ public class PedidosService(
             detalle.FechaCompletado = null;
         }
 
-        return Result.Success(await contexto.SaveChangesAsync() > 0);
+        var confirmado = await contexto.SaveChangesAsync() > 0;
+
+        if (confirmado)
+            await transaccion.CommitAsync();
+
+        return Result.Success(confirmado);
     }
 
     public async Task<Result> AprobarDetalle(int detalleId, string usuarioId)
