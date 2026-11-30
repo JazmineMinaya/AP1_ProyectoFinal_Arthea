@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129205448_ActualizarEstadosSolicitudes";
+    public override string LastMigrationId => "20261130162855_AgregarNotificaciones";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -143,6 +143,44 @@ partial class ContextoModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Facturas");
+            });
+
+        modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Notificaciones", b =>
+            {
+                var notificacionId = b.Property<int>("NotificacionId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(notificacionId);
+
+                b.Property<DateTime>("Fecha")
+                    .HasColumnType("datetime2");
+
+                b.Property<bool>("Leida")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Mensaje")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<int?>("PedidoId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Titulo")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("UsuarioId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(450)");
+
+                b.HasKey("NotificacionId");
+
+                b.HasIndex("UsuarioId");
+
+                b.ToTable("Notificaciones");
             });
 
         modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Obras", b =>
@@ -729,6 +767,17 @@ partial class ContextoModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Pedido");
+            });
+
+        modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Notificaciones", b =>
+            {
+                b.HasOne("AP1_ProyectoFinal_Arthea.Models.Usuarios", "Usuario")
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired();
+
+                b.Navigation("Usuario");
             });
 
         modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Obras", b =>

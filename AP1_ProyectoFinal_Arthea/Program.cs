@@ -5,6 +5,7 @@ using AP1_ProyectoFinal_Arthea.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ApexCharts;
+using AP1_ProyectoFinal_Arthea.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +41,10 @@ builder.Services.AddIdentity<Usuarios, IdentityRole>(options =>
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddBlazorBootstrap();
 builder.Services.AddApexCharts();
+
+builder.Services.AddSignalR();
+builder.Services.AddScoped<NotificacionesService>();
+builder.Services.AddScoped<INotificacionesTiempoReal, NotificacionesTiempoReal>();
 
 var app = builder.Build();
 
@@ -97,5 +102,7 @@ app.MapPost("/auth/visitante", async (SignInManager<Usuarios> signInManager, Htt
     await signInManager.SignOutAsync();
     return Results.Redirect("/inicio");
 }).AllowAnonymous();
+
+app.MapHub<NotificacionesHub>("/notificacionesHub");
 
 app.Run();
