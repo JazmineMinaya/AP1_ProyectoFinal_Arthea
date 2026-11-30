@@ -1,9 +1,10 @@
 ﻿using AP1_ProyectoFinal_Arthea.Context;
+using AP1_ProyectoFinal_Arthea.Data.DTOs;
 using AP1_ProyectoFinal_Arthea.Models;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Identity;
-using System.Linq.Expressions;
 using Aplicada1.Core;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 namespace AP1_ProyectoFinal_Arthea.Services;
 
@@ -912,5 +913,40 @@ public class PedidosService(
             p.UsuarioId == usuarioId &&
             p.EstadoPago == "Pagado" &&
             p.Factura != null);
+    }
+
+    public async Task<List<PedidoCliente>> GetPedidosCliente(string usuarioId)
+    {
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            return new();
+
+        var resultado = await GetList(p => p.UsuarioId == usuarioId && p.FechaConfirmacion != null);
+
+        return (resultado.Value ?? new())
+            .SelectMany(p => p.PedidosDetalle.Select(d => new PedidoCliente
+            {
+                PedidoId = p.PedidoId,
+                DetalleId = d.DetalleId,
+                Fecha = p.Fecha,
+                Articulo = d.ObraId.HasValue ? d.Obra?.Titulo ?? "Obra no disponible" : d.Servicio?.Nombre ?? "Servicio no disponible",
+                Tipo = d.ObraId.HasValue ? "Obra" : "Servicio",
+                Cantidad = d.Cantidad,
+                Precio = Convert.ToDecimal(d.Precio),
+                Subtotal = Convert.ToDecimal(d.Subtotal),
+                Estado = d.Estado,
+                EstadoPago = p.EstadoPago,
+                EstadoPedido = p.Estado,
+                Requerimientos = d.Requerimientos,
+                ModalidadEntrega = d.ModalidadEntrega,
+                DireccionEntrega = d.DireccionEntrega,
+                MedioEntrega = d.MedioEntrega,
+                ContactoEntrega = d.ContactoEntrega,
+                FechaPago = p.FechaPago,
+                FechaEntrega = d.FechaEntrega,
+                FechaCompletado = d.FechaCompletado
+            }))
+            .OrderByDescending(p => p.Fecha)
+            .ThenByDescending(p => p.PedidoId)
+            .ToList();
     }
 }
