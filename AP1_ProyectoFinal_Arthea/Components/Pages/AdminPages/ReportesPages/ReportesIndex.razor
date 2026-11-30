@@ -1,5 +1,4 @@
 ﻿@page "/Reportes/Index"
-@using Microsoft.AspNetCore.Components.Authorization
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "Administrador, Artista")]
 
@@ -12,7 +11,7 @@
 @inject UserManager<Usuarios> userManager
 @inject ToastService toastService
 
-<PageTitle> @(EsSoloArtista ? "Reportes -  Panel Artista" : "Reportes – Panel de Administrador")</PageTitle>
+<PageTitle>@(EsSoloArtista ? "Reportes - Panel Artista" : "Reportes – Panel de Administrador")</PageTitle>
 
 <div class="container arthea-reportes-index">
     <div class="card shadow-lg">
@@ -21,9 +20,8 @@
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
                 <h5 class="card-title mb-0">@(EsSoloArtista ? "Panel de Reportes - Artista" : "Panel de Reportes – Administrador")</h5>
-                <small class="reportes-subtitulo"> @(EsSoloArtista
-                        ? "Resumen estadístico de tus obras, portafolios y servicios"
-                        : "Resumen estadístico de obras, artistas y servicios")
+                <small class="reportes-subtitulo">
+                    @(EsSoloArtista ? "Resumen estadístico de tus obras, portafolios y servicios" : "Resumen estadístico de obras, artistas y servicios")
                 </small>
             </div>
             <button type="button" class="btn btn-outline-secondary" @onclick="Reestablecer" title="Restablecer filtros">
@@ -33,7 +31,7 @@
 
         <div class="card-body">
 
-            @* Filtros por rango de fechas (dd/MM/yyyy) *@
+            @* Filtros por rango de fechas *@
             <div class="row align-items-end mb-4 g-3">
                 <div class="col-md-3">
                     <label class="col-form-label"><strong>Desde</strong></label>
@@ -64,7 +62,7 @@
                         <div class="kpi-card">
                             <span class="kpi-etiqueta">Obras Registradas</span>
                             <h3 class="kpi-valor">@ObrasFiltradas.Count</h3>
-                            <span class="kpi-detalle">@ObrasFiltradas.Sum(o => o.Precio).ToString("C", CulturaRD)</span>
+                            <span class="kpi-detalle">Suma de precios: @ObrasFiltradas.Sum(o => o.Precio).ToString("C", CulturaRD)</span>
                         </div>
                     </div>
 
@@ -74,7 +72,7 @@
                             <div class="kpi-card">
                                 <span class="kpi-etiqueta">Mis Portafolios</span>
                                 <h3 class="kpi-valor">@PortafoliosFiltrados.Count</h3>
-                                <span class="kpi-detalle">@PortafoliosFiltrados.Sum(p => p.PortafoliosDetalle.Count) obras agrupadas</span>
+                                <span class="kpi-detalle">@PortafoliosFiltrados.Sum(p => p.PortafoliosDetalle?.Count ?? 0) obras agrupadas</span>
                             </div>
                         }
                         else
@@ -82,7 +80,7 @@
                             <div class="kpi-card">
                                 <span class="kpi-etiqueta">Artistas Activos</span>
                                 <h3 class="kpi-valor">@ArtistasFiltrados.Count</h3>
-                                <span class="kpi-detalle">Perfiles registrados</span>
+                                <span class="kpi-detalle">Perfiles habilitados</span>
                             </div>
                         }
                     </div>
@@ -91,14 +89,14 @@
                         <div class="kpi-card">
                             <span class="kpi-etiqueta">Servicios Activos</span>
                             <h3 class="kpi-valor">@ServiciosFiltrados.Count</h3>
-                            <span class="kpi-detalle">@ServiciosFiltrados.Sum(s => s.Precio).ToString("C", CulturaRD)</span>
+                            <span class="kpi-detalle">Suma de precios: @ServiciosFiltrados.Sum(s => s.Precio).ToString("C", CulturaRD)</span>
                         </div>
                     </div>
 
                     <div class="col-sm-6 col-lg-3">
                         <div class="kpi-card">
                             <span class="kpi-etiqueta">Obras Disponibles</span>
-                            <h3 class="kpi-valor">@ObrasFiltradas.Count(o => string.Equals(o.Estado, "Disponible", StringComparison.OrdinalIgnoreCase))</h3>
+                            <h3 class="kpi-valor">@ObrasFiltradas.Count(o => o.Estado == "Disponible" && o.Cantidad > 0)</h3>
                             <span class="kpi-detalle">Listas para catálogo</span>
                         </div>
                     </div>
@@ -111,21 +109,13 @@
                             <h6 class="grafico-titulo">Obras por Categoría</h6>
                             @if (DatosCategoria.Any())
                             {
-                                <ApexChart TItem="DatoCategoria"
-                                           Title=""
-                                           Options="OpcionesBarras"
-                                           Height="320">
-                                    <ApexPointSeries TItem="DatoCategoria"
-                                                     Items="DatosCategoria"
-                                                     Name="Cantidad de Obras"
-                                                     SeriesType="SeriesType.Bar"
-                                                     XValue="@(d => d.Etiqueta)"
-                                                     YAggregate="@(e => e.Sum(d => d.Cantidad))" />
+                                <ApexChart @key="versionGraficos" TItem="DatoCategoria" Title="" Options="OpcionesBarras" Height="320">
+                                    <ApexPointSeries TItem="DatoCategoria" Items="DatosCategoria" Name="Cantidad de Obras" SeriesType="SeriesType.Bar" XValue="@(d => d.Etiqueta)" YAggregate="@(e => e.Sum(d => d.Cantidad))" />
                                 </ApexChart>
                             }
                             else
                             {
-                                <div class="reportes-vacio">Sin datos de categorías en el rango seleccionado.</div>
+                                <div class="reportes-vacio">Sin datos de categorías en el rango seleccionado</div>
                             }
                         </div>
                     </div>
@@ -135,21 +125,13 @@
                             <h6 class="grafico-titulo">Obras por Estado</h6>
                             @if (DatosEstado.Any())
                             {
-                                <ApexChart TItem="DatoCategoria"
-                                           Title=""
-                                           Options="OpcionesDona"
-                                           Height="320">
-                                    <ApexPointSeries TItem="DatoCategoria"
-                                                     Items="DatosEstado"
-                                                     Name="Obras"
-                                                     SeriesType="SeriesType.Donut"
-                                                     XValue="@(d => d.Etiqueta)"
-                                                     YAggregate="@(e => e.Sum(d => d.Cantidad))" />
+                                <ApexChart @key="versionGraficos" TItem="DatoCategoria" Title="" Options="OpcionesDona" Height="320">
+                                    <ApexPointSeries TItem="DatoCategoria" Items="DatosEstado" Name="Obras" SeriesType="SeriesType.Donut" XValue="@(d => d.Etiqueta)" YAggregate="@(e => e.Sum(d => d.Cantidad))" />
                                 </ApexChart>
                             }
                             else
                             {
-                                <div class="reportes-vacio">Sin datos de estados en el rango seleccionado.</div>
+                                <div class="reportes-vacio">Sin datos de estados en el rango seleccionado</div>
                             }
                         </div>
                     </div>
@@ -162,10 +144,14 @@
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
     private int? ArtistaLogueadoId { get; set; }
     private bool EsSoloArtista { get; set; }
+    private bool EsAdministrador { get; set; }
 
     private bool cargando = true;
+    private int versionGraficos = 0;
+
     private DateTime? FechaDesde { get; set; }
     private DateTime? FechaHasta { get; set; }
 
@@ -177,7 +163,7 @@
     private List<Obras> ObrasFiltradas { get; set; } = new();
     private List<Artistas> ArtistasFiltrados { get; set; } = new();
     private List<Servicios> ServiciosFiltrados { get; set; } = new();
-private List<Portafolios> PortafoliosFiltrados { get; set; } = new();
+    private List<Portafolios> PortafoliosFiltrados { get; set; } = new();
 
     private List<DatoCategoria> DatosCategoria { get; set; } = new();
     private List<DatoCategoria> DatosEstado { get; set; } = new();
@@ -185,8 +171,7 @@ private List<Portafolios> PortafoliosFiltrados { get; set; } = new();
     private ApexChartOptions<DatoCategoria> OpcionesBarras { get; set; } = new();
     private ApexChartOptions<DatoCategoria> OpcionesDona { get; set; } = new();
 
-    private static readonly System.Globalization.CultureInfo CulturaRD =
-        System.Globalization.CultureInfo.GetCultureInfo("es-DO");
+    private static readonly System.Globalization.CultureInfo CulturaRD = System.Globalization.CultureInfo.GetCultureInfo("es-DO");
 
     protected override void OnInitialized()
     {
@@ -207,9 +192,13 @@ private List<Portafolios> PortafoliosFiltrados { get; set; } = new();
         var authState = await AuthenticationStateTask;
         var user = authState.User;
 
-        if (user.Identity?.IsAuthenticated == true && user.IsInRole("Artista") && !user.IsInRole("Administrador"))
+        if (user.Identity?.IsAuthenticated != true) return;
+
+        EsAdministrador = user.IsInRole("Administrador");
+        EsSoloArtista = user.IsInRole("Artista") && !EsAdministrador;
+
+        if (EsSoloArtista)
         {
-            EsSoloArtista = true;
             var appUser = await userManager.GetUserAsync(user);
 
             if (appUser is not null)
@@ -241,20 +230,73 @@ private List<Portafolios> PortafoliosFiltrados { get; set; } = new();
                     Distributed = true
                 }
             },
-            DataLabels = new DataLabels { Enabled = true }
+            Yaxis = new List<YAxis>
+        {
+            new YAxis
+            {
+                Min = 0,
+                DecimalsInFloat = 0,
+                Labels = new YAxisLabels
+                {
+                    Formatter = "function(value) { return Number.isInteger(value) ? value.toString() : ''; }"
+                }
+            }
+        },
+            DataLabels = new DataLabels
+            {
+                Enabled = true,
+                Formatter = "function(value) { return Math.round(value); }"
+            }
         };
 
         OpcionesDona = new ApexChartOptions<DatoCategoria>
         {
-            Colors = paletaArthea,
+            Colors = new List<string> { "#493827", "#A68B64" },
             Chart = new Chart
             {
                 Background = "transparent",
                 FontFamily = "Georgia, 'Times New Roman', serif"
             },
+            DataLabels = new DataLabels
+            {
+                Enabled = false
+            },
+            PlotOptions = new PlotOptions
+            {
+                Pie = new PlotOptionsPie
+                {
+                    Donut = new PlotOptionsDonut
+                    {
+                        Size = "60%",
+                        Labels = new DonutLabels
+                        {
+                            Show = true,
+                            Name = new DonutLabelName
+                            {
+                                Show = true
+                            },
+                            Value = new DonutLabelValue
+                            {
+                                Show = true,
+                                FontSize = "32px",
+                                FontWeight = "600"
+                            },
+                            Total = new DonutLabelTotal
+                            {
+                                Show = true,
+                                ShowAlways = true,
+                                Label = "Obras",
+                                FontSize = "18px",
+                                Formatter = "function(w) { return w.globals.seriesTotals.reduce(function(a, b) { return a + b; }, 0); }"
+                            }
+                        }
+                    }
+                }
+            },
             Legend = new Legend
             {
-                Position = LegendPosition.Bottom
+                Position = LegendPosition.Bottom,
+                Formatter = "function(nombre, opts) { return nombre + ' (' + opts.w.globals.series[opts.seriesIndex] + ')'; }"
             }
         };
     }
@@ -262,35 +304,53 @@ private List<Portafolios> PortafoliosFiltrados { get; set; } = new();
     private async Task CargarDatosBase()
     {
         cargando = true;
+
         try
         {
-            if (EsSoloArtista && !ArtistaLogueadoId.HasValue)
+            if (!EsAdministrador && (!EsSoloArtista || !ArtistaLogueadoId.HasValue))
             {
                 TodasLasObras = new();
                 TodosLosArtistas = new();
                 TodosLosServicios = new();
                 TodosLosPortafolios = new();
+
+                toastService.ShowError("No se pudo identificar el perfil del usuario");
                 return;
             }
 
             var resObras = await obrasService.GetList(o =>
-                !ArtistaLogueadoId.HasValue || o.ArtistaId == ArtistaLogueadoId.Value);
+                EsAdministrador || o.ArtistaId == ArtistaLogueadoId);
+
             TodasLasObras = resObras.Value ?? new();
 
-            var resPortafolios = await portafoliosService.GetList(p =>
-                !ArtistaLogueadoId.HasValue || p.ArtistaId == ArtistaLogueadoId.Value);
-            TodosLosPortafolios = resPortafolios.Value ?? new();
+            var resServicios = await serviciosService.GetList(s =>
+                s.ServicioId > 0 && s.Estado &&
+                (EsAdministrador || s.ArtistaId == ArtistaLogueadoId));
 
-            var resServicios = await serviciosService.GetList(s => 
-            s.ServicioId > 0 && s.Estado &&
-                (!ArtistaLogueadoId.HasValue || s.ArtistaId == ArtistaLogueadoId.Value));
             TodosLosServicios = resServicios.Value ?? new();
 
-            if (!EsSoloArtista)
+            if (EsSoloArtista)
             {
-                var resArtistas = await artistasService.GetList(a => a.ArtistaId > 0);
+                var resPortafolios = await portafoliosService.GetList(p => p.ArtistaId == ArtistaLogueadoId);
+                TodosLosPortafolios = resPortafolios.Value ?? new();
+            }
+
+            if (EsAdministrador)
+            {
+                var resArtistas = await artistasService.GetList(a =>
+                    a.ArtistaId > 0 && a.Usuario != null && a.Usuario.Estado);
+
                 TodosLosArtistas = resArtistas.Value ?? new();
             }
+        }
+        catch (Exception)
+        {
+            TodasLasObras.Clear();
+            TodosLosArtistas.Clear();
+            TodosLosServicios.Clear();
+            TodosLosPortafolios.Clear();
+
+            toastService.ShowError("No se pudieron cargar los reportes");
         }
         finally
         {
@@ -311,7 +371,7 @@ private List<Portafolios> PortafoliosFiltrados { get; set; } = new();
 
         ObrasFiltradas = TodasLasObras
             .Where(o => (!desde.HasValue || o.FechaPublicacion.Date >= desde.Value) &&
-                         (!hasta.HasValue || o.FechaPublicacion.Date <= hasta.Value))
+                        (!hasta.HasValue || o.FechaPublicacion.Date <= hasta.Value))
             .ToList();
 
         PortafoliosFiltrados = TodosLosPortafolios
@@ -321,7 +381,7 @@ private List<Portafolios> PortafoliosFiltrados { get; set; } = new();
 
         ArtistasFiltrados = TodosLosArtistas
             .Where(a => (!desde.HasValue || (a.Usuario != null && a.Usuario.FechaRegistro.Date >= desde.Value)) &&
-                         (!hasta.HasValue || (a.Usuario != null && a.Usuario.FechaRegistro.Date <= hasta.Value)))
+                        (!hasta.HasValue || (a.Usuario != null && a.Usuario.FechaRegistro.Date <= hasta.Value)))
             .ToList();
 
         ServiciosFiltrados = TodosLosServicios.ToList();
@@ -333,11 +393,23 @@ private List<Portafolios> PortafoliosFiltrados { get; set; } = new();
             .ToList();
 
         DatosEstado = ObrasFiltradas
-            .GroupBy(o => string.IsNullOrWhiteSpace(o.Estado) ? "Sin estado" : o.Estado)
+            .GroupBy(o => o.Estado == "Disponible" && o.Cantidad > 0 ? "Disponible" : "No disponible")
             .Select(g => new DatoCategoria { Etiqueta = g.Key, Cantidad = g.Count() })
-            .OrderByDescending(d => string.Equals(d.Etiqueta, "Disponible", StringComparison.OrdinalIgnoreCase))
-            .ThenByDescending(d => d.Cantidad)
+            .OrderByDescending(d => d.Etiqueta == "Disponible")
             .ToList();
+
+        var maximo = DatosCategoria.Any() ? DatosCategoria.Max(d => d.Cantidad) : 1;
+        var intervalo = Math.Max(1, (int)Math.Ceiling(maximo / 5.0));
+        var limite = (int)Math.Ceiling((double)maximo / intervalo) * intervalo;
+
+        OpcionesBarras.Yaxis[0].Max = limite;
+        OpcionesBarras.Yaxis[0].TickAmount = limite / intervalo;
+
+        OpcionesDona.Colors = DatosEstado
+            .Select(d => d.Etiqueta == "Disponible" ? "#493827" : "#A68B64")
+            .ToList();
+
+        versionGraficos++;
     }
 
     private void Reestablecer()
