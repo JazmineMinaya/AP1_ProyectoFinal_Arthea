@@ -169,22 +169,6 @@ public class PedidosService(
 
     private async Task<bool> ValidarDetalles(Contexto contexto, Pedidos pedido)
     {
-        if (pedido.PedidosDetalle == null || !pedido.PedidosDetalle.Any())
-            return false;
-
-        if (pedido.ClienteId.HasValue)
-        {
-            var cliente = await contexto.Clientes.FirstOrDefaultAsync(c => c.ClienteId == pedido.ClienteId.Value);
-
-            if (cliente == null)
-                return false;
-
-            if (string.IsNullOrWhiteSpace(pedido.UsuarioId))
-                pedido.UsuarioId = cliente.UsuarioId;
-            else if (pedido.UsuarioId != cliente.UsuarioId)
-                return false;
-        }
-
         if (string.IsNullOrWhiteSpace(pedido.UsuarioId))
             return false;
 
@@ -195,9 +179,15 @@ public class PedidosService(
 
         var esCliente = await userManager.IsInRoleAsync(usuario, "Cliente");
         var esAdministrador = await userManager.IsInRoleAsync(usuario, "Administrador");
+        var esArtista = await userManager.IsInRoleAsync(usuario, "Artista");
 
-        if (!esCliente && !esAdministrador)
+        if (!esCliente && !esAdministrador && !esArtista)
             return false;
+
+        var cliente = await contexto.Clientes.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.UsuarioId == pedido.UsuarioId);
+
+        pedido.ClienteId = cliente?.ClienteId;
 
         foreach (var detalle in pedido.PedidosDetalle)
         {
@@ -948,5 +938,52 @@ public class PedidosService(
             .OrderByDescending(p => p.Fecha)
             .ThenByDescending(p => p.PedidoId)
             .ToList();
+    }
+
+    public async Task<List<Usuarios>> GetCompradores()
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        return await contexto.Users
+            .AsNoTracking()
+            .Where(u => u.Estado)
+            .OrderBy(u => u.Nombres)
+            .ThenBy(u => u.Apellidos)
+            .ToListAsync();
+    }
+
+    public async Task<List<Obras>> GetObrasDisponibles()
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        return await contexto.Obras
+            .AsNoTracking()
+            .Include(o => o.Artista).ThenInclude(a => a!.Usuario)
+            .Where(o => o.Estado == "Disponible" && o.Cantidad > 0)
+            .OrderBy(o => o.Titulo)
+            .ToListAsync();
+    }
+
+    public async Task<bool> ConfirmarPagoAdministrador(int pedidoId, string administradorId)
+    {
+        if (pedidoId <= 0 || string.IsNullOrWhiteSpace(administradorId))
+            return false;
+
+        var administrador = await userManager.FindByIdAsync(administradorId);
+
+        if (administrador == null || !administrador.Estado)
+            return false;
+
+        if (!await userManager.IsInRoleAsync(administrador, "Administrador"))
+            return false;
+
+        await ConfirmarPago(pedidoId);
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        return await contexto.Pedidos.AsNoTracking().AnyAsync(p =>
+            p.PedidoId == pedidoId &&
+            p.EstadoPago == "Pagado" &&
+            p.Factura != null);
     }
 }
