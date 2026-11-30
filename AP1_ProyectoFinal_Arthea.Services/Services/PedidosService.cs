@@ -1161,6 +1161,27 @@ public class PedidosService(
         {
             Console.WriteLine($"Error al enviar notificación: {ex.Message}");
         }
+
+        try
+        {
+            var administradores = await userManager.GetUsersInRoleAsync("Administrador");
+
+            foreach (var administrador in administradores.Where(a => a.Estado && a.Id != usuarioId))
+            {
+                try
+                {
+                    await notificacionesService.Enviar(administrador.Id, titulo, mensaje, pedidoId);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error al notificar al administrador: {ex.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al obtener los administradores: {ex.Message}");
+        }
     }
 
     private async Task NotificarArtista(PedidosDetalle detalle, string titulo, string mensaje)
