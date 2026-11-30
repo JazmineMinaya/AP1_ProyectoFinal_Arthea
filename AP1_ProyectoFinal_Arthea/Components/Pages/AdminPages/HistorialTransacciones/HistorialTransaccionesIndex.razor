@@ -1,4 +1,5 @@
 ﻿@page "/HistorialTransacciones/Index"
+@page "/MisTransacciones/Index"
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "Cliente,Administrador")]
 
@@ -324,6 +325,12 @@
     {
         if (string.IsNullOrWhiteSpace(usuarioId)) return;
 
+        if (!string.IsNullOrWhiteSpace(Filtro) && Filtro != "Fecha" && string.IsNullOrWhiteSpace(ValorFiltro))
+        {
+            toastService.ShowError("Ingrese un valor para realizar la búsqueda");
+            return;
+        }
+
         var valor = ValorFiltro.Trim();
 
         if (Filtro == "PedidoId")
@@ -339,7 +346,14 @@
         else if (Filtro == "Estado")
         {
             var busqueda = valor.ToLower();
-            var resultado = await historialService.GetList(p => (esAdministrador || p.UsuarioId == usuarioId) && p.Estado.ToLower().Contains(busqueda) && p.FechaConfirmacion != null && p.Estado != "Carrito");
+            var resultado = await historialService.GetList(p =>
+                (esAdministrador || p.UsuarioId == usuarioId) &&
+                p.FechaConfirmacion != null &&
+                p.Estado != "Carrito" &&
+                (p.Estado.ToLower().Contains(busqueda) ||
+                 (busqueda.Contains("pago") && p.Estado == "PendientePago") ||
+                 (busqueda.Contains("proceso") && p.Estado == "EnProceso") ||
+                 (busqueda.Contains("aprob") && p.Estado == "PendienteAprobacion")));
             ListaHistorial = resultado.Value ?? new();
         }
         else if (Filtro == "EstadoPago")
@@ -411,6 +425,7 @@
     private string NombreEstado(string estado) => estado switch
     {
         "Pendiente" => "Pendiente",
+        "PendienteAprobacion" => "En aprobación",
         "PendientePago" => "Pendiente de pago",
         "EnProceso" => "En proceso",
         "Completado" => "Completado",
