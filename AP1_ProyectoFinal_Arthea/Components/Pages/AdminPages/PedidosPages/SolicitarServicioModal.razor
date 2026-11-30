@@ -88,7 +88,7 @@
                             <InputText class="form-control" @bind-Value="Detalle.ContactoEntrega" placeholder="Correo, número o enlace para recibir el servicio" />
                         </div>
                     }
-                   
+
                     @* Imágenes de referencia *@
                     <div class="mb-3">
                         <label class="form-label"><strong>Imágenes de referencia (máximo 3)</strong></label>
@@ -124,6 +124,7 @@
                         </div>
 
                         <small class="text-muted">Formatos JPG, PNG o WEBP. Máximo 3 imágenes de 2 MB cada una.</small>
+
                         @if (verificandoImagen)
                         {
                             <div class="mt-2 text-muted small" style="font-family: Georgia, serif;">
@@ -132,19 +133,6 @@
                             </div>
                         }
                     </div>
-
-                    @if (Detalle.Referencias.Any())
-                    {
-                        <div class="d-flex flex-wrap gap-2">
-                            @foreach (var referencia in Detalle.Referencias)
-                            {
-                                <div class="position-relative" @key="referencia">
-                                    <img src="@referencia.Imagen" alt="Referencia" style="width:100px;height:100px;object-fit:cover;" class="rounded border" />
-                                    <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0" @onclick="() => QuitarReferencia(referencia)">×</button>
-                                </div>
-                            }
-                        </div>
-                    }
 
                 </div>
 
@@ -159,9 +147,7 @@
     </div>
 }
 
-<ModalImagenExplicita Mostrar="mostrarModalImagen"
-                      Mensaje="@mensajeModeracion"
-                      OnCerrar="CerrarModalImagen" />
+<ModalImagenExplicita Mostrar="mostrarModalImagen" Mensaje="@mensajeModeracion" OnCerrar="CerrarModalImagen" />
 
 @code {
     [Parameter] public PedidosDetalle? Detalle { get; set; }
@@ -234,6 +220,7 @@
             verificandoImagen = false;
         }
     }
+
     private async Task Confirmar()
     {
         if (Detalle is null) return;
