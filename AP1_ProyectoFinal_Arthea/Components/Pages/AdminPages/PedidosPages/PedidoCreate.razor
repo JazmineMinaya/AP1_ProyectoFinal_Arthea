@@ -3,7 +3,6 @@
 @attribute [Authorize(Roles = "Administrador")]
 
 @inject PedidosService pedidosService
-@inject ClientesService clientesService
 @inject ServiciosService serviciosService
 @inject NavigationManager navigationManager
 @inject ToastService toastService
@@ -29,91 +28,136 @@
                     <InputNumber class="form-control" @bind-Value="Pedido.PedidoId" readonly />
                 </div>
 
-                @* Cliente *@
+                @* Comprador *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Cliente</strong></label>
-                    <InputSelect class="form-select" @bind-Value="Pedido.ClienteId">
-                        <option value="0">-- Seleccione un cliente --</option>
-                        @foreach (var cliente in ListaClientes)
+                    <label class="form-label"><strong>Comprador</strong></label>
+                    <InputSelect class="form-select" @bind-Value="Pedido.UsuarioId">
+                        <option value="">-- Seleccione un comprador --</option>
+                        @foreach (var usuario in ListaUsuarios)
                         {
-                            <option value="@cliente.ClienteId">@cliente.Usuario?.Nombres @cliente.Usuario?.Apellidos</option>
+                            <option value="@usuario.Id">@usuario.Nombres @usuario.Apellidos - @usuario.Email</option>
                         }
                     </InputSelect>
-                    <ValidationMessage For="@(() => Pedido.ClienteId)" />
                 </div>
 
                 @* Fecha *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Fecha</strong></label>
-                    <InputDate class="form-control" @bind-Value="Pedido.Fecha" />
+                    <InputDate class="form-control" @bind-Value="Pedido.Fecha" readonly />
                     <ValidationMessage For="@(() => Pedido.Fecha)" />
                 </div>
 
                 @* Total *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Total</strong></label>
-                    <InputNumber class="form-control" @bind-Value="Pedido.Total" readonly />
+                    <input class="form-control" value="@Pedido.Total.ToString("N2")" readonly />
                 </div>
 
                 @* Picker para el detalle *@
                 <div class="detalle-servicios border p-3 mt-3">
-                    <h5>Detalles</h5>
+                    <h5>Detalles del pedido</h5>
 
-                    <div class="input-group">
-                        <span class="input-group-text">Seleccione:</span>
-
-                        <InputSelect class="form-select" @bind-Value="ServicioId">
-                            <option value="0">-- Seleccione un servicio --</option>
-                            @foreach (var servicio in ListaServicios)
-                            {
-                                <option value="@servicio.ServicioId">@servicio.Nombre</option>
-                            }
+                    @* Tipo de artículo *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Tipo de artículo</strong></label>
+                        <InputSelect class="form-select" @bind-Value="TipoArticulo" @bind-Value:after="CambiarTipo">
+                            <option value="Obra">Obra</option>
+                            <option value="Servicio">Servicio</option>
                         </InputSelect>
-
-                        <span class="input-group-text">Precio:</span>
-                        <label class="form-control">@(ListaServicios.FirstOrDefault(s => s.ServicioId == ServicioId)?.Precio.ToString("N2") ?? "0.00")</label>
-
-                        <button type="button" class="btn btn-outline-primary" @onclick="AgregarServicio">+ Agregar</button>
                     </div>
+
+                    @* Picker de obras *@
+                    @if (TipoArticulo == "Obra")
+                    {
+                        <div class="input-group picker-articulos">
+                            <span class="input-group-text">Obra:</span>
+
+                            <InputSelect class="form-select" @bind-Value="ObraId">
+                                <option value="0">-- Seleccione una obra --</option>
+                                @foreach (var obra in ListaObras)
+                                {
+                                    var disponibles = obra.Cantidad - Pedido.PedidosDetalle.Where(d => d.ObraId == obra.ObraId).Sum(d => d.Cantidad);
+
+                                    <option value="@obra.ObraId" disabled="@(disponibles <= 0)">@obra.Titulo (@disponibles)</option>
+                                }
+                            </InputSelect>
+
+                            <span class="input-group-text">Cantidad:</span>
+                            <InputNumber class="form-control" @bind-Value="Cantidad" min="1" />
+
+                            <span class="input-group-text">Precio:</span>
+                            <label class="form-control">@(ListaObras.FirstOrDefault(o => o.ObraId == ObraId)?.Precio.ToString("N2") ?? "0.00")</label>
+
+                            <button type="button" class="btn btn-outline-primary" @onclick="AgregarObra">+ Agregar</button>
+                        </div>
+                    }
+
+                    @* Picker de servicios *@
+                    else
+                    {
+                        <div class="input-group">
+                            <span class="input-group-text">Servicio:</span>
+
+                            <InputSelect class="form-select" @bind-Value="ServicioId">
+                                <option value="0">-- Seleccione un servicio --</option>
+                                @foreach (var servicio in ListaServicios)
+                                {
+                                    <option value="@servicio.ServicioId">@servicio.Nombre</option>
+                                }
+                            </InputSelect>
+
+                            <span class="input-group-text">Precio:</span>
+                            <label class="form-control">@(ListaServicios.FirstOrDefault(s => s.ServicioId == ServicioId)?.Precio.ToString("N2") ?? "0.00")</label>
+
+                            <button type="button" class="btn btn-outline-primary" @onclick="AgregarServicio">+ Agregar</button>
+                        </div>
+                    }
 
                     @* Tabla para el detalle *@
                     <hr />
 
-                    <table class="table table-hover">
-                        <thead>
-                            <tr>
-                                <th>Servicio</th>
-                                <th>Artista</th>
-                                <th>Modalidad</th>
-                                <th>Precio</th>
-                                <th>Opciones</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var detalle in Pedido.PedidosDetalle)
-                            {
-                                var servicio = ListaServicios.FirstOrDefault(s => s.ServicioId == detalle.ServicioId) ?? detalle.Servicio;
-
-                                <tr @key="detalle">
-                                    <td>@servicio?.Nombre</td>
-                                    <td>@servicio?.Artista?.Usuario?.Nombres @servicio?.Artista?.Usuario?.Apellidos</td>
-                                    <td>@detalle.ModalidadEntrega</td>
-                                    <td>@detalle.Precio.ToString("N2")</td>
-                                    <td>
-                                        <button type="button" class="btn btn-outline-primary bi bi-pencil-square me-2" title="Modificar solicitud" @onclick="() => VerDetalle(detalle)"></button>
-                                        <button type="button" class="btn btn-danger bi bi-trash" title="Remover servicio" @onclick="() => QuitarServicio(detalle)"></button>
-                                    </td>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Artículo</th>
+                                    <th>Tipo</th>
+                                    <th>Artista</th>
+                                    <th>Cantidad</th>
+                                    <th>Precio</th>
+                                    <th>Subtotal</th>
+                                    <th>Opciones</th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach (var detalle in Pedido.PedidosDetalle)
+                                {
+                                    var obra = ListaObras.FirstOrDefault(o => o.ObraId == detalle.ObraId);
+                                    var servicio = ListaServicios.FirstOrDefault(s => s.ServicioId == detalle.ServicioId);
+                                    var artista = obra?.Artista ?? servicio?.Artista;
+
+                                    <tr @key="detalle">
+                                        <td>@(obra?.Titulo ?? servicio?.Nombre)</td>
+                                        <td>@(detalle.ObraId.HasValue ? "Obra" : "Servicio")</td>
+                                        <td>@artista?.Usuario?.Nombres @artista?.Usuario?.Apellidos</td>
+                                        <td>@detalle.Cantidad</td>
+                                        <td>@detalle.Precio.ToString("N2")</td>
+                                        <td>@detalle.Subtotal.ToString("N2")</td>
+                                        <td>
+                                            <button type="button" class="btn btn-danger bi bi-trash" title="Remover artículo" @onclick="() => QuitarDetalle(detalle)"></button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
             @* Footer *@
             <div class="card-footer text-center mt-2">
                 <a href="/Pedidos/Index" class="btn btn-secondary"><span class="bi bi-arrow-left"></span> Volver</a>
-                <button type="submit" class="btn btn-primary bi bi-floppy"> Guardar</button>
+                <button type="submit" class="btn btn-primary bi bi-floppy" disabled="@Guardando"> @(Guardando ? "Guardando..." : "Guardar")</button>
             </div>
 
         </div>
@@ -124,29 +168,89 @@
 <SolicitarServicioModal Detalle="DetalleSeleccionado" Servicio="ServicioSeleccionado" Editando="EditandoDetalle" OnConfirmar="ConfirmarServicio" OnCancelar="CerrarModal" />
 
 @code {
-    public Pedidos Pedido { get; set; } = new();
-    public List<Clientes> ListaClientes { get; set; } = new();
+    public Pedidos Pedido { get; set; } = new() { Fecha = DateTime.Now };
+    public List<Usuarios> ListaUsuarios { get; set; } = new();
     public List<Servicios> ListaServicios { get; set; } = new();
+    public List<Obras> ListaObras { get; set; } = new();
 
+    public string TipoArticulo { get; set; } = "Obra";
     public int ServicioId { get; set; }
+    public int ObraId { get; set; }
+    public int Cantidad { get; set; } = 1;
+
     public PedidosDetalle? DetalleSeleccionado { get; set; }
     public Servicios? ServicioSeleccionado { get; set; }
     public bool EditandoDetalle { get; set; }
+    public bool Guardando { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
-        var clientes = await clientesService.GetList(c => c.ClienteId > 0);
-        ListaClientes = clientes.Value ?? new();
+        ListaUsuarios = await pedidosService.GetCompradores();
+        ListaObras = await pedidosService.GetObrasDisponibles();
 
         var servicios = await serviciosService.GetList(s => s.Estado);
         ListaServicios = servicios.Value ?? new();
+    }
+
+    private void CambiarTipo()
+    {
+        ObraId = 0;
+        ServicioId = 0;
+        Cantidad = 1;
+    }
+
+    private void AgregarObra()
+    {
+        var obra = ListaObras.FirstOrDefault(o => o.ObraId == ObraId);
+
+        if (obra == null)
+        {
+            toastService.ShowError("Seleccione una obra válida");
+            return;
+        }
+
+        if (Cantidad <= 0)
+        {
+            toastService.ShowError("Ingrese una cantidad válida");
+            return;
+        }
+
+        var existente = Pedido.PedidosDetalle.FirstOrDefault(d => d.ObraId == ObraId);
+        var cantidadActual = Pedido.PedidosDetalle.Where(d => d.ObraId == ObraId).Sum(d => d.Cantidad);
+
+        if (cantidadActual + Cantidad > obra.Cantidad)
+        {
+            toastService.ShowError("La cantidad supera las unidades disponibles");
+            return;
+        }
+
+        if (existente != null)
+        {
+            existente.Cantidad += Cantidad;
+            existente.Precio = Convert.ToDouble(obra.Precio);
+        }
+        else
+        {
+            Pedido.PedidosDetalle.Add(new PedidosDetalle
+            {
+                ObraId = obra.ObraId,
+                ServicioId = null,
+                Cantidad = Cantidad,
+                Precio = Convert.ToDouble(obra.Precio),
+                Estado = "Pendiente"
+            });
+        }
+
+        CalcularTotal();
+        ObraId = 0;
+        Cantidad = 1;
     }
 
     private void AgregarServicio()
     {
         var servicio = ListaServicios.FirstOrDefault(s => s.ServicioId == ServicioId);
 
-        if (servicio is null)
+        if (servicio == null)
         {
             toastService.ShowError("Seleccione un servicio válido");
             return;
@@ -171,36 +275,28 @@
         };
     }
 
-    private void VerDetalle(PedidosDetalle detalle)
-    {
-        ServicioSeleccionado = ListaServicios.FirstOrDefault(s => s.ServicioId == detalle.ServicioId) ?? detalle.Servicio;
-        EditandoDetalle = true;
-
-        DetalleSeleccionado = new PedidosDetalle
-        {
-            ServicioId = detalle.ServicioId,
-            Cantidad = detalle.Cantidad,
-            Precio = detalle.Precio,
-            GuiaRequerimientos = detalle.GuiaRequerimientos,
-            ModalidadEntrega = detalle.ModalidadEntrega,
-            Requerimientos = detalle.Requerimientos,
-            EnlaceReferencia = detalle.EnlaceReferencia,
-            DireccionEntrega = detalle.DireccionEntrega,
-            MedioEntrega = detalle.MedioEntrega,
-            ContactoEntrega = detalle.ContactoEntrega,
-            Referencias = detalle.Referencias.Select(r => new PedidosReferencias { Imagen = r.Imagen }).ToList()
-        };
-    }
-
     private void ConfirmarServicio(PedidosDetalle detalleSeleccionado)
     {
+        if (ServicioSeleccionado == null)
+            return;
+
+        detalleSeleccionado.ObraId = null;
+        detalleSeleccionado.ServicioId = ServicioSeleccionado.ServicioId;
+        detalleSeleccionado.Precio = Convert.ToDouble(ServicioSeleccionado.Precio);
+        detalleSeleccionado.ModalidadEntrega = ServicioSeleccionado.ModalidadEntrega;
+        detalleSeleccionado.GuiaRequerimientos = ServicioSeleccionado.GuiaRequerimientos;
+
         if (EditandoDetalle)
         {
             var detalle = Pedido.PedidosDetalle.FirstOrDefault(d => d.ServicioId == detalleSeleccionado.ServicioId);
 
-            if (detalle is not null)
+            if (detalle != null)
             {
+                detalle.Cantidad = detalleSeleccionado.Cantidad;
+                detalle.Precio = detalleSeleccionado.Precio;
                 detalle.Requerimientos = detalleSeleccionado.Requerimientos;
+                detalle.GuiaRequerimientos = detalleSeleccionado.GuiaRequerimientos;
+                detalle.ModalidadEntrega = detalleSeleccionado.ModalidadEntrega;
                 detalle.EnlaceReferencia = detalleSeleccionado.EnlaceReferencia;
                 detalle.DireccionEntrega = detalleSeleccionado.DireccionEntrega;
                 detalle.MedioEntrega = detalleSeleccionado.MedioEntrega;
@@ -225,7 +321,7 @@
         EditandoDetalle = false;
     }
 
-    private void QuitarServicio(PedidosDetalle detalle)
+    private void QuitarDetalle(PedidosDetalle detalle)
     {
         Pedido.PedidosDetalle.Remove(detalle);
         CalcularTotal();
@@ -238,33 +334,65 @@
 
     private async Task Guardar()
     {
-        if (Pedido.PedidosDetalle.Count == 0)
+        if (Guardando)
+            return;
+
+        if (string.IsNullOrWhiteSpace(Pedido.UsuarioId) || !ListaUsuarios.Any(u => u.Id == Pedido.UsuarioId))
         {
-            toastService.ShowError("Debe agregar al menos un servicio");
+            toastService.ShowError("Debe seleccionar un comprador válido");
             return;
         }
 
-        if (Pedido.PedidosDetalle.Any(d => string.IsNullOrWhiteSpace(d.Requerimientos)))
+        if (!Pedido.PedidosDetalle.Any())
+        {
+            toastService.ShowError("Debe agregar al menos una obra o servicio");
+            return;
+        }
+
+        if (Pedido.PedidosDetalle.Any(d => d.Cantidad <= 0))
+        {
+            toastService.ShowError("Existen artículos con cantidades inválidas");
+            return;
+        }
+
+        if (Pedido.PedidosDetalle.Any(d => d.ServicioId.HasValue && string.IsNullOrWhiteSpace(d.Requerimientos)))
         {
             toastService.ShowError("Debe completar los requerimientos de todos los servicios");
             return;
         }
 
-        CalcularTotal();
+        Guardando = true;
 
-        var resultado = await pedidosService.Guardar(Pedido);
-        bool guardado = false;
-
-        resultado.OnSuccess(() => { guardado = true; });
-        resultado.OnFailure(() => { guardado = false; });
-
-        if (!guardado)
+        try
         {
-            toastService.ShowError("No se ha podido guardar el pedido");
-            return;
-        }
+            Pedido.Fecha = DateTime.Now;
+            Pedido.Estado = "Pendiente";
+            Pedido.EstadoPago = "Pendiente";
 
-        toastService.ShowSuccess("Pedido guardado correctamente");
-        navigationManager.NavigateTo("/Pedidos/Index");
+            CalcularTotal();
+
+            var resultado = await pedidosService.Guardar(Pedido);
+            bool guardado = false;
+
+            resultado.OnSuccess(() => { guardado = true; });
+            resultado.OnFailure(() => { guardado = false; });
+
+            if (!guardado || Pedido.PedidoId <= 0)
+            {
+                toastService.ShowError("No se ha podido guardar el pedido");
+                return;
+            }
+
+            toastService.ShowSuccess("Pedido guardado correctamente");
+            navigationManager.NavigateTo("/Pedidos/Index");
+        }
+        catch (Exception)
+        {
+            toastService.ShowError("Ocurrió un error al guardar el pedido");
+        }
+        finally
+        {
+            Guardando = false;
+        }
     }
 }
