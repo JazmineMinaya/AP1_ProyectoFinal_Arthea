@@ -58,7 +58,10 @@
                 <hr />
 
                 @* Acceso como visitante *@
-                <button type="button" class="btn btn-outline-secondary w-100" @onclick="EntrarComoVisitante"><i class="bi bi-eye"></i> Explorar como visitante</button>
+                <form method="post" action="/auth/visitante">
+                    <AntiforgeryToken />
+                    <button type="submit" class="btn btn-outline-secondary w-100"><i class="bi bi-eye"></i> Explorar como visitante</button>
+                </form>
             }
 
             else if (VistaActual == "SeleccionRegistro")
@@ -479,10 +482,5 @@
         {
             registrando = false;
         }
-    }
-
-    private void EntrarComoVisitante()
-    {
-        navigationManager.NavigateTo("/inicio");
     }
 }

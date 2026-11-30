@@ -90,4 +90,12 @@ app.MapPost("/CerrarSesion", async (SignInManager<Usuarios> signInManager) =>
     return Results.LocalRedirect("/login");
 }).RequireAuthorization();
 
+// Acceso como visitante
+app.MapPost("/auth/visitante", async (SignInManager<Usuarios> signInManager, HttpContext httpContext, Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery) =>
+{
+    await antiforgery.ValidateRequestAsync(httpContext);
+    await signInManager.SignOutAsync();
+    return Results.Redirect("/inicio");
+}).AllowAnonymous();
+
 app.Run();
