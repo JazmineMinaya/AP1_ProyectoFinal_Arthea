@@ -346,6 +346,7 @@
         else if (Filtro == "Estado")
         {
             var busqueda = valor.ToLower();
+<<<<<<< HEAD
             var resultado = await historialService.GetList(p =>
                 (esAdministrador || p.UsuarioId == usuarioId) &&
                 p.FechaConfirmacion != null &&
@@ -354,6 +355,9 @@
                  (busqueda.Contains("pago") && p.Estado == "PendientePago") ||
                  (busqueda.Contains("proceso") && p.Estado == "EnProceso") ||
                  (busqueda.Contains("aprob") && p.Estado == "PendienteAprobacion")));
+=======
+            var resultado = await historialService.GetList(p => (esAdministrador || p.UsuarioId == usuarioId) && p.Estado.ToLower().Contains(busqueda) && p.FechaConfirmacion != null && p.Estado != "Carrito");
+>>>>>>> 7b7f3ce (Merge branch 'main' of https://github.com/JazmineMinaya/AP1_ProyectoFinal_Arthea)
             ListaHistorial = resultado.Value ?? new();
         }
         else if (Filtro == "EstadoPago")
