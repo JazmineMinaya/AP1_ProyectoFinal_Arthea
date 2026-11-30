@@ -470,21 +470,22 @@
 
     private static readonly System.Globalization.CultureInfo CulturaRD = System.Globalization.CultureInfo.GetCultureInfo("es-DO");
 
-    protected override async Task OnParametersSetAsync() // <-- AGREGAR ESTE MÉTODO
+    protected override async Task OnParametersSetAsync()
     {
-        if (AuthenticationStateTask is null)
-    {
-        puedeAgregarAlCarrito = true;
-        return;
+        puedeAgregarAlCarrito = false;
+
+        if (AuthenticationStateTask is null) 
+            return;
+
+        var autenticacion = await AuthenticationStateTask;
+        var usuario = autenticacion.User;
+
+        puedeAgregarAlCarrito = usuario.Identity?.IsAuthenticated != true ||
+                                (usuario.IsInRole("Cliente") &&
+                                !usuario.IsInRole("Administrador") &&
+                                !usuario.IsInRole("Artista"));
     }
 
-    var autenticacion = await AuthenticationStateTask;
-    var usuario = autenticacion.User;
-
-    puedeAgregarAlCarrito = !(usuario.Identity?.IsAuthenticated == true &&
-                              usuario.IsInRole("Artista") &&
-                              !usuario.IsInRole("Administrador"));
-    }
     protected override async Task OnInitializedAsync()
     {
         await Reestablecer();
@@ -768,9 +769,9 @@
             return;
         }
 
-        if (!usuario.IsInRole("Cliente") && !usuario.IsInRole("Administrador"))
+        if (!usuario.IsInRole("Cliente") || usuario.IsInRole("Administrador") || usuario.IsInRole("Artista"))
         {
-            MostrarModalAcceso(false, "Acceso restringido", "Solo los clientes y administradores pueden agregar servicios al carrito");
+            MostrarModalAcceso(false, "Acceso restringido", "Solo los clientes pueden agregar servicios al carrito");
             return;
         }
 
@@ -808,10 +809,10 @@
                 return;
             }
 
-            if ((!usuario.IsInRole("Cliente") && !usuario.IsInRole("Administrador")) || string.IsNullOrWhiteSpace(usuarioId))
+            if (!usuario.IsInRole("Cliente") || usuario.IsInRole("Administrador") || usuario.IsInRole("Artista") || string.IsNullOrWhiteSpace(usuarioId))
             {
                 await CerrarSolicitud();
-                MostrarModalAcceso(false, "Acceso restringido", "Solo los clientes y administradores pueden agregar servicios al carrito");
+                MostrarModalAcceso(false, "Acceso restringido", "Solo los clientes pueden agregar servicios al carrito");
                 return;
             }
 
@@ -867,9 +868,9 @@
                 return;
             }
 
-            if (!usuario.IsInRole("Cliente") && !usuario.IsInRole("Administrador"))
+            if (!usuario.IsInRole("Cliente") || usuario.IsInRole("Administrador") || usuario.IsInRole("Artista"))
             {
-                MostrarModalAcceso(false, "Acceso restringido", "Solo los clientes y administradores pueden agregar obras al carrito");
+                MostrarModalAcceso(false, "Acceso restringido", "Solo los clientes pueden agregar obras al carrito");
                 return;
             }
 
