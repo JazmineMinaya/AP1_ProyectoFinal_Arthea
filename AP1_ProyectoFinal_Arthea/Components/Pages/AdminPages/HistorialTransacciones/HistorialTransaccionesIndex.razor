@@ -280,7 +280,6 @@
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public List<Pedidos> ListaHistorial { get; set; } = new();
@@ -289,7 +288,6 @@
 
     private Pedidos? pedidoSeleccionado;
     private string? usuarioId;
-    private bool esAdministrador;
     private readonly CultureInfo CulturaRD = new("es-DO");
 
     protected override async Task OnInitializedAsync()
@@ -298,9 +296,7 @@
         {
             var autenticacion = await AuthenticationStateTask;
             usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
-            esAdministrador = autenticacion.User.IsInRole("Administrador");
         }
-
         await CargarHistorial();
     }
 
@@ -312,7 +308,7 @@
             return;
         }
 
-        var resultado = await historialService.GetList(p => (esAdministrador || p.UsuarioId == usuarioId) && p.FechaConfirmacion != null && p.Estado != "Carrito");
+        var resultado = await historialService.GetList(p => p.UsuarioId == usuarioId && p.FechaConfirmacion != null && p.Estado != "Carrito");
 
         ListaHistorial = (resultado.Value ?? new())
             .OrderByDescending(p => p.Fecha)
@@ -328,24 +324,24 @@
 
         if (Filtro == "PedidoId")
         {
-            var resultado = await historialService.GetList(p => (esAdministrador || p.UsuarioId == usuarioId) && p.PedidoId.ToString() == valor && p.FechaConfirmacion != null && p.Estado != "Carrito");
+            var resultado = await historialService.GetList(p => p.UsuarioId == usuarioId && p.PedidoId.ToString() == valor && p.FechaConfirmacion != null && p.Estado != "Carrito");
             ListaHistorial = resultado.Value ?? new();
         }
         else if (Filtro == "Factura")
         {
-            var resultado = await historialService.GetList(p => (esAdministrador || p.UsuarioId == usuarioId) && p.Factura != null && p.Factura.NumeroFactura.Contains(valor) && p.FechaConfirmacion != null && p.Estado != "Carrito");
+            var resultado = await historialService.GetList(p => p.UsuarioId == usuarioId && p.Factura != null && p.Factura.NumeroFactura.Contains(valor) && p.FechaConfirmacion != null && p.Estado != "Carrito");
             ListaHistorial = resultado.Value ?? new();
         }
         else if (Filtro == "Estado")
         {
             var busqueda = valor.ToLower();
-            var resultado = await historialService.GetList(p => (esAdministrador || p.UsuarioId == usuarioId) && p.Estado.ToLower().Contains(busqueda) && p.FechaConfirmacion != null && p.Estado != "Carrito");
+            var resultado = await historialService.GetList(p => p.UsuarioId == usuarioId && p.Estado.ToLower().Contains(busqueda) && p.FechaConfirmacion != null && p.Estado != "Carrito");
             ListaHistorial = resultado.Value ?? new();
         }
         else if (Filtro == "EstadoPago")
         {
             var busqueda = valor.ToLower();
-            var resultado = await historialService.GetList(p => (esAdministrador || p.UsuarioId == usuarioId) && p.EstadoPago.ToLower().Contains(busqueda) && p.FechaConfirmacion != null && p.Estado != "Carrito");
+            var resultado = await historialService.GetList(p => p.UsuarioId == usuarioId && p.EstadoPago.ToLower().Contains(busqueda) && p.FechaConfirmacion != null && p.Estado != "Carrito");
             ListaHistorial = resultado.Value ?? new();
         }
         else if (Filtro == "Fecha")
@@ -365,7 +361,7 @@
             var desde = Desde.Value.Date;
             var hasta = Hasta.Value.Date.AddDays(1);
 
-            var resultado = await historialService.GetList(p => (esAdministrador || p.UsuarioId == usuarioId) && p.Fecha >= desde && p.Fecha < hasta && p.FechaConfirmacion != null && p.Estado != "Carrito");
+            var resultado = await historialService.GetList(p => p.UsuarioId == usuarioId && p.Fecha >= desde && p.Fecha < hasta && p.FechaConfirmacion != null && p.Estado != "Carrito");
             ListaHistorial = resultado.Value ?? new();
         }
         else
@@ -386,7 +382,6 @@
         ValorFiltro = string.Empty;
         Desde = null;
         Hasta = null;
-
         await CargarHistorial();
     }
 
@@ -394,10 +389,7 @@
     {
         if (string.IsNullOrWhiteSpace(usuarioId)) return;
 
-        var resultado = esAdministrador
-            ? await historialService.Buscar(pedidoId)
-            : await historialService.Buscar(pedidoId, usuarioId);
-
+        var resultado = await historialService.Buscar(pedidoId, usuarioId);
         pedidoSeleccionado = resultado.Value;
 
         if (pedidoSeleccionado == null)
@@ -421,7 +413,6 @@
     {
         "Cancelado" => "cancelado",
         "Completado" or "Entregado" or "Recibido" or "Pagado" => "pagado",
-        "EnProceso" => "proceso",
         "PendientePago" or "Pendiente" => "pendiente",
         _ => "pendiente"
     };
