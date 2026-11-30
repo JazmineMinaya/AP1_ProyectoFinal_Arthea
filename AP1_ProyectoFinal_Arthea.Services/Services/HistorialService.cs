@@ -48,6 +48,7 @@ public class HistorialService(
 
         return await contexto.Pedidos
             .AsNoTracking()
+            .Include(p => p.Usuario)
             .Include(p => p.Factura)
             .Include(p => p.PedidosDetalle).ThenInclude(d => d.Obra).ThenInclude(o => o!.Artista)
             .Include(p => p.PedidosDetalle).ThenInclude(d => d.Servicio).ThenInclude(s => s!.Artista)

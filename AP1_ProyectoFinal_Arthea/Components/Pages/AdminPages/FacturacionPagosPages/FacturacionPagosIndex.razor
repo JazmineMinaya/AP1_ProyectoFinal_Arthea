@@ -1,6 +1,6 @@
 ﻿@page "/FacturacionPagos/Index"
 @rendermode InteractiveServer
-@attribute [Authorize(Roles = "Cliente,Administrador")]
+@attribute [Authorize(Roles = "Cliente, Administrador")]
 
 @inject PedidosService pedidosService
 @inject ToastService toastService
@@ -188,12 +188,12 @@
                         </div>
                     </div>
 
-                    <p class="facturacion-modal-aviso">Puedes consultar esta transacción y su comprobante en el <strong>Historial de Transacciones</strong>.</p>
+                    <p class="facturacion-modal-aviso">Puedes consultar esta transacción y su comprobante en <strong>@(esCliente ? "Mis Transacciones" : "Historial de Transacciones")</strong></p>
                 </div>
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" @onclick="CerrarComprobante">Cerrar</button>
-                    <button type="button" class="btn btn-confirmar-pago" @onclick='() => navigationManager.NavigateTo("/HistorialTransacciones/Index")'>Ver historial</button>
+                    <button type="button" class="btn btn-confirmar-pago" @onclick='() => navigationManager.NavigateTo(esCliente ? "/MisTransacciones/Index" : "/HistorialTransacciones/Index")'>Ver historial</button>
                 </div>
 
             </div>
@@ -208,6 +208,7 @@
     private Pedidos? pedidoPagar;
     private Pedidos? pedidoPagado;
     private string? usuarioId;
+    private bool esCliente;
     private bool cargando = true;
     private bool procesando;
     private readonly CultureInfo CulturaRD = new("es-DO");
@@ -222,6 +223,7 @@
             if (AuthenticationStateTask is null) return;
             var autenticacion = await AuthenticationStateTask;
             usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            esCliente = autenticacion.User.IsInRole("Cliente");
 
             if (string.IsNullOrWhiteSpace(usuarioId))
             {
@@ -278,7 +280,7 @@
             pedidoPagar = null;
 
             var resultado = await pedidosService.Buscar(pedidoId);
-            pedidoPagado = resultado.Value;
+            pedidoPagado = resultado.Value?.UsuarioId == usuarioId ? resultado.Value : null;
 
             await CargarPedidos();
             toastService.ShowSuccess("Pago registrado correctamente.");
