@@ -5,14 +5,14 @@
 @inject HistorialService historialService
 @inject ToastService toastService
 
-<PageTitle>Historial de Transacciones</PageTitle>
+<PageTitle>@(esAdministrador ? "Historial de Transacciones" : "Mis Transacciones")</PageTitle>
 
 <div class="container arthea-crud arthea-historial-index">
     <div class="card shadow-lg">
 
         @* Encabezado *@
         <div class="card-header">
-            <h5 class="card-title">Historial de Transacciones</h5>
+            <h5 class="card-title">@(esAdministrador ? "Historial de Transacciones" : "Mis Transacciones")</h5>
         </div>
 
         <div class="card-body">
