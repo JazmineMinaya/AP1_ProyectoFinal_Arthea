@@ -267,7 +267,7 @@
 
         if (detalle.ObraId.HasValue && nuevaCantidad > (detalle.Obra?.Cantidad ?? 0))
         {
-            toastService.ShowError("La cantidad solicitada supera la disponibilidad de la obra.");
+            toastService.ShowError("La cantidad solicitada supera la disponibilidad de la obra");
             return;
         }
 
@@ -296,16 +296,16 @@
 
             if (!resultado.IsSuccess)
             {
-                toastService.ShowError("No fue posible actualizar la cantidad.");
+                toastService.ShowError("No fue posible actualizar la cantidad");
                 return;
             }
 
             await CargarCarrito();
-            toastService.ShowSuccess("Cantidad actualizada correctamente.");
+            toastService.ShowSuccess("Cantidad actualizada correctamente");
         }
         catch (Exception)
         {
-            toastService.ShowError("No fue posible actualizar la cantidad.");
+            toastService.ShowError("No fue posible actualizar la cantidad");
         }
         finally
         {
@@ -327,7 +327,7 @@
 
             if (!resultado.IsSuccess)
             {
-                toastService.ShowError("No fue posible eliminar el artículo.");
+                toastService.ShowError("No fue posible eliminar el artículo");
                 return;
             }
 
@@ -359,17 +359,17 @@
 
             if (!resultado.IsSuccess)
             {
-                toastService.ShowError("No se pudo confirmar el pedido. Revisa los artículos y sus requisitos.");
+                toastService.ShowError("No se pudo confirmar el pedido. Revisa los artículos y sus requisitos");
                 return;
             }
 
             mostrarConfirmacion = false;
             await CargarCarrito();
-            toastService.ShowSuccess("Pedido confirmado. Las obras están disponibles para pagar y los servicios fueron enviados para aprobación.");
+            toastService.ShowSuccess("Pedido confirmado. Las obras están disponibles para pagar y los servicios fueron enviados para aprobación");
         }
         catch (Exception)
         {
-            toastService.ShowError("No fue posible confirmar el pedido.");
+            toastService.ShowError("No fue posible confirmar el pedido");
         }
         finally
         {

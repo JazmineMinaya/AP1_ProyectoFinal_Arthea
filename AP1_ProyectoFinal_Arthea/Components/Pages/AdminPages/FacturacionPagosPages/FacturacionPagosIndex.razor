@@ -1,6 +1,6 @@
 ﻿@page "/FacturacionPagos/Index"
 @rendermode InteractiveServer
-@attribute [Authorize(Roles = "Cliente, Administrador")]
+@attribute [Authorize(Roles = "Cliente")]
 
 @inject PedidosService pedidosService
 @inject ToastService toastService
@@ -132,7 +132,7 @@
                         </div>
                     </div>
 
-                    <p class="facturacion-modal-aviso">Al confirmar el pago, se registrará la transacción y se generará el comprobante de facturación.</p>
+                    <p class="facturacion-modal-aviso">Al confirmar el pago, se registrará la transacción y se generará el comprobante de facturación</p>
                 </div>
 
                 <div class="modal-footer">
@@ -159,7 +159,7 @@
                 </div>
 
                 <div class="modal-body">
-                    <p class="facturacion-comprobante-exito"><i class="bi bi-check-circle"></i> Tu pago se registró correctamente.</p>
+                    <p class="facturacion-comprobante-exito"><i class="bi bi-check-circle"></i> Tu pago se registró correctamente</p>
 
                     <div class="facturacion-modal-detalle">
                         <div>
@@ -205,6 +205,7 @@
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
     private List<Pedidos> pedidos = new();
+
     private Pedidos? pedidoPagar;
     private Pedidos? pedidoPagado;
     private string? usuarioId;
@@ -240,7 +241,7 @@
         }
         catch (Exception)
         {
-            toastService.ShowError("No fue posible cargar los pagos pendientes.");
+            toastService.ShowError("No fue posible cargar los pagos pendientes");
         }
         finally
         {
@@ -273,7 +274,7 @@
 
             if (!realizado)
             {
-                toastService.ShowError("No se pudo procesar el pago. Verifica el estado y la disponibilidad del pedido.");
+                toastService.ShowError("No se pudo procesar el pago. Verifica el estado y la disponibilidad del pedido");
                 return;
             }
 
@@ -283,11 +284,11 @@
             pedidoPagado = resultado.Value?.UsuarioId == usuarioId ? resultado.Value : null;
 
             await CargarPedidos();
-            toastService.ShowSuccess("Pago registrado correctamente.");
+            toastService.ShowSuccess("Pago registrado correctamente");
         }
         catch (Exception)
         {
-            toastService.ShowError("No fue posible registrar el pago.");
+            toastService.ShowError("No fue posible registrar el pago");
         }
         finally
         {

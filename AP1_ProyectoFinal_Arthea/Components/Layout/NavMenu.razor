@@ -6,9 +6,7 @@
 
     <div class="top-row ps-3 navbar navbar-dark">
         <div class="container-fluid">
-            <a class="navbar-brand" href="/inicio">
-                Arthea
-            </a>
+            <a class="navbar-brand" href="/inicio">Arthea</a>
         </div>
     </div>
 
@@ -21,10 +19,10 @@
             <img src="/imagenes/logo-arthea.png" alt="Logo Arthea" class="logo-arthea" />
         </div>
 
-        @* Perfil del usuario *@
+        @* Perfil del administrador *@
         <div class="perfil-usuario">
             <div class="marco-usuario">
-                <img src="@FotoUsuario" alt="Usuario" class="foto-usuario" />
+                <img src="@FotoUsuario" alt="Administrador" class="foto-usuario" />
             </div>
             <h6 class="nombre-usuario">@NombreUsuario</h6>
         </div>
@@ -72,34 +70,30 @@
             </div>
 
             @* Gestión Artística *@
-            <AuthorizeView Roles="Administrador, Artista">
-                <Authorized>
-                    <div class="nav-item px-3">
-                        <button class="nav-link menu-desplegable" type="button" @onclick='() => AlternarMenu("Artistica")' aria-expanded='@(menuAbierto == "Artistica")'>
-                            <span class="bi bi-palette-fill"></span>
-                            Gestión Artística
-                            <span class="bi bi-chevron-down ms-auto"></span>
-                        </button>
+            <div class="nav-item px-3">
+                <button class="nav-link menu-desplegable" type="button" @onclick='() => AlternarMenu("Artistica")' aria-expanded='@(menuAbierto == "Artistica")'>
+                    <span class="bi bi-palette-fill"></span>
+                    Gestión Artística
+                    <span class="bi bi-chevron-down ms-auto"></span>
+                </button>
 
-                        @if (menuAbierto == "Artistica")
-                        {
-                            <div class="submenu">
-                                <NavLink class="nav-link" href="/Portafolios/Index" @onclick="CerrarMenu">
-                                    Portafolios
-                                </NavLink>
+                @if (menuAbierto == "Artistica")
+                {
+                    <div class="submenu">
+                        <NavLink class="nav-link" href="/Portafolios/Index" @onclick="CerrarMenu">
+                            Portafolios
+                        </NavLink>
 
-                                <NavLink class="nav-link" href="/Obras/Index" @onclick="CerrarMenu">
-                                    Obras
-                                </NavLink>
+                        <NavLink class="nav-link" href="/Obras/Index" @onclick="CerrarMenu">
+                            Obras
+                        </NavLink>
 
-                                <NavLink class="nav-link" href="/Servicios/Index" @onclick="CerrarMenu">
-                                    Servicios
-                                </NavLink>
-                            </div>
-                        }
+                        <NavLink class="nav-link" href="/Servicios/Index" @onclick="CerrarMenu">
+                            Servicios
+                        </NavLink>
                     </div>
-                </Authorized>
-            </AuthorizeView>
+                }
+            </div>
 
             @* Gestión Comercial *@
             <div class="nav-item px-3">
@@ -116,29 +110,13 @@
                             Pedidos
                         </NavLink>
 
-                        <AuthorizeView Roles="Administrador,Artista">
-                            <Authorized>
-                                <NavLink class="nav-link" href="/SolicitudesPedidos/Index" @onclick="CerrarMenu">
-                                    Solicitudes de Pedidos
-                                </NavLink>
-                            </Authorized>
-                        </AuthorizeView>
+                        <NavLink class="nav-link" href="/SolicitudesPedidos/Index" @onclick="CerrarMenu">
+                            Solicitudes de Pedidos
+                        </NavLink>
 
-                        <AuthorizeView Roles="Cliente,Administrador">
-                            <Authorized>
-                                <NavLink class="nav-link" href="/FacturacionPagos/Index" @onclick="CerrarMenu">
-                                    Facturación y Pagos
-                                </NavLink>
-                            </Authorized>
-                        </AuthorizeView>
-
-                        <AuthorizeView Roles="Cliente,Administrador">
-                            <Authorized>
-                                <NavLink class="nav-link" href="/HistorialTransacciones/Index" @onclick="CerrarMenu">
-                                    Historial de Transacciones
-                                </NavLink>
-                            </Authorized>
-                        </AuthorizeView>
+                        <NavLink class="nav-link" href="/HistorialTransacciones/Index" @onclick="CerrarMenu">
+                            Historial de Transacciones
+                        </NavLink>
                     </div>
                 }
             </div>
@@ -160,18 +138,14 @@
                     </div>
                 }
             </div>
-    
+
             @* Reportes *@
-            <AuthorizeView Roles="Administrador,Artista">
-                <Authorized>
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="/Reportes/Index" @onclick="CerrarMenu">
-                            <span class="bi bi-bar-chart-fill"></span>
-                            Reportes
-                        </NavLink>
-                    </div>
-                </Authorized>
-            </AuthorizeView>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="/Reportes/Index" @onclick="CerrarMenu">
+                    <span class="bi bi-bar-chart-fill"></span>
+                    Reportes
+                </NavLink>
+            </div>
 
         </nav>
     </div>
@@ -180,17 +154,19 @@
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-    private string? menuAbierto = null;
+
+    private string? menuAbierto;
     private string NombreUsuario = string.Empty;
     private string FotoUsuario = "/imagenes/usuario.jpeg";
     private string? ultimoUsuarioId;
 
     protected override async Task OnParametersSetAsync()
     {
-       if (AuthenticationStateTask is null) return;
-       var estado = await AuthenticationStateTask;
+        if (AuthenticationStateTask is null) return;
 
-        if (estado.User.Identity?.IsAuthenticated != true)
+        var estado = await AuthenticationStateTask;
+
+        if (estado.User.Identity?.IsAuthenticated != true || !estado.User.IsInRole("Administrador"))
         {
             NombreUsuario = string.Empty;
             FotoUsuario = "/imagenes/usuario.jpeg";
@@ -199,12 +175,15 @@
         }
 
         var userId = estado.User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (userId == ultimoUsuarioId)
+
+        if (string.IsNullOrWhiteSpace(userId) || userId == ultimoUsuarioId)
             return;
 
-        ultimoUsuarioId = userId;
+        NombreUsuario = string.Empty;
+        FotoUsuario = "/imagenes/usuario.jpeg";
 
         var usuario = await userManager.GetUserAsync(estado.User);
+
         if (usuario == null)
             return;
 
@@ -217,46 +196,25 @@
             .Select(a => a.FotoPerfil)
             .FirstOrDefaultAsync();
 
-        foto ??= await contexto.Set<Artistas>().AsNoTracking()
-            .Where(a => a.UsuarioId == usuario.Id)
-            .Select(a => a.FotoPerfil)
-            .FirstOrDefaultAsync();
-
-        foto ??= await contexto.Set<Clientes>().AsNoTracking()
-            .Where(c => c.UsuarioId == usuario.Id)
-            .Select(c => c.FotoPerfil)
-            .FirstOrDefaultAsync();
-
         FotoUsuario = !string.IsNullOrWhiteSpace(foto) ? foto : "/imagenes/usuario.jpeg";
+
+        ultimoUsuarioId = userId;
     }
 
-    private void AlternarMenu(string menu) => menuAbierto = menuAbierto == menu ? null : menu;
-    private void CerrarMenu() => menuAbierto = null;
-
-    protected override async Task OnInitializedAsync()
+    private void AlternarMenu(string menu)
     {
-        if (AuthenticationStateTask is null) return;
-        var estado = await AuthenticationStateTask;
+        if (menuAbierto == menu)
+        {
+            menuAbierto = null;
+        }
+        else
+        {
+            menuAbierto = menu;
+        }
+    }
 
-        if (estado.User.Identity?.IsAuthenticated != true)
-            return;
-
-        var usuario = await userManager.GetUserAsync(estado.User);
-
-        if (usuario == null)
-            return;
-
-        NombreUsuario = $"{usuario.Nombres} {usuario.Apellidos}";
-
-        await using var contexto = await contextFactory.CreateDbContextAsync();
-
-        var foto = await contexto.Set<Administradores>().AsNoTracking().Where(a => a.UsuarioId == usuario.Id).Select(a => a.FotoPerfil).FirstOrDefaultAsync();
-
-        foto ??= await contexto.Set<Artistas>().AsNoTracking().Where(a => a.UsuarioId == usuario.Id).Select(a => a.FotoPerfil).FirstOrDefaultAsync();
-
-        foto ??= await contexto.Set<Clientes>().AsNoTracking().Where(c => c.UsuarioId == usuario.Id).Select(c => c.FotoPerfil).FirstOrDefaultAsync();
-
-        if (!string.IsNullOrWhiteSpace(foto))
-            FotoUsuario = foto;
+    private void CerrarMenu()
+    {
+        menuAbierto = null;
     }
 }

@@ -185,18 +185,7 @@
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CerrarModalEntrega">Cancelar</button>
-
-                    <button type="button" class="btn btn-primary" disabled="@procesando" @onclick="ConfirmarEntrega">
-                        @if (procesando)
-                        {
-                            <span class="spinner-border spinner-border-sm me-1"></span>
-                            <span>Procesando...</span>
-                        }
-                        else
-                        {
-                            <span>Confirmar entrega</span>
-                        }
-                    </button>
+                    <button type="button" class="btn btn-primary" disabled="@procesando" @onclick="ConfirmarEntrega">Confirmar entrega</button>
                 </div>
 
             </div>
@@ -568,7 +557,7 @@
 
         if (ventaEntrega == null)
         {
-            toastService.ShowError("Esta venta no está disponible para entrega.");
+            toastService.ShowError("Esta venta no está disponible para entrega");
             await CargarHistorial();
         }
     }
@@ -592,16 +581,16 @@
             if (ventaActualizada != null && (ventaActualizada.Estado == "Entregado" || ventaActualizada.Estado == "Completado"))
             {
                 ventaEntrega = null;
-                toastService.ShowSuccess("La entrega se encuentra registrada correctamente.");
+                toastService.ShowSuccess("La entrega se encuentra registrada correctamente");
             }
             else
             {
-                toastService.ShowError("No fue posible registrar la entrega.");
+                toastService.ShowError("No fue posible registrar la entrega");
             }
         }
         catch (Exception)
         {
-            toastService.ShowError("Ocurrió un error al registrar la entrega. Actualice el historial para verificar su estado.");
+            toastService.ShowError("Ocurrió un error al registrar la entrega. Actualice el historial para verificar su estado");
         }
         finally
         {

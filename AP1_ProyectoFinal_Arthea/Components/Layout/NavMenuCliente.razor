@@ -131,6 +131,20 @@
         ultimoUsuarioId = userId;
     }
 
-    private void AlternarMenu(string menu) => menuAbierto = menuAbierto == menu ? null : menu;
-    private void CerrarMenu() => menuAbierto = null;
+    private void AlternarMenu(string menu)
+    {
+        if (menuAbierto == menu)
+        {
+            menuAbierto = null;
+        }
+        else
+        {
+            menuAbierto = menu;
+        }
+    }
+
+    private void CerrarMenu()
+    {
+        menuAbierto = null;
+    }
 }

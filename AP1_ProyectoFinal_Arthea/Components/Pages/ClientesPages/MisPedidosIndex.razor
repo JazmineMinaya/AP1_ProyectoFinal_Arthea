@@ -3,8 +3,6 @@
 @attribute [Authorize(Roles = "Cliente")]
 
 @using AP1_ProyectoFinal_Arthea.Data.DTOs
-@using System.Globalization
-@using System.Security.Claims
 
 @inject PedidosService pedidosService
 @inject ToastService toastService
@@ -188,18 +186,7 @@
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CerrarModalRecepcion">Cancelar</button>
-
-                    <button type="button" class="btn btn-primary" disabled="@procesando" @onclick="ConfirmarRecepcion">
-                        @if (procesando)
-                        {
-                            <span class="spinner-border spinner-border-sm me-1"></span>
-                            <span>Procesando...</span>
-                        }
-                        else
-                        {
-                            <span>Confirmar recepción</span>
-                        }
-                    </button>
+                    <button type="button" class="btn btn-primary" disabled="@procesando" @onclick="ConfirmarRecepcion">Confirmar recepción</button>
                 </div>
 
             </div>
@@ -355,14 +342,14 @@
                         {
                             <div class="pedidos-completado mt-3">
                                 <i class="bi bi-check-circle"></i>
-                                <span>La recepción de este artículo ha sido confirmada. La operación se encuentra completada.</span>
+                                <span>La recepción de este artículo ha sido confirmada. La operación se encuentra completada</span>
                             </div>
                         }
                         else if (pedidoSeleccionado.Estado == "EnProceso")
                         {
                             <div class="pedidos-aviso mt-3">
                                 <i class="bi bi-info-circle"></i>
-                                <span>El artículo se encuentra en proceso de preparación o entrega.</span>
+                                <span>El artículo se encuentra en proceso de preparación o entrega</span>
                             </div>
                         }
                     </div>
@@ -522,7 +509,7 @@
 
         if (pedido == null || !PuedeConfirmar(pedido))
         {
-            toastService.ShowError("Este artículo no está disponible para confirmar su recepción.");
+            toastService.ShowError("Este artículo no está disponible para confirmar su recepción");
             await CargarPedidos();
             AplicarFiltros();
             return;
@@ -549,16 +536,16 @@
             if (PedidosCliente.Any(p => p.DetalleId == detalleId && p.Estado == "Completado"))
             {
                 pedidoRecepcion = null;
-                toastService.ShowSuccess("Recepción confirmada correctamente.");
+                toastService.ShowSuccess("Recepción confirmada correctamente");
             }
             else
             {
-                toastService.ShowError("No fue posible confirmar la recepción.");
+                toastService.ShowError("No fue posible confirmar la recepción");
             }
         }
         catch (Exception)
         {
-            toastService.ShowError("Ocurrió un error al confirmar la recepción.");
+            toastService.ShowError("Ocurrió un error al confirmar la recepción");
         }
         finally
         {
