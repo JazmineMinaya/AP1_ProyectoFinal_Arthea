@@ -95,7 +95,7 @@ public class PedidosService(
 
         var obras = pedido.PedidosDetalle.Where(d => d.ObraId.HasValue).ToList();
         var servicios = pedido.PedidosDetalle.Where(d => d.ServicioId.HasValue).ToList();
-        var ahora = DateTime.UtcNow;
+        var ahora = DateTime.Now;
 
         if (obras.Any() && servicios.Any())
         {
@@ -491,14 +491,14 @@ public class PedidosService(
         if (!await PuedeResponderDetalle(contexto, detalle, usuarioId))
             return Result.Success(false);
 
-        if (DateTime.UtcNow >= detalle.Pedido.FechaLimiteAprobacion)
+        if (DateTime.Now >= detalle.Pedido.FechaLimiteAprobacion)
         {
             await FinalizarAprobaciones(detalle.PedidoId);
             return Result.Success(false);
         }
 
         detalle.Estado = "Aprobado";
-        detalle.FechaRespuesta = DateTime.UtcNow;
+        detalle.FechaRespuesta = DateTime.Now;
         detalle.MotivoRechazo = null;
 
         var aprobado = await contexto.SaveChangesAsync() > 0;
@@ -527,7 +527,7 @@ public class PedidosService(
         if (!await PuedeResponderDetalle(contexto, detalle, usuarioId))
             return Result.Success(false);
 
-        if (DateTime.UtcNow >= detalle.Pedido.FechaLimiteAprobacion)
+        if (DateTime.Now >= detalle.Pedido.FechaLimiteAprobacion)
         {
             await FinalizarAprobaciones(detalle.PedidoId);
             return Result.Success(false);
@@ -535,7 +535,7 @@ public class PedidosService(
 
         detalle.Estado = "Rechazado";
         detalle.MotivoRechazo = motivo.Trim();
-        detalle.FechaRespuesta = DateTime.UtcNow;
+        detalle.FechaRespuesta = DateTime.Now;
 
         var rechazado = await contexto.SaveChangesAsync() > 0;
 
@@ -556,7 +556,7 @@ public class PedidosService(
         if (pedido == null || pedido.Estado != "Pendiente" || pedido.FechaConfirmacion == null)
             return Result.Success(false);
 
-        var ahora = DateTime.UtcNow;
+        var ahora = DateTime.Now;
         var servicios = pedido.PedidosDetalle.Where(d => d.ServicioId.HasValue).ToList();
 
         if (!servicios.Any())
@@ -600,7 +600,7 @@ public class PedidosService(
         await using var contexto = await contextFactory.CreateDbContextAsync();
 
         var pedidosIds = await contexto.Pedidos
-            .Where(p => p.Estado == "Pendiente" && p.FechaConfirmacion != null && p.FechaLimiteAprobacion <= DateTime.UtcNow)
+            .Where(p => p.Estado == "Pendiente" && p.FechaConfirmacion != null && p.FechaLimiteAprobacion <= DateTime.Now)
             .Select(p => p.PedidoId)
             .ToListAsync();
 
@@ -679,11 +679,11 @@ public class PedidosService(
 
         pedido.Estado = "EnProceso";
         pedido.EstadoPago = "Pagado";
-        pedido.FechaPago = DateTime.UtcNow;
+        pedido.FechaPago = DateTime.Now;
 
         pedido.Factura = new Facturas
         {
-            Fecha = DateTime.UtcNow,
+            Fecha = DateTime.Now,
             NumeroFactura = $"ART-{pedido.PedidoId:D6}-{Guid.NewGuid():N}",
             Total = total,
             Estado = "Pagada"
@@ -717,7 +717,7 @@ public class PedidosService(
             return Result.Success(false);
 
         detalle.Estado = "Entregado";
-        detalle.FechaEntrega = DateTime.UtcNow;
+        detalle.FechaEntrega = DateTime.Now;
 
         ActualizarEstadoPedido(detalle.Pedido);
 
@@ -754,7 +754,7 @@ public class PedidosService(
             return Result.Success(false);
 
         detalle.Estado = "Completado";
-        detalle.FechaCompletado = DateTime.UtcNow;
+        detalle.FechaCompletado = DateTime.Now;
 
         ActualizarEstadoPedido(detalle.Pedido);
 
@@ -781,7 +781,7 @@ public class PedidosService(
         if (detalles.All(d => d.Estado == "Completado"))
         {
             pedido.Estado = "Completado";
-            pedido.FechaRecepcion = DateTime.UtcNow;
+            pedido.FechaRecepcion = DateTime.Now;
         }
         else if (detalles.All(d => d.Estado == "Entregado" || d.Estado == "Completado"))
         {
@@ -831,7 +831,7 @@ public class PedidosService(
             return Result.Success(false);
 
         pedido.Estado = "Entregado";
-        pedido.FechaRecepcion = DateTime.UtcNow;
+        pedido.FechaRecepcion = DateTime.Now;
 
         return Result.Success(await contexto.SaveChangesAsync() > 0);
     }
@@ -855,7 +855,7 @@ public class PedidosService(
             return Result.Success(false);
 
         pedido.Estado = "Completado";
-        pedido.FechaRecepcion = DateTime.UtcNow;
+        pedido.FechaRecepcion = DateTime.Now;
 
         return Result.Success(await contexto.SaveChangesAsync() > 0);
     }
@@ -873,7 +873,7 @@ public class PedidosService(
             return Result.Success(false);
 
         pedido.Estado = "Cancelado";
-        pedido.FechaCancelacion = DateTime.UtcNow;
+        pedido.FechaCancelacion = DateTime.Now;
         pedido.MotivoCancelacion = motivo.Trim();
 
         return Result.Success(await contexto.SaveChangesAsync() > 0);
@@ -889,7 +889,7 @@ public class PedidosService(
             return Result.Success(false);
 
         pedido.MontoReembolsado = pedido.Total;
-        pedido.FechaReembolso = DateTime.UtcNow;
+        pedido.FechaReembolso = DateTime.Now;
         pedido.EstadoPago = "Reembolsado";
 
         return Result.Success(await contexto.SaveChangesAsync() > 0);
