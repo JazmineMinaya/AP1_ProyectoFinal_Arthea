@@ -2,21 +2,24 @@ using AP1_ProyectoFinal_Arthea.Components;
 using AP1_ProyectoFinal_Arthea.Context;
 using AP1_ProyectoFinal_Arthea.Models;
 using AP1_ProyectoFinal_Arthea.Services;
+using AP1_ProyectoFinal_Arthea.Hubs;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
 using ApexCharts;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 
 var ConStr = builder.Configuration.GetConnectionString("SqlConStr");
 
 builder.Services.AddDbContextFactory<Contexto>(o => o.UseSqlServer(ConStr, sql => sql.MigrationsAssembly("AP1_ProyectoFinal_Arthea.Data")));
 builder.Services.AddScoped<Contexto>(sp => sp.GetRequiredService<IDbContextFactory<Contexto>>().CreateDbContext());
 
+// Servicios
 builder.Services.AddScoped<AdministradoresService>();
 builder.Services.AddScoped<ArtistasService>();
 builder.Services.AddScoped<ServiciosService>();
@@ -30,6 +33,7 @@ builder.Services.AddScoped<RegistroService>();
 builder.Services.AddScoped<HistorialService>();
 builder.Services.AddHttpContextAccessor();
 
+// Identity
 builder.Services.AddIdentity<Usuarios, IdentityRole>(options =>
 {
     options.User.RequireUniqueEmail = true;
@@ -37,9 +41,20 @@ builder.Services.AddIdentity<Usuarios, IdentityRole>(options =>
 .AddEntityFrameworkStores<Contexto>()
 .AddDefaultTokenProviders();
 
+// Autenticación de notificaciones
+builder.Services.AddDataProtection();
+
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, NotificacionesAuthenticationHandler>("Notificaciones", options => { });
+
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddBlazorBootstrap();
 builder.Services.AddApexCharts();
+
+// SignalR y notificaciones
+builder.Services.AddSignalR();
+builder.Services.AddScoped<NotificacionesService>();
+builder.Services.AddScoped<INotificacionesTiempoReal, NotificacionesTiempoReal>();
 
 var app = builder.Build();
 
@@ -59,9 +74,9 @@ app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
-app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
+app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
+// Inicio de sesión
 app.MapPost("/auth/login", async (HttpContext http, UserManager<Usuarios> userManager, SignInManager<Usuarios> signInManager) =>
 {
     var formulario = await http.Request.ReadFormAsync();
@@ -84,6 +99,7 @@ app.MapPost("/auth/login", async (HttpContext http, UserManager<Usuarios> userMa
     return Results.LocalRedirect("/inicio");
 });
 
+// Cierre de sesión
 app.MapPost("/CerrarSesion", async (SignInManager<Usuarios> signInManager) =>
 {
     await signInManager.SignOutAsync();
@@ -97,5 +113,8 @@ app.MapPost("/auth/visitante", async (SignInManager<Usuarios> signInManager, Htt
     await signInManager.SignOutAsync();
     return Results.Redirect("/inicio");
 }).AllowAnonymous();
+
+// Hub de notificaciones
+app.MapHub<NotificacionesHub>("/notificacionesHub");
 
 app.Run();

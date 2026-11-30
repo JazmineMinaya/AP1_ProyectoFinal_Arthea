@@ -1,0 +1,226 @@
+﻿@using Microsoft.AspNetCore.SignalR.Client
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.DataProtection
+@using System.Security.Claims
+
+@inject NotificacionesService notificacionesService
+@inject NavigationManager navigationManager
+@inject IDataProtectionProvider protectionProvider
+
+<div class="notificaciones-contenedor">
+
+    @* Campana *@
+    <button type="button" class="btn-notificaciones" title="Notificaciones" @onclick="AlternarPanel">
+        <i class="bi bi-bell"></i>
+
+        @if (CantidadNoLeidas > 0)
+        {
+            <span class="notificaciones-contador">@CantidadNoLeidas</span>
+        }
+    </button>
+
+    @* Panel de notificaciones *@
+    @if (mostrarPanel)
+    {
+        <div class="notificaciones-panel">
+
+            @* Encabezado *@
+            <div class="notificaciones-encabezado">
+                <h6>Notificaciones</h6>
+                <button type="button" class="notificaciones-cerrar" @onclick="CerrarPanel">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            @* Acciones *@
+            @if (CantidadNoLeidas > 0)
+            {
+                <div class="notificaciones-acciones">
+                    <button type="button" @onclick="MarcarTodasLeidas">
+                        Marcar todas como leídas
+                    </button>
+                </div>
+            }
+
+            @* Listado *@
+            <div class="notificaciones-listado">
+                @if (!ListadoNotificaciones.Any())
+                {
+                    <div class="notificaciones-vacio">
+                        <i class="bi bi-bell-slash"></i>
+                        <p>No tienes notificaciones</p>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var notificacion in ListadoNotificaciones)
+                    {
+                        <button type="button" @key="notificacion.NotificacionId" class="notificacion-item @(notificacion.Leida ? "leida" : "no-leida")" @onclick="() => MarcarLeida(notificacion)">
+
+                            <div class="notificacion-icono">
+                                <i class="bi bi-bell-fill"></i>
+                            </div>
+
+                            <div class="notificacion-contenido">
+                                <strong>@notificacion.Titulo</strong>
+                                <p>@notificacion.Mensaje</p>
+                                <small>@notificacion.Fecha.ToString("dd/MM/yyyy hh:mm tt")</small>
+                            </div>
+
+                            @if (!notificacion.Leida)
+                            {
+                                <span class="notificacion-punto"></span>
+                            }
+                        </button>
+                    }
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private HubConnection? hubConnection;
+    private List<Notificaciones> ListadoNotificaciones { get; set; } = new();
+
+    private string? UsuarioId;
+    private int CantidadNoLeidas;
+    private bool mostrarPanel;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return;
+
+        var estado = await AuthenticationStateTask;
+
+        if (estado.User.Identity?.IsAuthenticated != true)
+            return;
+
+        UsuarioId = estado.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(UsuarioId))
+            return;
+
+        await CargarNotificaciones();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || string.IsNullOrWhiteSpace(UsuarioId))
+            return;
+
+        await ConectarSignalR();
+    }
+
+    private async Task ConectarSignalR()
+    {
+        if (string.IsNullOrWhiteSpace(UsuarioId))
+            return;
+
+        try
+        {
+            hubConnection = new HubConnectionBuilder()
+                .WithUrl(navigationManager.ToAbsoluteUri("/notificacionesHub"), options =>
+                {
+                    options.AccessTokenProvider = GenerarToken;
+                })
+                .WithAutomaticReconnect()
+                .Build();
+
+            hubConnection.On("RecibirNotificacion", RecibirNotificacion);
+
+            hubConnection.Reconnected += async connectionId =>
+            {
+                await RecibirNotificacion();
+            };
+
+            await hubConnection.StartAsync();
+            await RecibirNotificacion();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error de SignalR: {ex.Message}");
+        }
+    }
+
+    private async Task<string?> GenerarToken()
+    {
+        if (AuthenticationStateTask is null)
+            return null;
+
+        var estado = await AuthenticationStateTask;
+        var usuarioId = estado.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (estado.User.Identity?.IsAuthenticated != true || string.IsNullOrWhiteSpace(usuarioId))
+            return null;
+
+        var protector = protectionProvider.CreateProtector("Arthea.Notificaciones").ToTimeLimitedDataProtector();
+
+        return protector.Protect(usuarioId, TimeSpan.FromMinutes(5));
+    }
+
+    private async Task RecibirNotificacion()
+    {
+        await InvokeAsync(async () =>
+        {
+            await CargarNotificaciones();
+            StateHasChanged();
+        });
+    }
+
+    private async Task CargarNotificaciones()
+    {
+        if (string.IsNullOrWhiteSpace(UsuarioId))
+            return;
+
+        ListadoNotificaciones = await notificacionesService.GetList(UsuarioId);
+        CantidadNoLeidas = ListadoNotificaciones.Count(n => !n.Leida);
+    }
+
+    private async Task AlternarPanel()
+    {
+        mostrarPanel = !mostrarPanel;
+
+        if (mostrarPanel)
+        {
+            await CargarNotificaciones();
+        }
+    }
+
+    private void CerrarPanel()
+    {
+        mostrarPanel = false;
+    }
+
+    private async Task MarcarLeida(Notificaciones notificacion)
+    {
+        if (string.IsNullOrWhiteSpace(UsuarioId) || notificacion.Leida)
+            return;
+
+        await notificacionesService.MarcarLeida(notificacion.NotificacionId, UsuarioId);
+        await CargarNotificaciones();
+    }
+
+    private async Task MarcarTodasLeidas()
+    {
+        if (string.IsNullOrWhiteSpace(UsuarioId))
+            return;
+
+        await notificacionesService.MarcarTodasLeidas(UsuarioId);
+        await CargarNotificaciones();
+    }
+
+    public async Task DesconectarSignalR()
+    {
+        if (hubConnection is not null)
+        {
+            await hubConnection.StopAsync();
+            await hubConnection.DisposeAsync();
+            hubConnection = null;
+        }
+    }
+}

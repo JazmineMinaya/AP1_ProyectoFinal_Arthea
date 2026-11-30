@@ -19,6 +19,7 @@ public class Contexto : IdentityDbContext<Usuarios>
     public DbSet<Facturas> Facturas { get; set; }
     public DbSet<Portafolios> Portafolios { get; set; }
     public DbSet<PortafoliosDetalle> PortafoliosDetalle { get; set; }
+    public DbSet<Notificaciones> Notificaciones { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -83,5 +84,11 @@ public class Contexto : IdentityDbContext<Usuarios>
             .WithMany(p => p.PortafoliosDetalle)
             .HasForeignKey(d => d.PortafolioId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Notificaciones>()
+            .HasOne(n => n.Usuario)
+            .WithMany()
+            .HasForeignKey(n => n.UsuarioId)
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }

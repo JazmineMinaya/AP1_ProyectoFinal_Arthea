@@ -10,7 +10,8 @@ namespace AP1_ProyectoFinal_Arthea.Services;
 
 public class PedidosService(
     IDbContextFactory<Contexto> contextFactory,
-    UserManager<Usuarios> userManager
+    UserManager<Usuarios> userManager,
+    NotificacionesService notificacionesService
 ) : IServiceResult<Pedidos, int>
 {
     public async Task<Result> Guardar(Pedidos pedido)
@@ -162,7 +163,21 @@ public class PedidosService(
         var confirmado = await contexto.SaveChangesAsync() > 0;
 
         if (confirmado)
+        {
             await transaccion.CommitAsync();
+
+            foreach (var detalle in servicios)
+            {
+                await NotificarArtista(detalle, "Nueva solicitud de servicio",
+                    $"Has recibido una nueva solicitud de servicio en el pedido #{detalle.PedidoId}. Tienes 24 horas para responder.");
+            }
+
+            if (obras.Any())
+            {
+                await Notificar(pedido.UsuarioId, "Pedido pendiente de pago",
+                    $"El pedido #{pedido.PedidoId} está disponible para realizar el pago.", pedido.PedidoId);
+            }
+        }
 
         return Result.Success(confirmado);
     }
@@ -471,7 +486,21 @@ public class PedidosService(
         var confirmado = await contexto.SaveChangesAsync() > 0;
 
         if (confirmado)
+        {
             await transaccion.CommitAsync();
+
+            foreach (var detalle in servicios)
+            {
+                await NotificarArtista(detalle, "Nueva solicitud de servicio",
+                    $"Has recibido una nueva solicitud de servicio en el pedido #{detalle.PedidoId}. Tienes 24 horas para responder.");
+            }
+
+            if (obras.Any())
+            {
+                await Notificar(pedido.UsuarioId, "Pedido pendiente de pago",
+                    $"El pedido #{pedido.PedidoId} está disponible para realizar el pago.", pedido.PedidoId);
+            }
+        }
 
         return Result.Success(confirmado);
     }
@@ -504,7 +533,12 @@ public class PedidosService(
         var aprobado = await contexto.SaveChangesAsync() > 0;
 
         if (aprobado)
+        {
+            await Notificar(detalle.Pedido.UsuarioId, "Solicitud aprobada",
+                $"Un servicio del pedido #{detalle.PedidoId} ha sido aprobado.", detalle.PedidoId);
+
             await FinalizarAprobaciones(detalle.PedidoId);
+        }
 
         return Result.Success(aprobado);
     }
@@ -540,7 +574,12 @@ public class PedidosService(
         var rechazado = await contexto.SaveChangesAsync() > 0;
 
         if (rechazado)
+        {
+            await Notificar(detalle.Pedido.UsuarioId, "Solicitud rechazada",
+                $"Un servicio del pedido #{detalle.PedidoId} ha sido rechazado. Motivo: {detalle.MotivoRechazo}", detalle.PedidoId);
+
             await FinalizarAprobaciones(detalle.PedidoId);
+        }
 
         return Result.Success(rechazado);
     }
@@ -592,7 +631,23 @@ public class PedidosService(
             pedido.MotivoCancelacion = "Ningún servicio quedó aprobado";
         }
 
-        return Result.Success(await contexto.SaveChangesAsync() > 0);
+        var actualizado = await contexto.SaveChangesAsync() > 0;
+
+        if (actualizado)
+        {
+            if (pedido.Estado == "PendientePago")
+            {
+                await Notificar(pedido.UsuarioId, "Pedido disponible para pago",
+                    $"El pedido #{pedido.PedidoId} está disponible para realizar el pago.", pedido.PedidoId);
+            }
+            else if (pedido.Estado == "Cancelado")
+            {
+                await Notificar(pedido.UsuarioId, "Pedido cancelado",
+                    $"El pedido #{pedido.PedidoId} fue cancelado porque ningún servicio quedó aprobado.", pedido.PedidoId);
+            }
+        }
+
+        return Result.Success(actualizado);
     }
 
     public async Task<Result> ActualizarVencidos()
@@ -692,7 +747,18 @@ public class PedidosService(
         var pagado = await contexto.SaveChangesAsync() > 0;
 
         if (pagado)
+        {
             await transaccion.CommitAsync();
+
+            await Notificar(pedido.UsuarioId, "Pago confirmado",
+                $"El pago del pedido #{pedido.PedidoId} se ha registrado correctamente.", pedido.PedidoId);
+
+            foreach (var detalle in detallesAprobados)
+            {
+                await NotificarArtista(detalle, "Nuevo pago recibido",
+                    $"Se ha confirmado el pago de un artículo del pedido #{pedido.PedidoId}. Ya puedes proceder con su entrega.");
+            }
+        }
 
         return Result.Success(pagado);
     }
@@ -723,8 +789,13 @@ public class PedidosService(
 
         var entregado = await contexto.SaveChangesAsync() > 0;
 
-        if (entregado)
+        if(entregado)
+        {
             await transaccion.CommitAsync();
+
+            await Notificar(detalle.Pedido.UsuarioId, "Artículo entregado",
+                $"Un artículo del pedido #{detalle.PedidoId} ha sido entregado. Confirma su recepción.", detalle.PedidoId);
+        }
 
         return Result.Success(entregado);
     }
@@ -761,7 +832,12 @@ public class PedidosService(
         var completado = await contexto.SaveChangesAsync() > 0;
 
         if (completado)
+        {
             await transaccion.CommitAsync();
+
+            await NotificarArtista(detalle, "Recepción confirmada",
+                $"El comprador ha confirmado la recepción de un artículo del pedido #{detalle.PedidoId}.");
+        }
 
         return Result.Success(completado);
     }
@@ -876,7 +952,15 @@ public class PedidosService(
         pedido.FechaCancelacion = DateTime.Now;
         pedido.MotivoCancelacion = motivo.Trim();
 
-        return Result.Success(await contexto.SaveChangesAsync() > 0);
+        var cancelado = await contexto.SaveChangesAsync() > 0;
+
+        if (cancelado)
+        {
+            await Notificar(pedido.UsuarioId, "Pedido cancelado",
+                $"El pedido #{pedido.PedidoId} ha sido cancelado. Motivo: {pedido.MotivoCancelacion}", pedido.PedidoId);
+        }
+
+        return Result.Success(cancelado);
     }
 
     public async Task<Result> ConfirmarReembolso(int pedidoId)
@@ -892,7 +976,15 @@ public class PedidosService(
         pedido.FechaReembolso = DateTime.Now;
         pedido.EstadoPago = "Reembolsado";
 
-        return Result.Success(await contexto.SaveChangesAsync() > 0);
+        var reembolsado = await contexto.SaveChangesAsync() > 0;
+
+        if (reembolsado)
+        {
+            await Notificar(pedido.UsuarioId, "Reembolso confirmado",
+                $"Se ha registrado el reembolso del pedido #{pedido.PedidoId}.", pedido.PedidoId);
+        }
+
+        return Result.Success(reembolsado);
     }
 
     private async Task<bool> PuedeResponderDetalle(Contexto contexto, PedidosDetalle detalle, string usuarioId)
@@ -1034,5 +1126,53 @@ public class PedidosService(
             p.PedidoId == pedidoId &&
             p.EstadoPago == "Pagado" &&
             p.Factura != null);
+    }
+
+    private async Task<string?> ObtenerUsuarioArtista(PedidosDetalle detalle)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        if (detalle.ServicioId.HasValue)
+        {
+            return await contexto.Servicios
+                .Where(s => s.ServicioId == detalle.ServicioId)
+                .Select(s => s.Artista!.UsuarioId)
+                .FirstOrDefaultAsync();
+        }
+
+        if (detalle.ObraId.HasValue)
+        {
+            return await contexto.Obras
+                .Where(o => o.ObraId == detalle.ObraId)
+                .Select(o => o.Artista!.UsuarioId)
+                .FirstOrDefaultAsync();
+        }
+
+        return null;
+    }
+
+    private async Task Notificar(string? usuarioId, string titulo, string mensaje, int pedidoId)
+    {
+        try
+        {
+            await notificacionesService.Enviar(usuarioId, titulo, mensaje, pedidoId);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al enviar notificación: {ex.Message}");
+        }
+    }
+
+    private async Task NotificarArtista(PedidosDetalle detalle, string titulo, string mensaje)
+    {
+        try
+        {
+            var usuarioId = await ObtenerUsuarioArtista(detalle);
+            await Notificar(usuarioId, titulo, mensaje, detalle.PedidoId);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al notificar al artista: {ex.Message}");
+        }
     }
 }
