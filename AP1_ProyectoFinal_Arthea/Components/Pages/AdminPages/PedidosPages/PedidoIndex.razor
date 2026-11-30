@@ -4,6 +4,7 @@
 
 @inject PedidosService pedidosService
 @inject ToastService toastService
+@inject NavigationManager navigationManager
 
 <PageTitle>Pedidos</PageTitle>
 
@@ -34,7 +35,7 @@
                     <InputSelect class="form-select" @bind-Value="Filtro">
                         <option value="" disabled>Elija una opción</option>
                         <option value="PedidoId">PedidoId</option>
-                        <option value="Cliente">Cliente</option>
+                        <option value="Comprador">Comprador</option>
                         <option value="Estado">Estado</option>
                         <option value="EstadoPago">Estado de Pago</option>
                         <option value="Fecha">Fecha</option>
@@ -56,12 +57,12 @@
                 <div class="row mt-3">
                     <div class="col-3">
                         <label class="col-form-label"><strong>Desde</strong></label>
-                        <InputDate class="form-control" @bind-Value="Desde"></InputDate>
+                        <InputDate class="form-control" @bind-Value="Desde" />
                     </div>
 
                     <div class="col-3">
                         <label class="col-form-label"><strong>Hasta</strong></label>
-                        <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
+                        <InputDate class="form-control" @bind-Value="Hasta" />
                     </div>
                 </div>
 
@@ -71,12 +72,8 @@
 
                         <PropertyColumn Property="p => p.PedidoId" Title="PedidoId" Sortable="true" />
 
-                        <TemplateColumn Title="Cliente" Sortable="true" SortBy="GridSort<Pedidos>.ByAscending(p => p.Usuario!.Nombres)">
-                            @{
-                                var usuario = context.Usuario ?? context.Cliente?.Usuario;
-                                var nombre = $"{usuario?.Nombres} {usuario?.Apellidos}".Trim();
-                            }
-                            @(string.IsNullOrWhiteSpace(nombre) ? "Usuario no encontrado" : nombre)
+                        <TemplateColumn Title="Comprador" Sortable="true" SortBy="GridSort<Pedidos>.ByAscending(p => p.Usuario == null ? (p.Cliente == null || p.Cliente.Usuario == null ? string.Empty : p.Cliente.Usuario.Nombres) : p.Usuario.Nombres)">
+                            @NombreComprador(context)
                         </TemplateColumn>
 
                         <PropertyColumn Property="p => p.Fecha" Title="Fecha" Format="dd/MM/yyyy" Sortable="true" />
@@ -85,13 +82,7 @@
 
                         <TemplateColumn Title="Estado" Sortable="true" SortBy="GridSort<Pedidos>.ByAscending(p => p.Estado)">
                             <span class="estado-pedido @context.Estado.ToLower().Replace(" ", "-")">
-                                @(context.Estado switch
-                                {
-                                    "PendientePago" => "Pendiente de pago",
-                                    "PendienteAprobacion" => "Pendiente",
-                                    "EnProceso" => "En proceso",
-                                    _ => context.Estado
-                                })
+                                @NombreEstado(context)
                             </span>
                         </TemplateColumn>
 
@@ -107,37 +98,44 @@
                             }
 
                             <div class="d-flex flex-column gap-1">
-                                @if (pendientes > 0)
-                                {
-                                    <span class="aprobacion-pendiente">Pendientes: @pendientes</span>
-                                }
-                                @if (aprobados > 0)
-                                {
-                                    <span class="aprobacion-aprobada">Aprobados: @aprobados</span>
-                                }
-                                @if (rechazados > 0)
-                                {
-                                    <span class="aprobacion-rechazada">Rechazados: @rechazados</span>
-                                }
-                                @if (vencidos > 0)
-                                {
-                                    <span class="aprobacion-vencida">Vencidos: @vencidos</span>
-                                }
-                                @if (enProceso > 0)
-                                {
-                                    <span class="aprobacion-proceso">En proceso: @enProceso</span>
-                                }
-                                @if (entregados > 0)
-                                {
-                                    <span class="aprobacion-entregada">Entregados: @entregados</span>
-                                }
-                                @if (completados > 0)
-                                {
-                                    <span class="aprobacion-completada">Completados: @completados</span>
-                                }
                                 @if (!context.PedidosDetalle.Any(d => d.ServicioId.HasValue))
                                 {
                                     <span class="text-muted">No aplica</span>
+                                }
+                                else if (PuedeModificar(context))
+                                {
+                                    <span class="aprobacion-pendiente">Sin confirmar</span>
+                                }
+                                else
+                                {
+                                    @if (pendientes > 0)
+                                    {
+                                        <span class="aprobacion-pendiente">Pendientes: @pendientes</span>
+                                    }
+                                    @if (aprobados > 0)
+                                    {
+                                        <span class="aprobacion-aprobada">Aprobados: @aprobados</span>
+                                    }
+                                    @if (rechazados > 0)
+                                    {
+                                        <span class="aprobacion-rechazada">Rechazados: @rechazados</span>
+                                    }
+                                    @if (vencidos > 0)
+                                    {
+                                        <span class="aprobacion-vencida">Vencidos: @vencidos</span>
+                                    }
+                                    @if (enProceso > 0)
+                                    {
+                                        <span class="aprobacion-proceso">En proceso: @enProceso</span>
+                                    }
+                                    @if (entregados > 0)
+                                    {
+                                        <span class="aprobacion-entregada">Entregados: @entregados</span>
+                                    }
+                                    @if (completados > 0)
+                                    {
+                                        <span class="aprobacion-completada">Completados: @completados</span>
+                                    }
                                 }
                             </div>
                         </TemplateColumn>
@@ -147,10 +145,24 @@
                         </TemplateColumn>
 
                         <TemplateColumn Title="Opciones" Align="Align.Center">
-                            @if (context.Estado == "Pendiente" && context.EstadoPago == "Pendiente" && context.FechaConfirmacion == null)
-                            {
-                                <a href="/Pedidos/Edit/@context.PedidoId" class="btn btn-outline-primary bi bi-pencil-square" title="Modificar pedido"></a>
-                            }
+                            <div class="opciones-pedido">
+
+                                @if (PuedeModificar(context))
+                                {
+                                    <a href="/Pedidos/Edit/@context.PedidoId" class="btn btn-outline-primary bi bi-pencil-square" title="Modificar pedido"></a>
+                                    <button type="button" class="btn btn-outline-primary bi bi-check2-square" title="Confirmar pedido" disabled="@procesando" @onclick="() => SolicitarConfirmacion(context)"></button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-outline-primary bi bi-eye" title="Visualizar pedido" disabled="@procesando" @onclick="() => Visualizar(context.PedidoId)"></button>
+                                }
+
+                                @if (PuedePagar(context))
+                                {
+                                    <button type="button" class="btn btn-outline-primary bi bi-credit-card" title="Pagar pedido" disabled="@procesando" @onclick="() => SolicitarPago(context)"></button>
+                                }
+
+                            </div>
                         </TemplateColumn>
 
                     </QuickGrid>
@@ -167,20 +179,486 @@
     </div>
 </div>
 
+@* Modal de confirmación del pedido *@
+@if (pedidoConfirmar is not null)
+{
+    <div class="modal show d-block facturacion-modal-animado" id="confirmarPedidoModal" tabindex="-1" aria-labelledby="confirmarPedidoModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmarPedidoModalLabel">Confirmar pedido</h5>
+                    <button type="button" class="btn-close" disabled="@procesando" @onclick="CancelarConfirmacion"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p>¿Desea confirmar el pedido <strong>#@pedidoConfirmar.PedidoId</strong>?</p>
+
+                    <div class="facturacion-modal-detalle">
+                        <div>
+                            <span>Comprador</span>
+                            <strong>@NombreComprador(pedidoConfirmar)</strong>
+                        </div>
+
+                        <div>
+                            <span>Obras</span>
+                            <strong>@pedidoConfirmar.PedidosDetalle.Where(d => d.ObraId.HasValue).Sum(d => d.Cantidad)</strong>
+                        </div>
+
+                        <div>
+                            <span>Servicios</span>
+                            <strong>@pedidoConfirmar.PedidosDetalle.Count(d => d.ServicioId.HasValue)</strong>
+                        </div>
+
+                        <div class="facturacion-modal-total">
+                            <span>Total</span>
+                            <strong>@pedidoConfirmar.Total.ToString("C", CulturaRD)</strong>
+                        </div>
+                    </div>
+
+                    @if (pedidoConfirmar.PedidosDetalle.Any(d => d.ObraId.HasValue) && pedidoConfirmar.PedidosDetalle.Any(d => d.ServicioId.HasValue))
+                    {
+                        <p class="facturacion-modal-aviso">Las obras estarán disponibles para el pago. Los servicios se registrarán en un pedido independiente y serán enviados a los artistas para su aprobación.</p>
+                    }
+                    else if (pedidoConfirmar.PedidosDetalle.Any(d => d.ServicioId.HasValue))
+                    {
+                        <p class="facturacion-modal-aviso">Los servicios serán enviados a los artistas para su aprobación antes de realizar el pago.</p>
+                    }
+                    else
+                    {
+                        <p class="facturacion-modal-aviso">Al confirmar el pedido, las obras estarán disponibles para el pago.</p>
+                    }
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CancelarConfirmacion">Cancelar</button>
+                    <button type="button" class="btn btn-confirmar-pago" disabled="@procesando" @onclick="ConfirmarPedido">Confirmar pedido</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop show facturacion-backdrop-animado"></div>
+}
+
+@* Modal de confirmación de pago *@
+@if (pedidoPagar is not null)
+{
+    <div class="modal show d-block facturacion-modal-animado" id="confirmarPagoModal" tabindex="-1" aria-labelledby="confirmarPagoModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmarPagoModalLabel">Confirmar pago</h5>
+                    <button type="button" class="btn-close" disabled="@procesando" @onclick="CancelarPago"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p>¿Desea confirmar el pago del pedido <strong>#@pedidoPagar.PedidoId</strong>?</p>
+
+                    <div class="facturacion-modal-detalle">
+                        <div>
+                            <span>Pedido</span>
+                            <strong>#@pedidoPagar.PedidoId</strong>
+                        </div>
+
+                        <div>
+                            <span>Comprador</span>
+                            <strong>@NombreComprador(pedidoPagar)</strong>
+                        </div>
+
+                        <div>
+                            <span>Artículos</span>
+                            <strong>@pedidoPagar.PedidosDetalle.Count(d => d.Estado == "Aprobado")</strong>
+                        </div>
+
+                        <div class="facturacion-modal-total">
+                            <span>Total a pagar</span>
+                            <strong>@pedidoPagar.Total.ToString("C", CulturaRD)</strong>
+                        </div>
+                    </div>
+
+                    <p class="facturacion-modal-aviso">Al confirmar el pago, se registrará la transacción y se generará el comprobante de facturación.</p>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CancelarPago">Cancelar</button>
+                    <button type="button" class="btn btn-confirmar-pago" disabled="@procesando" @onclick="ConfirmarPago">Confirmar pago</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop show facturacion-backdrop-animado"></div>
+}
+
+@* Modal de comprobante *@
+@if (pedidoPagado is not null)
+{
+    <div class="modal show d-block facturacion-modal-animado" id="comprobantePagoModal" tabindex="-1" aria-labelledby="comprobantePagoModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="comprobantePagoModalLabel">Comprobante de facturación</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarComprobante"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p class="facturacion-comprobante-exito"><i class="bi bi-check-circle"></i> El pago se registró correctamente.</p>
+
+                    <div class="facturacion-modal-detalle">
+                        <div>
+                            <span>Pedido</span>
+                            <strong>#@pedidoPagado.PedidoId</strong>
+                        </div>
+
+                        <div>
+                            <span>Comprador</span>
+                            <strong>@NombreComprador(pedidoPagado)</strong>
+                        </div>
+
+                        <div>
+                            <span>Número de factura</span>
+                            <strong class="facturacion-numero-factura">@pedidoPagado.Factura?.NumeroFactura</strong>
+                        </div>
+
+                        <div>
+                            <span>Fecha de emisión</span>
+                            <strong>@pedidoPagado.Factura?.Fecha.ToString("dd/MM/yyyy")</strong>
+                        </div>
+
+                        <div>
+                            <span>Estado del pago</span>
+                            <strong>@pedidoPagado.EstadoPago</strong>
+                        </div>
+
+                        <div class="facturacion-modal-total">
+                            <span>Total pagado</span>
+                            <strong>@pedidoPagado.Factura?.Total.ToString("C", CulturaRD)</strong>
+                        </div>
+                    </div>
+
+                    <p class="facturacion-modal-aviso">Puede consultar esta transacción y su comprobante en <strong>Historial de Transacciones.</strong></p>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarComprobante">Cerrar</button>
+                    <button type="button" class="btn btn-confirmar-pago" @onclick='() => navigationManager.NavigateTo("/HistorialTransacciones/Index")'>Ver historial</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop show facturacion-backdrop-animado"></div>
+}
+
+@* Modal de visualización *@
+@if (pedidoVisualizar is not null)
+{
+    <div class="modal show d-block facturacion-modal-animado" id="visualizarPedidoModal" tabindex="-1" aria-labelledby="visualizarPedidoModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="visualizarPedidoModalLabel">Detalle de Pedido #@pedidoVisualizar.PedidoId</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarVisualizacion"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    @* Información del pedido *@
+                    <section class="solicitud-seccion">
+                        <h6 class="solicitud-seccion-titulo"><i class="bi bi-person-lines-fill"></i> Información del pedido</h6>
+
+                        <div class="solicitud-datos-grid">
+                            <div class="solicitud-dato">
+                                <span class="solicitud-etiqueta">Comprador</span>
+                                <span class="solicitud-valor">@NombreComprador(pedidoVisualizar)</span>
+                            </div>
+
+                            <div class="solicitud-dato">
+                                <span class="solicitud-etiqueta">Fecha del pedido</span>
+                                <span class="solicitud-valor">@pedidoVisualizar.Fecha.ToString("dd/MM/yyyy hh:mm tt")</span>
+                            </div>
+
+                            <div class="solicitud-dato">
+                                <span class="solicitud-etiqueta">Estado del pedido</span>
+                                <div><span class="solicitud-estado @pedidoVisualizar.Estado.ToLower()">@NombreEstado(pedidoVisualizar)</span></div>
+                            </div>
+
+                            <div class="solicitud-dato">
+                                <span class="solicitud-etiqueta">Estado de pago</span>
+                                <div><span class="solicitud-estado @pedidoVisualizar.EstadoPago.ToLower()">@pedidoVisualizar.EstadoPago</span></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    @* Detalle de artículos *@
+                    <section class="solicitud-seccion">
+                        <h6 class="solicitud-seccion-titulo"><i class="bi bi-palette"></i> Detalle de artículos</h6>
+
+                        <div class="table-responsive">
+                            <table class="table tabla-detalle">
+                                <thead>
+                                    <tr>
+                                        <th>Artículo</th>
+                                        <th>Tipo</th>
+                                        <th>Artista</th>
+                                        <th>Cantidad</th>
+                                        <th>Precio</th>
+                                        <th>Subtotal</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    @foreach (var detalle in pedidoVisualizar.PedidosDetalle)
+                                    {
+                                        var artista = detalle.ObraId.HasValue ? detalle.Obra?.Artista?.Usuario : detalle.Servicio?.Artista?.Usuario;
+
+                                        <tr>
+                                            <td>@NombreArticulo(detalle)</td>
+                                            <td>@(detalle.ObraId.HasValue ? "Obra" : "Servicio")</td>
+                                            <td>@($"{artista?.Nombres} {artista?.Apellidos}".Trim())</td>
+                                            <td>@detalle.Cantidad</td>
+                                            <td>@detalle.Precio.ToString("N2")</td>
+                                            <td>@detalle.Subtotal.ToString("N2")</td>
+                                            <td><span class="solicitud-estado @detalle.Estado.ToLower()">@(detalle.Estado == "EnProceso" ? "En proceso" : detalle.Estado)</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    @* Detalle económico *@
+                    <section class="solicitud-seccion">
+                        <h6 class="solicitud-seccion-titulo"><i class="bi bi-receipt"></i> Detalle económico</h6>
+
+                        <div class="solicitud-economia">
+
+                            @foreach (var detalle in pedidoVisualizar.PedidosDetalle.Where(d => d.Estado != "Rechazado" && d.Estado != "Vencido"))
+                            {
+                                <div class="solicitud-economia-item">
+                                    <span>@NombreArticulo(detalle) × @detalle.Cantidad</span>
+                                    <strong>@detalle.Subtotal.ToString("C", CulturaRD)</strong>
+                                </div>
+                            }
+
+                            <div class="solicitud-economia-total">
+                                <span>Total del pedido</span>
+                                <strong>@pedidoVisualizar.Total.ToString("C", CulturaRD)</strong>
+                            </div>
+                        </div>
+                    </section>
+
+                    @* Entrega y requerimientos *@
+                    @if (pedidoVisualizar.PedidosDetalle.Any(d => d.ServicioId.HasValue))
+                    {
+                        <section class="solicitud-seccion">
+                            <h6 class="solicitud-seccion-titulo"><i class="bi bi-box-seam"></i> Entrega y requerimientos</h6>
+
+                            @foreach (var detalle in pedidoVisualizar.PedidosDetalle.Where(d => d.ServicioId.HasValue))
+                            {
+                                <div class="pedido-servicio-detalle">
+
+                                    <h6 class="pedido-servicio-titulo">@NombreArticulo(detalle)</h6>
+
+                                    <div class="solicitud-dato solicitud-requerimientos">
+                                        <span class="solicitud-etiqueta">Requerimientos</span>
+                                        <div class="solicitud-valor">@(string.IsNullOrWhiteSpace(detalle.Requerimientos) ? "No especificados" : detalle.Requerimientos)</div>
+                                    </div>
+
+                                    <div class="solicitud-datos-grid">
+
+                                        <div class="solicitud-dato">
+                                            <span class="solicitud-etiqueta">Modalidad de entrega</span>
+                                            <span class="solicitud-valor">@detalle.ModalidadEntrega</span>
+                                        </div>
+
+                                        @if (detalle.ModalidadEntrega == "Presencial")
+                                        {
+                                            <div class="solicitud-dato">
+                                                <span class="solicitud-etiqueta">Dirección de entrega</span>
+                                                <span class="solicitud-valor">@detalle.DireccionEntrega</span>
+                                            </div>
+                                        }
+                                        else if (detalle.ModalidadEntrega == "Digital")
+                                        {
+                                            <div class="solicitud-dato">
+                                                <span class="solicitud-etiqueta">Medio de entrega</span>
+                                                <span class="solicitud-valor">@detalle.MedioEntrega</span>
+                                            </div>
+
+                                            <div class="solicitud-dato">
+                                                <span class="solicitud-etiqueta">Contacto de entrega</span>
+                                                <span class="solicitud-valor">@detalle.ContactoEntrega</span>
+                                            </div>
+                                        }
+
+                                        @if (detalle.FechaEntrega.HasValue)
+                                        {
+                                            <div class="solicitud-dato">
+                                                <span class="solicitud-etiqueta">Fecha de entrega</span>
+                                                <span class="solicitud-valor">@detalle.FechaEntrega.Value.ToString("dd/MM/yyyy hh:mm tt")</span>
+                                            </div>
+                                        }
+
+                                        @if (detalle.FechaCompletado.HasValue)
+                                        {
+                                            <div class="solicitud-dato">
+                                                <span class="solicitud-etiqueta">Fecha de recepción</span>
+                                                <span class="solicitud-valor">@detalle.FechaCompletado.Value.ToString("dd/MM/yyyy hh:mm tt")</span>
+                                            </div>
+                                        }
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(detalle.EnlaceReferencia))
+                                    {
+                                        <div class="solicitud-dato mt-3">
+                                            <span class="solicitud-etiqueta">Enlace de referencia</span>
+
+                                            @if (Uri.TryCreate(detalle.EnlaceReferencia, UriKind.Absolute, out var enlace) && (enlace.Scheme == "https" || enlace.Scheme == "http"))
+                                            {
+                                                <a href="@enlace.AbsoluteUri" target="_blank" rel="noopener noreferrer" class="solicitud-enlace"><i class="bi bi-link-45deg"></i> Ver referencia</a>
+                                            }
+                                            else
+                                            {
+                                                <span class="solicitud-valor">@detalle.EnlaceReferencia</span>
+                                            }
+                                        </div>
+                                    }
+
+                                    @if (detalle.Referencias is not null && detalle.Referencias.Any())
+                                    {
+                                        <div class="solicitud-dato mt-3">
+                                            <span class="solicitud-etiqueta">Referencias artísticas</span>
+
+                                            <div class="solicitud-referencias">
+                                                @foreach (var referencia in detalle.Referencias)
+                                                {
+                                                    <div>
+                                                        <img src="@referencia.Imagen" class="solicitud-referencia-imagen" alt="Referencia artística" />
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+
+                                    @if (!string.IsNullOrWhiteSpace(detalle.MotivoRechazo))
+                                    {
+                                        <div class="solicitud-rechazo-detalle mt-3">
+                                            <h6 class="solicitud-rechazo-titulo"><i class="bi bi-exclamation-circle"></i> Motivo del rechazo</h6>
+                                            <p>@detalle.MotivoRechazo</p>
+                                        </div>
+                                    }
+
+                                </div>
+                            }
+                        </section>
+                    }
+
+                    @* Información de facturación *@
+                    @if (pedidoVisualizar.Factura is not null)
+                    {
+                        <section class="solicitud-seccion">
+                            <h6 class="solicitud-seccion-titulo"><i class="bi bi-receipt-cutoff"></i> Información de facturación</h6>
+
+                            <div class="solicitud-datos-grid">
+                                <div class="solicitud-dato">
+                                    <span class="solicitud-etiqueta">Número de factura</span>
+                                    <span class="solicitud-valor">@pedidoVisualizar.Factura.NumeroFactura</span>
+                                </div>
+
+                                <div class="solicitud-dato">
+                                    <span class="solicitud-etiqueta">Fecha de emisión</span>
+                                    <span class="solicitud-valor">@pedidoVisualizar.Factura.Fecha.ToString("dd/MM/yyyy hh:mm tt")</span>
+                                </div>
+
+                                <div class="solicitud-dato">
+                                    <span class="solicitud-etiqueta">Estado de factura</span>
+                                    <div><span class="solicitud-estado @pedidoVisualizar.Factura.Estado.ToLower()">@pedidoVisualizar.Factura.Estado</span></div>
+                                </div>
+
+                                <div class="solicitud-dato">
+                                    <span class="solicitud-etiqueta">Total facturado</span>
+                                    <span class="solicitud-valor">@pedidoVisualizar.Factura.Total.ToString("C", CulturaRD)</span>
+                                </div>
+                            </div>
+                        </section>
+                    }
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarVisualizacion">Cerrar</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop show facturacion-backdrop-animado"></div>
+}
+
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
-
     public List<Pedidos> ListaPedidos { get; set; } = new();
 
     public DateTime? Desde { get; set; }
     public DateTime? Hasta { get; set; }
 
+    private Pedidos? pedidoConfirmar;
+    private Pedidos? pedidoPagar;
+    private Pedidos? pedidoPagado;
+    private Pedidos? pedidoVisualizar;
+
+    private string? administradorId;
+    private bool procesando;
+    private readonly CultureInfo CulturaRD = new("es-DO");
+
     protected override async Task OnInitializedAsync()
     {
-        var resultado = await pedidosService.GetList(p => p.PedidoId > 0);
-        ListaPedidos = resultado.Value ?? new();
+        if (AuthenticationStateTask is not null)
+        {
+            var autenticacion = await AuthenticationStateTask;
+            administradorId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        }
+
+        await CargarPedidos();
     }
+
+    private async Task CargarPedidos()
+    {
+        var resultado = await pedidosService.GetList(p => p.PedidoId > 0);
+        ListaPedidos = (resultado.Value ?? new()).OrderByDescending(p => p.PedidoId).ToList();
+    }
+
+    private bool PuedeModificar(Pedidos pedido) => pedido.Estado == "Pendiente" && pedido.EstadoPago == "Pendiente" && pedido.FechaConfirmacion == null;
+
+    private bool PuedePagar(Pedidos pedido) => pedido.Estado == "PendientePago" && pedido.EstadoPago == "Pendiente" && pedido.FechaConfirmacion != null;
+
+    private string NombreComprador(Pedidos pedido)
+    {
+        var usuario = pedido.Usuario ?? pedido.Cliente?.Usuario;
+        var nombre = $"{usuario?.Nombres} {usuario?.Apellidos}".Trim();
+
+        return string.IsNullOrWhiteSpace(nombre) ? "Usuario no encontrado" : nombre;
+    }
+
+    private string NombreArticulo(PedidosDetalle detalle) => detalle.ObraId.HasValue ? detalle.Obra?.Titulo ?? "Obra no disponible" : detalle.Servicio?.Nombre ?? "Servicio no disponible";
+
+    private string NombreEstado(Pedidos pedido) => pedido.Estado switch
+    {
+        "PendientePago" => "Pendiente de pago",
+        "PendienteAprobacion" => "Pendiente de aprobación",
+        "Pendiente" when pedido.FechaConfirmacion != null => "Pendiente de aprobación",
+        "EnProceso" => "En proceso",
+        _ => pedido.Estado
+    };
 
     private async Task Buscar()
     {
@@ -190,17 +668,22 @@
             var resultado = await pedidosService.GetList(p => p.PedidoId.ToString() == valor);
             ListaPedidos = resultado.Value ?? new();
         }
-        else if (Filtro == "Cliente")
+        else if (Filtro == "Comprador")
         {
             var valor = ValorFiltro.Trim().ToLower();
-            var resultado = await pedidosService.GetList(p => p.Cliente != null && p.Cliente.Usuario != null && (p.Cliente.Usuario.Nombres + " " + p.Cliente.Usuario.Apellidos).ToLower().Contains(valor));
+
+            var resultado = await pedidosService.GetList(p =>
+                (p.Usuario != null && (p.Usuario.Nombres + " " + p.Usuario.Apellidos).ToLower().Contains(valor)) ||
+                (p.Usuario == null && p.Cliente != null && p.Cliente.Usuario != null && (p.Cliente.Usuario.Nombres + " " + p.Cliente.Usuario.Apellidos).ToLower().Contains(valor)));
+
             ListaPedidos = resultado.Value ?? new();
         }
         else if (Filtro == "Estado")
         {
             var valor = ValorFiltro.Trim().ToLower();
-            var resultado = await pedidosService.GetList(p => p.Estado.ToLower().Contains(valor));
-            ListaPedidos = resultado.Value ?? new();
+            var resultado = await pedidosService.GetList(p => p.PedidoId > 0);
+
+            ListaPedidos = (resultado.Value ?? new()).Where(p => NombreEstado(p).ToLower().Contains(valor) || p.Estado.ToLower().Contains(valor)).ToList();
         }
         else if (Filtro == "EstadoPago")
         {
@@ -231,17 +714,144 @@
         else
         {
             toastService.ShowError("Seleccione un filtro");
+            return;
         }
+
+        ListaPedidos = ListaPedidos.OrderByDescending(p => p.PedidoId).ToList();
     }
 
     private async Task Reestablecer()
     {
-        var resultado = await pedidosService.GetList(p => p.PedidoId > 0);
-        ListaPedidos = resultado.Value ?? new();
-
         Filtro = string.Empty;
         ValorFiltro = string.Empty;
         Desde = null;
         Hasta = null;
+
+        await CargarPedidos();
     }
+
+    private void SolicitarConfirmacion(Pedidos pedido)
+    {
+        if (!procesando && PuedeModificar(pedido))
+            pedidoConfirmar = pedido;
+    }
+
+    private void CancelarConfirmacion()
+    {
+        if (!procesando) pedidoConfirmar = null;
+    }
+
+    private async Task ConfirmarPedido()
+    {
+        if (procesando || pedidoConfirmar is null) return;
+
+        procesando = true;
+
+        try
+        {
+            var resultado = await pedidosService.EnviarAprobacion(pedidoConfirmar.PedidoId);
+            bool confirmado = false;
+
+            resultado.OnSuccess(() => { confirmado = true; });
+            resultado.OnFailure(() => { confirmado = false; });
+
+            if (!confirmado)
+            {
+                toastService.ShowError("No se pudo confirmar el pedido");
+                return;
+            }
+
+            pedidoConfirmar = null;
+            await Reestablecer();
+
+            toastService.ShowSuccess("Pedido confirmado correctamente");
+        }
+        catch (Exception)
+        {
+            toastService.ShowError("No fue posible confirmar el pedido");
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private void SolicitarPago(Pedidos pedido)
+    {
+        if (!procesando && PuedePagar(pedido))
+            pedidoPagar = pedido;
+    }
+
+    private void CancelarPago()
+    {
+        if (!procesando) pedidoPagar = null;
+    }
+
+    private async Task ConfirmarPago()
+    {
+        if (procesando || pedidoPagar is null || string.IsNullOrWhiteSpace(administradorId)) return;
+
+        procesando = true;
+
+        try
+        {
+            var pedidoId = pedidoPagar.PedidoId;
+            var realizado = await pedidosService.ConfirmarPagoAdministrador(pedidoId, administradorId);
+
+            if (!realizado)
+            {
+                toastService.ShowError("No se pudo procesar el pago. Verifique el estado y la disponibilidad del pedido");
+                return;
+            }
+
+            pedidoPagar = null;
+
+            var resultado = await pedidosService.Buscar(pedidoId);
+            pedidoPagado = resultado.Value;
+
+            await Reestablecer();
+
+            toastService.ShowSuccess("Pago registrado correctamente");
+        }
+        catch (Exception)
+        {
+            toastService.ShowError("No fue posible completar la operación. Verifique el historial antes de intentar nuevamente");
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private void CerrarComprobante() => pedidoPagado = null;
+
+    private async Task Visualizar(int pedidoId)
+    {
+        if (procesando) return;
+
+        procesando = true;
+
+        try
+        {
+            var resultado = await pedidosService.Buscar(pedidoId);
+
+            if (resultado.Value is null)
+            {
+                toastService.ShowError("Pedido no encontrado");
+                return;
+            }
+
+            pedidoVisualizar = resultado.Value;
+        }
+        catch (Exception)
+        {
+            toastService.ShowError("No fue posible consultar el pedido");
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private void CerrarVisualizacion() => pedidoVisualizar = null;
 }

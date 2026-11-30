@@ -3,129 +3,149 @@
     --arthea-linea: 133px;
 }
 
-/* Título */
-.arthea-pedidos-create .card-title,
-.arthea-pedidos-create .detalle-servicios h5 {
-    font-family: Georgia, "Times New Roman", serif;
-    font-variant: small-caps;
-    letter-spacing: 0.6px;
-    color: #493827;
-}
-
-/* Contenedor de detalles */
-.arthea-pedidos-create .detalle-servicios {
-    border: 1px solid #D8C7AF !important;
-    border-radius: 8px;
-    background-color: #F7F1E8;
-}
-
-/* Etiquetas del picker */
-.arthea-pedidos-create .input-group-text {
-    background-color: #F0E6D9;
-    border-color: #D9CBB9;
-    color: #493827;
-    font-family: Georgia, "Times New Roman", serif;
-}
-
-/* Precio del picker */
-.arthea-pedidos-create .detalle-servicios .input-group > label.form-control {
-    min-width: 60px;
-    display: flex;
-    align-items: center;
-}
-
-/* Botón Agregar */
-.arthea-pedidos-create .detalle-servicios .btn-outline-primary {
-    background-color: #E8D8C0;
-    border: 1px solid #BDA482;
-    color: #493827;
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 16px;
-    white-space: nowrap;
-    padding: 8px 16px;
-    flex-shrink: 0;
-}
-
-    .arthea-pedidos-create .detalle-servicios .btn-outline-primary:hover {
-        background-color: #D7C1A2;
-        border-color: #A68B64;
+    /* Título */
+    .arthea-pedidos-create .card-title,
+    .arthea-pedidos-create .detalle-servicios h5 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-variant: small-caps;
+        letter-spacing: 0.6px;
         color: #493827;
     }
 
-/* Ajustes del picker */
-.arthea-pedidos-create .detalle-servicios .input-group {
-    flex-wrap: wrap;
-    gap: 0;
-}
-
-    .arthea-pedidos-create .detalle-servicios .input-group > .form-select {
-        min-width: 190px;
+    /* Contenedor de detalles */
+    .arthea-pedidos-create .detalle-servicios {
+        border: 1px solid #D8C7AF !important;
+        border-radius: 8px;
+        background-color: #F7F1E8;
     }
 
-    .arthea-pedidos-create .detalle-servicios .input-group > .form-control {
-        min-width: 70px;
+    /* Etiquetas del picker */
+    .arthea-pedidos-create .input-group-text {
+        background-color: #F0E6D9;
+        border-color: #D9CBB9;
+        color: #493827;
+        font-family: Georgia, "Times New Roman", serif;
     }
 
-/* Tabla */
-.arthea-pedidos-create .table {
-    --bs-table-bg: transparent;
-    --bs-table-color: #493827;
-    --bs-table-border-color: #DCCDBA;
-    font-family: Georgia, "Times New Roman", serif;
-}
-
-    .arthea-pedidos-create .table th {
-        font-weight: 600;
+    /* Precio del picker */
+    .arthea-pedidos-create .detalle-servicios .input-group > label.form-control {
+        min-width: 85px;
+        display: flex;
+        align-items: center;
+        background-color: #FBF7F0;
         color: #493827;
     }
 
-    .arthea-pedidos-create .table td {
-        vertical-align: middle;
+    /* Botón Agregar */
+    .arthea-pedidos-create .detalle-servicios .btn-outline-primary {
+        background-color: #E8D8C0;
+        border: 1px solid #BDA482;
+        color: #493827;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 16px;
+        white-space: nowrap;
+        padding: 8px 16px;
+        flex-shrink: 0;
     }
 
-/* Botón Remover */
-.arthea-pedidos-create .btn-danger {
-    background-color: #A65D50 !important;
-    border-color: #A65D50 !important;
-    color: white !important;
-    font-family: Georgia, "Times New Roman", serif;
-}
+        .arthea-pedidos-create .detalle-servicios .btn-outline-primary:hover {
+            background-color: #D7C1A2;
+            border-color: #A68B64;
+            color: #493827;
+        }
 
-    .arthea-pedidos-create .btn-danger:hover {
-        background-color: #854438 !important;
-        border-color: #854438 !important;
+    /* Ajustes del picker */
+    .arthea-pedidos-create .picker-articulos {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 0;
+    }
+
+        .arthea-pedidos-create .picker-articulos ::deep > .form-select,
+        .arthea-pedidos-create .picker-articulos ::deep > .form-control {
+            flex: 1 1 0;
+            width: 0;
+            min-width: 0;
+            max-width: none;
+        }
+
+        .arthea-pedidos-create .picker-articulos > .input-group-text {
+            flex-shrink: 0;
+        }
+
+        .arthea-pedidos-create .picker-articulos > .btn {
+            flex-shrink: 0;
+        }
+
+    /* Disponibilidad */
+    .arthea-pedidos-create .disponibilidad {
+        color: #80694B;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 13px;
+    }
+
+    /* Tabla */
+    .arthea-pedidos-create .table {
+        --bs-table-bg: transparent;
+        --bs-table-color: #493827;
+        --bs-table-border-color: #DCCDBA;
+        --bs-table-hover-bg: #F0E6D9;
+        font-family: Georgia, "Times New Roman", serif;
+        margin-bottom: 0;
+    }
+
+        .arthea-pedidos-create .table th {
+            font-weight: 600;
+            color: #493827;
+            white-space: nowrap;
+        }
+
+        .arthea-pedidos-create .table td {
+            vertical-align: middle;
+        }
+
+    /* Botón Remover */
+    .arthea-pedidos-create .btn-danger {
+        background-color: #A65D50 !important;
+        border-color: #A65D50 !important;
         color: white !important;
+        font-family: Georgia, "Times New Roman", serif;
+    }
+
+        .arthea-pedidos-create .btn-danger:hover {
+            background-color: #854438 !important;
+            border-color: #854438 !important;
+            color: white !important;
+        }
+
+    /* Igualar tamaño de botones Editar y Eliminar */
+    .arthea-pedidos-create .detalle-servicios .table .btn-outline-primary,
+    .arthea-pedidos-create .detalle-servicios .table .btn-danger {
+        width: 42px;
+        height: 38px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        font-size: 16px;
+        line-height: 1;
     }
 
 /* Pantallas pequeñas */
 @media (max-width: 768px) {
-    .arthea-pedidos-create .detalle-servicios .input-group {
+    .arthea-pedidos-create .picker-articulos {
+        flex-wrap: wrap;
         gap: 8px;
     }
 
-        .arthea-pedidos-create .detalle-servicios .input-group > .form-select {
-            min-width: 100%;
+        .arthea-pedidos-create .picker-articulos ::deep > .form-select,
+        .arthea-pedidos-create .picker-articulos ::deep > .form-control {
+            flex: 1 1 120px;
+            width: auto;
         }
 
-    .arthea-pedidos-create .detalle-servicios .btn-outline-primary {
-        width: 100%;
-    }
-
-    .arthea-pedidos-create .detalle-servicios {
-        overflow-x: auto;
-    }
-}
-
-/* Igualar tamaño de botones Editar y Eliminar del detalle */
-.arthea-pedidos-create .detalle-servicios .table .btn-outline-primary,
-.arthea-pedidos-create .detalle-servicios .table .btn-danger {
-    width: 42px;
-    height: 38px;
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    font-size: 16px;
-    line-height: 1;
+        .arthea-pedidos-create .picker-articulos > .btn {
+            width: 100%;
+        }
 }
