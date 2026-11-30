@@ -146,7 +146,10 @@
 
                                     <div class="catalogo-acciones">
                                         <button type="button" class="btn-detalles" @onclick="() => MostrarDetalles(obra)">Ver detalles <i class="bi bi-arrow-up-right"></i></button>
-                                        <button type="button" class="btn-carrito-icono" title="Agregar al carrito" aria-label="Agregar obra al carrito" @onclick="() => AgregarObra(obra)" disabled="@(obra.Estado != "Disponible" || obra.Cantidad <= 0 || agregandoCarrito)"><i class="bi bi-cart-plus"></i></button>
+                                        @if (puedeAgregarAlCarrito)
+                                        {
+                                            <button type="button" class="btn-carrito-icono" title="Agregar al carrito" aria-label="Agregar obra al carrito" @onclick="() => AgregarObra(obra)" disabled="@(obra.Estado != "Disponible" || obra.Cantidad <= 0 || agregandoCarrito)"><i class="bi bi-cart-plus"></i></button>
+                                        }
                                     </div>
                                 </div>
                             </div>
@@ -463,20 +466,24 @@
     private bool permitirLogin;
     private string tituloModalAcceso = string.Empty;
     private string mensajeModalAcceso = string.Empty;
-    private bool puedeAgregarAlCarrito = true;
+    private bool puedeAgregarAlCarrito = false;
 
     private static readonly System.Globalization.CultureInfo CulturaRD = System.Globalization.CultureInfo.GetCultureInfo("es-DO");
 
     protected override async Task OnParametersSetAsync() // <-- AGREGAR ESTE MÉTODO
     {
-        if (AuthenticationStateTask is null) return;
+        if (AuthenticationStateTask is null)
+    {
+        puedeAgregarAlCarrito = true;
+        return;
+    }
 
-        var autenticacion = await AuthenticationStateTask;
-        var usuario = autenticacion.User;
+    var autenticacion = await AuthenticationStateTask;
+    var usuario = autenticacion.User;
 
-        puedeAgregarAlCarrito = !(usuario.Identity?.IsAuthenticated == true &&
-                                  usuario.IsInRole("Artista") &&
-                                  !usuario.IsInRole("Administrador"));
+    puedeAgregarAlCarrito = !(usuario.Identity?.IsAuthenticated == true &&
+                              usuario.IsInRole("Artista") &&
+                              !usuario.IsInRole("Administrador"));
     }
     protected override async Task OnInitializedAsync()
     {
