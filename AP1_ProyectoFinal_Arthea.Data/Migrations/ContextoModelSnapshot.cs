@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130162855_AgregarNotificaciones";
+    public override string LastMigrationId => "20261203125349_AgregarCalificaciones";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -80,6 +80,59 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.HasIndex("UsuarioId");
 
                 b.ToTable("Artistas");
+            });
+
+        modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Calificaciones", b =>
+            {
+                var calificacionId = b.Property<int>("CalificacionId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(calificacionId);
+
+                b.Property<int>("ArtistaId")
+                    .HasColumnType("int");
+
+                b.Property<int>("ClienteId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Comentario")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<DateTime>("Fecha")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("ObraId")
+                    .HasColumnType("int");
+
+                b.Property<int?>("PedidoId")
+                    .HasColumnType("int");
+
+                b.Property<int?>("PortafolioId")
+                    .HasColumnType("int");
+
+                b.Property<int>("Puntuacion")
+                    .HasColumnType("int");
+
+                b.Property<int?>("ServicioId")
+                    .HasColumnType("int");
+
+                b.HasKey("CalificacionId");
+
+                b.HasIndex("ArtistaId");
+
+                b.HasIndex("ClienteId");
+
+                b.HasIndex("ObraId");
+
+                b.HasIndex("PedidoId");
+
+                b.HasIndex("PortafolioId");
+
+                b.HasIndex("ServicioId");
+
+                b.ToTable("Calificaciones");
             });
 
         modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Clientes", b =>
@@ -745,6 +798,49 @@ partial class ContextoModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Usuario");
+            });
+
+        modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Calificaciones", b =>
+            {
+                b.HasOne("AP1_ProyectoFinal_Arthea.Models.Artistas", "Artista")
+                    .WithMany()
+                    .HasForeignKey("ArtistaId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("AP1_ProyectoFinal_Arthea.Models.Clientes", "Cliente")
+                    .WithMany()
+                    .HasForeignKey("ClienteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("AP1_ProyectoFinal_Arthea.Models.Obras", "Obra")
+                    .WithMany()
+                    .HasForeignKey("ObraId");
+
+                b.HasOne("AP1_ProyectoFinal_Arthea.Models.Pedidos", "Pedido")
+                    .WithMany()
+                    .HasForeignKey("PedidoId");
+
+                b.HasOne("AP1_ProyectoFinal_Arthea.Models.Portafolios", "Portafolio")
+                    .WithMany()
+                    .HasForeignKey("PortafolioId");
+
+                b.HasOne("AP1_ProyectoFinal_Arthea.Models.Servicios", "Servicio")
+                    .WithMany()
+                    .HasForeignKey("ServicioId");
+
+                b.Navigation("Artista");
+
+                b.Navigation("Cliente");
+
+                b.Navigation("Obra");
+
+                b.Navigation("Pedido");
+
+                b.Navigation("Portafolio");
+
+                b.Navigation("Servicio");
             });
 
         modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Clientes", b =>

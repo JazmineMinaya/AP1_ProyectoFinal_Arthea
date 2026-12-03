@@ -1,0 +1,4 @@
+{
+    "appService.defaultWebAppToDeploy": "/subscriptions/a784d92a-f06b-48fd-92d0-9abcd789a778/resourceGroups/rg-arthea/providers/Microsoft.Web/sites/arthea-web-2026",
+    "appService.deploySubpath": "."
+}

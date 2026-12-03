@@ -32,6 +32,7 @@ builder.Services.AddScoped<CarritoService>();
 builder.Services.AddScoped<RegistroService>();
 builder.Services.AddScoped<HistorialService>();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<CalificacionesService>();
 
 // Identity
 builder.Services.AddIdentity<Usuarios, IdentityRole>(options =>
@@ -41,7 +42,7 @@ builder.Services.AddIdentity<Usuarios, IdentityRole>(options =>
 .AddEntityFrameworkStores<Contexto>()
 .AddDefaultTokenProviders();
 
-// Autenticación de notificaciones
+// Autenticaciï¿½n de notificaciones
 builder.Services.AddDataProtection();
 
 builder.Services.AddAuthentication()
@@ -76,7 +77,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
-// Inicio de sesión
+// Inicio de sesiï¿½n
 app.MapPost("/auth/login", async (HttpContext http, UserManager<Usuarios> userManager, SignInManager<Usuarios> signInManager) =>
 {
     var formulario = await http.Request.ReadFormAsync();
@@ -99,7 +100,7 @@ app.MapPost("/auth/login", async (HttpContext http, UserManager<Usuarios> userMa
     return Results.LocalRedirect("/inicio");
 });
 
-// Cierre de sesión
+// Cierre de sesiï¿½n
 app.MapPost("/CerrarSesion", async (SignInManager<Usuarios> signInManager) =>
 {
     await signInManager.SignOutAsync();

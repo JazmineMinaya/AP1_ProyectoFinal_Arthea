@@ -3,6 +3,8 @@
 @attribute [Authorize(Roles = "Cliente")]
 
 @using AP1_ProyectoFinal_Arthea.Data.DTOs
+@using AP1_ProyectoFinal_Arthea.Components.Shared
+@inject ClientesService clientesService
 
 @inject PedidosService pedidosService
 @inject ToastService toastService
@@ -130,14 +132,14 @@
                     <PropertyColumn Property="p => p.EstadoPago" Title="Estado de Pago" Sortable="true" />
 
                     <TemplateColumn Title="Opciones" Align="Align.Center">
-                        @if (PuedeConfirmar(context))
-                        {
-                            <button type="button" class="btn btn-outline-primary bi bi-clipboard-check" title="Confirmar recepción" @onclick="() => AbrirModalRecepcion(context.DetalleId)"></button>
-                        }
-                        else
-                        {
+                        <div class="d-flex justify-content-center gap-1">
                             <button type="button" class="btn btn-outline-primary bi bi-eye" title="Visualizar pedido" @onclick="() => Visualizar(context.DetalleId)"></button>
-                        }
+
+                            @if (PuedeConfirmar(context))
+                            {
+                                <button type="button" class="btn btn-outline-primary bi bi-clipboard-check" title="Confirmar recepción" @onclick="() => AbrirModalRecepcion(context.DetalleId)"></button>
+                            }
+                        </div>
                     </TemplateColumn>
 
                 </QuickGrid>
@@ -148,7 +150,15 @@
         @* Footer *@
         <div class="card-footer d-flex justify-content-between align-items-center">
             <label><strong>Cantidad: </strong> @ListaPedidos.Count</label>
-            <label><strong>Total pagado: </strong> @(ListaPedidos.Where(p => p.EstadoPago == "Pagado" && p.Estado != "Rechazado" && p.Estado != "Vencido" && p.Estado != "Cancelado").Sum(p => p.Subtotal).ToString("N2"))</label>
+            <label><strong>Total pagado: </strong> 
+            @(ListaPedidos
+                .Where(p => p.EstadoPago == "Pagado"
+                                  && p.EstadoPedido != "Cancelado"
+                                  && p.Estado != "Rechazado" 
+                                  && p.Estado != "Vencido" 
+                                  && p.Estado != "Cancelado")
+                .Sum(p => p.Subtotal)
+                .ToString("N2"))</label>
         </div>
 
     </div>
@@ -223,10 +233,14 @@
                                 <span class="pedidos-etiqueta">Fecha del pedido</span>
                                 <span class="pedidos-valor">@pedidoSeleccionado.Fecha.ToString("dd/MM/yyyy")</span>
                             </div>
-
+                            @{
+                                var estadoArticuloModal = pedidoSeleccionado.EstadoPedido == "Cancelado"
+                                    ? "Cancelado"
+                                    : pedidoSeleccionado.Estado;
+                            }
                             <div class="pedidos-dato">
                                 <span class="pedidos-etiqueta">Estado del artículo</span>
-                                <span class="pedidos-valor pedido-estado @ClaseEstado(pedidoSeleccionado.Estado)">@NombreEstado(pedidoSeleccionado.Estado)</span>
+                                <span class="pedidos-valor pedido-estado @ClaseEstado(estadoArticuloModal)">@NombreEstado(estadoArticuloModal)</span>
                             </div>
 
                             <div class="pedidos-dato">
@@ -366,6 +380,17 @@
     <div class="modal-backdrop show pedidos-backdrop-animado"></div>
 }
 
+<ModalValoracion Mostrar="mostrarModalValoracion"
+                 EsOpcional="true"
+                 TituloModal="Valora tu pedido recibido"
+                 SubtituloModal="@($"¿Qué te pareció la atención y entrega del pedido #{pedidoValorarId}?")"
+                 ClienteId="clienteActualId"
+                 ArtistaId="artistaValorarId"
+                 PedidoId="pedidoValorarId"
+                 ServicioId="servicioValorarId"
+                 OnGuardado="CerrarModalValoracion"
+                 OnCerrar="CerrarModalValoracion" />
+
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
@@ -381,6 +406,11 @@
     private PedidoCliente? pedidoRecepcion;
     private string? usuarioId;
     private bool procesando;
+    private bool mostrarModalValoracion;
+    private int clienteActualId;
+    private int artistaValorarId;
+    private int? pedidoValorarId;
+    private int? servicioValorarId;
     private readonly CultureInfo CulturaRD = new("es-DO");
 
     protected override async Task OnInitializedAsync()
@@ -393,9 +423,17 @@
                 usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
         }
 
+        if (!string.IsNullOrWhiteSpace(usuarioId))
+            await CargarClienteActual(usuarioId);
+
         await CargarPedidos();
     }
 
+    private async Task CargarClienteActual(string usuarioId)
+    {
+        var resCliente = await clientesService.GetList(c => c.UsuarioId == usuarioId);
+        clienteActualId = resCliente.Value?.FirstOrDefault()?.ClienteId ?? 0;
+    }
     private async Task CargarPedidos()
     {
         if (string.IsNullOrWhiteSpace(usuarioId))
@@ -528,6 +566,7 @@
         try
         {
             var detalleId = pedidoRecepcion.DetalleId;
+            var pedidoId = pedidoRecepcion.PedidoId;
 
             await pedidosService.ConfirmarRecepcionDetalle(detalleId, usuarioId);
             await CargarPedidos();
@@ -537,6 +576,22 @@
             {
                 pedidoRecepcion = null;
                 toastService.ShowSuccess("Recepción confirmada correctamente");
+
+                var pedidoRes = await pedidosService.Buscar(pedidoId);
+                var detalleConfirmado = pedidoRes.Value?.PedidosDetalle
+                    .FirstOrDefault(d => d.DetalleId == detalleId);
+
+                artistaValorarId = detalleConfirmado?.Servicio?.ArtistaId
+                    ?? detalleConfirmado?.Obra?.ArtistaId
+                    ?? 0;
+
+                if (clienteActualId > 0 && artistaValorarId > 0)
+                {
+                    pedidoValorarId = pedidoId;
+                    servicioValorarId = detalleConfirmado?.ServicioId;
+                    mostrarModalValoracion = true;
+                }
+                
             }
             else
             {
@@ -557,6 +612,14 @@
     {
         if (!procesando)
             pedidoRecepcion = null;
+    }
+
+    private void CerrarModalValoracion()
+    {
+        mostrarModalValoracion = false;
+        artistaValorarId = 0;
+        pedidoValorarId = null;
+        servicioValorarId = null;
     }
 
     private void CerrarModal() => pedidoSeleccionado = null;

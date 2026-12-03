@@ -10,6 +10,11 @@
     }
 
     /* Estados */
+    .arthea-mispedidos-index ::deep .pedido-estado,
+    .pedido-estado {
+        font-weight: 600;
+    }
+
     .arthea-mispedidos-index ::deep .pedido-estado.pendiente,
     .pedido-estado.pendiente {
         color: #A18A63;
