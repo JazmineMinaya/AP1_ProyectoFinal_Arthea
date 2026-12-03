@@ -20,6 +20,7 @@ public class Contexto : IdentityDbContext<Usuarios>
     public DbSet<Portafolios> Portafolios { get; set; }
     public DbSet<PortafoliosDetalle> PortafoliosDetalle { get; set; }
     public DbSet<Notificaciones> Notificaciones { get; set; }
+    public DbSet<Calificaciones> Calificaciones { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -90,5 +91,17 @@ public class Contexto : IdentityDbContext<Usuarios>
             .WithMany()
             .HasForeignKey(n => n.UsuarioId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        modelBuilder.Entity<Calificaciones>()
+            .HasOne(c => c.Cliente)
+            .WithMany()
+            .HasForeignKey(c => c.ClienteId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Calificaciones>()
+            .HasOne(c => c.Artista)
+            .WithMany()
+            .HasForeignKey(c => c.ArtistaId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

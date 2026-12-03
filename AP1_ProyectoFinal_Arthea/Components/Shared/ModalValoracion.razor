@@ -1,0 +1,154 @@
+@inject CalificacionesService calificacionesService
+@inject ToastService toastService
+
+@if (Mostrar)
+{
+    <div class="arthea-val-backdrop" @onclick="Omitir">
+        <div class="arthea-val-modal" role="dialog" aria-modal="true" @onclick:stopPropagation="true">
+            <div class="arthea-val-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-star-fill me-2"></i>@TituloModal
+                </h5>
+                <button type="button" class="btn-close" aria-label="Cerrar" @onclick="Omitir"></button>
+            </div>
+
+            <div class="arthea-val-body">
+                <p class="mb-2">@SubtituloModal</p>
+
+                <div class="arthea-val-selector my-3" role="radiogroup" aria-label="Puntuación de 1 a 5 estrellas">
+                    @for (int i = 1; i <= 5; i++)
+                    {
+                        var valor = i;
+                        var activa = (puntuacionHover > 0 ? puntuacionHover : puntuacionSeleccionada) >= valor;
+
+                        <button type="button"
+                                class="btn-estrella @(activa ? "activa" : "")"
+                                @onmouseover="() => puntuacionHover = valor"
+                                @onmouseout="() => puntuacionHover = 0"
+                                @onclick="() => puntuacionSeleccionada = valor"
+                                title="@($"{valor} {(valor == 1 ? "estrella" : "estrellas")}")">
+                            <i class="bi @(activa ? "bi-star-fill" : "bi-star")"></i>
+                        </button>
+                    }
+                </div>
+
+                <div class="text-center mb-3">
+                    <small class="texto-etiqueta">@EtiquetaPuntuacion</small>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label"><strong>Comentario (opcional)</strong></label>
+                    <textarea class="form-control arthea-val-textarea"
+                              rows="3"
+                              maxlength="500"
+                              placeholder="Comparte tu experiencia con la obra o el artista..."
+                              @bind="comentario"></textarea>
+                </div>
+            </div>
+
+            <div class="arthea-val-footer">
+                @if (EsOpcional)
+                {
+                    <button type="button" class="btn-omitir" @onclick="Omitir" disabled="@guardando">
+                        Omitir por ahora
+                    </button>
+                }
+                <button type="button" class="btn-enviar" @onclick="GuardarValoracion" disabled="@guardando">
+                    @(guardando ? "Guardando..." : "Enviar valoración")
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Mostrar { get; set; }
+    [Parameter] public bool EsOpcional { get; set; } = true;
+    [Parameter] public string TituloModal { get; set; } = "Valorar experiencia";
+    [Parameter] public string SubtituloModal { get; set; } = "¿Qué tal estuvo tu experiencia?";
+
+    [Parameter] public int ClienteId { get; set; }
+    [Parameter] public int ArtistaId { get; set; }
+    [Parameter] public int? ObraId { get; set; }
+    [Parameter] public int? PortafolioId { get; set; }
+    [Parameter] public int? ServicioId { get; set; }
+    [Parameter] public int? PedidoId { get; set; }
+
+    [Parameter] public EventCallback OnGuardado { get; set; }
+    [Parameter] public EventCallback OnCerrar { get; set; }
+
+    private int puntuacionSeleccionada;
+    private int puntuacionHover;
+    private string comentario = string.Empty;
+    private bool guardando;
+
+    private string EtiquetaPuntuacion => (puntuacionHover > 0 ? puntuacionHover : puntuacionSeleccionada) switch
+    {
+        1 => "1 estrella – Muy insatisfecho",
+        2 => "2 estrellas – Insatisfecho",
+        3 => "3 estrellas – Aceptable",
+        4 => "4 estrellas – Muy bueno",
+        5 => "5 estrellas – Excelente",
+        _ => "Selecciona una calificación"
+    };
+
+    private async Task GuardarValoracion()
+    {
+        if (puntuacionSeleccionada < 1 || puntuacionSeleccionada > 5)
+        {
+            toastService.ShowWarning("Selecciona entre 1 y 5 estrellas antes de enviar");
+            return;
+        }
+
+        if (ClienteId <= 0 || ArtistaId <= 0)
+        {
+            toastService.ShowError("Solo los clientes autenticados pueden valorar");
+            return;
+        }
+
+        guardando = true;
+        try
+        {
+            var nueva = new Calificaciones
+            {
+                ClienteId = ClienteId,
+                ArtistaId = ArtistaId,
+                ObraId = ObraId,
+                PortafolioId = PortafolioId,
+                ServicioId = ServicioId,
+                PedidoId = PedidoId,
+                Puntuacion = puntuacionSeleccionada,
+                Comentario = string.IsNullOrWhiteSpace(comentario) ? null : comentario.Trim()
+            };
+
+            var resultado = await calificacionesService.Guardar(nueva);
+            if (resultado.IsSuccess)
+            {
+                toastService.ShowSuccess("¡Gracias por tu valoración!");
+                LimpiarEstado();
+                await OnGuardado.InvokeAsync();
+            }
+            else
+            {
+                toastService.ShowError("No se pudo registrar la valoración");
+            }
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+    private async Task Omitir()
+    {
+        LimpiarEstado();
+        await OnCerrar.InvokeAsync();
+    }
+
+    private void LimpiarEstado()
+    {
+        puntuacionSeleccionada = 0;
+        puntuacionHover = 0;
+        comentario = string.Empty;
+    }
+}
