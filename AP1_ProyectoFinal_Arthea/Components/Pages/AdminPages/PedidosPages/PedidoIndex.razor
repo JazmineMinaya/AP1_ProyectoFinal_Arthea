@@ -4,7 +4,6 @@
 
 @inject PedidosService pedidosService
 @inject ToastService toastService
-@inject NavigationManager navigationManager
 
 <PageTitle>Pedidos</PageTitle>
 
@@ -157,11 +156,6 @@
                                     <button type="button" class="btn btn-outline-primary bi bi-eye" title="Visualizar pedido" disabled="@procesando" @onclick="() => Visualizar(context.PedidoId)"></button>
                                 }
 
-                                @if (PuedePagar(context))
-                                {
-                                    <button type="button" class="btn btn-outline-primary bi bi-credit-card" title="Pagar pedido" disabled="@procesando" @onclick="() => SolicitarPago(context)"></button>
-                                }
-
                             </div>
                         </TemplateColumn>
 
@@ -233,118 +227,6 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CancelarConfirmacion">Cancelar</button>
                     <button type="button" class="btn btn-confirmar-pago" disabled="@procesando" @onclick="ConfirmarPedido">Confirmar pedido</button>
-                </div>
-
-            </div>
-        </div>
-    </div>
-    <div class="modal-backdrop show facturacion-backdrop-animado"></div>
-}
-
-@* Modal de confirmación de pago *@
-@if (pedidoPagar is not null)
-{
-    <div class="modal show d-block facturacion-modal-animado" id="confirmarPagoModal" tabindex="-1" aria-labelledby="confirmarPagoModalLabel" aria-modal="true" role="dialog">
-        <div class="modal-dialog">
-            <div class="modal-content">
-
-                <div class="modal-header">
-                    <h5 class="modal-title" id="confirmarPagoModalLabel">Confirmar pago</h5>
-                    <button type="button" class="btn-close" disabled="@procesando" @onclick="CancelarPago"></button>
-                </div>
-
-                <div class="modal-body">
-                    <p>¿Desea confirmar el pago del pedido <strong>#@pedidoPagar.PedidoId</strong>?</p>
-
-                    <div class="facturacion-modal-detalle">
-                        <div>
-                            <span>Pedido</span>
-                            <strong>#@pedidoPagar.PedidoId</strong>
-                        </div>
-
-                        <div>
-                            <span>Comprador</span>
-                            <strong>@NombreComprador(pedidoPagar)</strong>
-                        </div>
-
-                        <div>
-                            <span>Artículos</span>
-                            <strong>@pedidoPagar.PedidosDetalle.Count(d => d.Estado == "Aprobado")</strong>
-                        </div>
-
-                        <div class="facturacion-modal-total">
-                            <span>Total a pagar</span>
-                            <strong>@pedidoPagar.Total.ToString("C", CulturaRD)</strong>
-                        </div>
-                    </div>
-
-                    <p class="facturacion-modal-aviso">Al confirmar el pago, se registrará la transacción y se generará el comprobante de facturación.</p>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CancelarPago">Cancelar</button>
-                    <button type="button" class="btn btn-confirmar-pago" disabled="@procesando" @onclick="ConfirmarPago">Confirmar pago</button>
-                </div>
-
-            </div>
-        </div>
-    </div>
-    <div class="modal-backdrop show facturacion-backdrop-animado"></div>
-}
-
-@* Modal de comprobante *@
-@if (pedidoPagado is not null)
-{
-    <div class="modal show d-block facturacion-modal-animado" id="comprobantePagoModal" tabindex="-1" aria-labelledby="comprobantePagoModalLabel" aria-modal="true" role="dialog">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-
-                <div class="modal-header">
-                    <h5 class="modal-title" id="comprobantePagoModalLabel">Comprobante de facturación</h5>
-                    <button type="button" class="btn-close" @onclick="CerrarComprobante"></button>
-                </div>
-
-                <div class="modal-body">
-                    <p class="facturacion-comprobante-exito"><i class="bi bi-check-circle"></i> El pago se registró correctamente.</p>
-
-                    <div class="facturacion-modal-detalle">
-                        <div>
-                            <span>Pedido</span>
-                            <strong>#@pedidoPagado.PedidoId</strong>
-                        </div>
-
-                        <div>
-                            <span>Comprador</span>
-                            <strong>@NombreComprador(pedidoPagado)</strong>
-                        </div>
-
-                        <div>
-                            <span>Número de factura</span>
-                            <strong class="facturacion-numero-factura">@pedidoPagado.Factura?.NumeroFactura</strong>
-                        </div>
-
-                        <div>
-                            <span>Fecha de emisión</span>
-                            <strong>@pedidoPagado.Factura?.Fecha.ToString("dd/MM/yyyy")</strong>
-                        </div>
-
-                        <div>
-                            <span>Estado del pago</span>
-                            <strong>@pedidoPagado.EstadoPago</strong>
-                        </div>
-
-                        <div class="facturacion-modal-total">
-                            <span>Total pagado</span>
-                            <strong>@pedidoPagado.Factura?.Total.ToString("C", CulturaRD)</strong>
-                        </div>
-                    </div>
-
-                    <p class="facturacion-modal-aviso">Puede consultar esta transacción y su comprobante en <strong>Historial de Transacciones.</strong></p>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="CerrarComprobante">Cerrar</button>
-                    <button type="button" class="btn btn-confirmar-pago" @onclick='() => navigationManager.NavigateTo("/HistorialTransacciones/Index")'>Ver historial</button>
                 </div>
 
             </div>
@@ -602,8 +484,6 @@
 }
 
 @code {
-    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public List<Pedidos> ListaPedidos { get; set; } = new();
@@ -612,22 +492,13 @@
     public DateTime? Hasta { get; set; }
 
     private Pedidos? pedidoConfirmar;
-    private Pedidos? pedidoPagar;
-    private Pedidos? pedidoPagado;
     private Pedidos? pedidoVisualizar;
 
-    private string? administradorId;
     private bool procesando;
     private readonly CultureInfo CulturaRD = new("es-DO");
 
     protected override async Task OnInitializedAsync()
     {
-        if (AuthenticationStateTask is not null)
-        {
-            var autenticacion = await AuthenticationStateTask;
-            administradorId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
-        }
-
         await CargarPedidos();
     }
 
@@ -638,8 +509,6 @@
     }
 
     private bool PuedeModificar(Pedidos pedido) => pedido.Estado == "Pendiente" && pedido.EstadoPago == "Pendiente" && pedido.FechaConfirmacion == null;
-
-    private bool PuedePagar(Pedidos pedido) => pedido.Estado == "PendientePago" && pedido.EstadoPago == "Pendiente" && pedido.FechaConfirmacion != null;
 
     private string NombreComprador(Pedidos pedido)
     {
@@ -775,55 +644,6 @@
             procesando = false;
         }
     }
-
-    private void SolicitarPago(Pedidos pedido)
-    {
-        if (!procesando && PuedePagar(pedido))
-            pedidoPagar = pedido;
-    }
-
-    private void CancelarPago()
-    {
-        if (!procesando) pedidoPagar = null;
-    }
-
-    private async Task ConfirmarPago()
-    {
-        if (procesando || pedidoPagar is null || string.IsNullOrWhiteSpace(administradorId)) return;
-
-        procesando = true;
-
-        try
-        {
-            var pedidoId = pedidoPagar.PedidoId;
-            var realizado = await pedidosService.ConfirmarPagoAdministrador(pedidoId, administradorId);
-
-            if (!realizado)
-            {
-                toastService.ShowError("No se pudo procesar el pago. Verifique el estado y la disponibilidad del pedido");
-                return;
-            }
-
-            pedidoPagar = null;
-
-            var resultado = await pedidosService.Buscar(pedidoId);
-            pedidoPagado = resultado.Value;
-
-            await Reestablecer();
-
-            toastService.ShowSuccess("Pago registrado correctamente");
-        }
-        catch (Exception)
-        {
-            toastService.ShowError("No fue posible completar la operación. Verifique el historial antes de intentar nuevamente");
-        }
-        finally
-        {
-            procesando = false;
-        }
-    }
-
-    private void CerrarComprobante() => pedidoPagado = null;
 
     private async Task Visualizar(int pedidoId)
     {

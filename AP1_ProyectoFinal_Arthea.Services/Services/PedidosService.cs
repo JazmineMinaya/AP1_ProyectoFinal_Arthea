@@ -192,11 +192,7 @@ public class PedidosService(
         if (usuario == null)
             return false;
 
-        var esCliente = await userManager.IsInRoleAsync(usuario, "Cliente");
-        var esAdministrador = await userManager.IsInRoleAsync(usuario, "Administrador");
-        var esArtista = await userManager.IsInRoleAsync(usuario, "Artista");
-
-        if (!esCliente && !esAdministrador && !esArtista)
+        if (!await userManager.IsInRoleAsync(usuario, "Cliente"))
             return false;
 
         var cliente = await contexto.Clientes.AsNoTracking()
@@ -673,19 +669,7 @@ public class PedidosService(
         return Result.Success(actualizado);
     }
 
-    private async Task<Result> ConfirmarPago(int pedidoId, string usuarioId)
-    {
-        await using var contexto = await contextFactory.CreateDbContextAsync();
-
-        var autorizado = await contexto.Pedidos.AnyAsync(p => p.PedidoId == pedidoId && p.UsuarioId == usuarioId);
-
-        if (!autorizado)
-            return Result.Success(false);
-
-        return await ConfirmarPago(pedidoId);
-    }
-
-    public async Task<Result> ConfirmarPago(int pedidoId)
+    private async Task<Result> ConfirmarPago(int pedidoId)
     {
         await FinalizarAprobaciones(pedidoId);
 
@@ -1022,7 +1006,7 @@ public class PedidosService(
         if (usuario == null || !usuario.Estado)
             return false;
 
-        if (!await userManager.IsInRoleAsync(usuario, "Cliente") && !await userManager.IsInRoleAsync(usuario, "Administrador"))
+        if (!await userManager.IsInRoleAsync(usuario, "Cliente"))
             return false;
 
         await using (var contexto = await contextFactory.CreateDbContextAsync())
@@ -1086,14 +1070,13 @@ public class PedidosService(
 
     public async Task<List<Usuarios>> GetCompradores()
     {
-        await using var contexto = await contextFactory.CreateDbContextAsync();
+        var clientes = await userManager.GetUsersInRoleAsync("Cliente");
 
-        return await contexto.Users
-            .AsNoTracking()
+        return clientes
             .Where(u => u.Estado)
             .OrderBy(u => u.Nombres)
             .ThenBy(u => u.Apellidos)
-            .ToListAsync();
+            .ToList();
     }
 
     public async Task<List<Obras>> GetObrasDisponibles()
@@ -1106,29 +1089,6 @@ public class PedidosService(
             .Where(o => o.Estado == "Disponible" && o.Cantidad > 0)
             .OrderBy(o => o.Titulo)
             .ToListAsync();
-    }
-
-    public async Task<bool> ConfirmarPagoAdministrador(int pedidoId, string administradorId)
-    {
-        if (pedidoId <= 0 || string.IsNullOrWhiteSpace(administradorId))
-            return false;
-
-        var administrador = await userManager.FindByIdAsync(administradorId);
-
-        if (administrador == null || !administrador.Estado)
-            return false;
-
-        if (!await userManager.IsInRoleAsync(administrador, "Administrador"))
-            return false;
-
-        await ConfirmarPago(pedidoId);
-
-        await using var contexto = await contextFactory.CreateDbContextAsync();
-
-        return await contexto.Pedidos.AsNoTracking().AnyAsync(p =>
-            p.PedidoId == pedidoId &&
-            p.EstadoPago == "Pagado" &&
-            p.Factura != null);
     }
 
     private async Task<string?> ObtenerUsuarioArtista(PedidosDetalle detalle)

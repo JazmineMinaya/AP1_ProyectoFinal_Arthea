@@ -226,7 +226,7 @@
             usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
             esCliente = autenticacion.User.IsInRole("Cliente");
 
-            if (string.IsNullOrWhiteSpace(usuarioId))
+            if (!esCliente || string.IsNullOrWhiteSpace(usuarioId))
             {
                 pedidos.Clear();
                 return;
@@ -264,7 +264,8 @@
 
     private async Task ConfirmarPago()
     {
-        if (procesando || pedidoPagar == null || string.IsNullOrWhiteSpace(usuarioId)) return;
+        if (procesando || !esCliente || pedidoPagar == null || string.IsNullOrWhiteSpace(usuarioId)) 
+            return;
 
         procesando = true;
         try
