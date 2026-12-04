@@ -91,7 +91,7 @@ public class PedidosService(
                 .ThenInclude(d => d.Referencias)
             .FirstOrDefaultAsync(p => p.PedidoId == pedidoId && p.UsuarioId == usuarioId && p.Estado == "Carrito");
 
-        if (pedido == null || !await ValidarDetalles(contexto, pedido))
+        if (pedido == null || !pedido.PedidosDetalle.Any() || !await ValidarDetalles(contexto, pedido))
             return Result.Success(false);
 
         var obras = pedido.PedidosDetalle.Where(d => d.ObraId.HasValue).ToList();
@@ -207,6 +207,9 @@ public class PedidosService(
         foreach (var detalle in pedido.PedidosDetalle)
         {
             if (detalle.Cantidad <= 0 || detalle.ServicioId.HasValue == detalle.ObraId.HasValue)
+                return false;
+
+            if (detalle.ServicioId.HasValue && detalle.Cantidad != 1)
                 return false;
 
             if (detalle.ObraId.HasValue)

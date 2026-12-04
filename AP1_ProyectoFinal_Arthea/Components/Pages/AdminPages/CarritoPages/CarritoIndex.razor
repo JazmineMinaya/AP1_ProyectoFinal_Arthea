@@ -101,12 +101,7 @@
                                         <p class="carrito-categoria">@detalle.Servicio?.Categoria</p>
                                         <p class="carrito-precio">@detalle.Precio.ToString("C", CulturaRD)</p>
 
-                                        <div class="carrito-articulo-acciones">
-                                            <div class="carrito-cantidad">
-                                                <button type="button" title="Disminuir" disabled="@(procesando || detalle.Cantidad <= 1)" @onclick="() => CambiarCantidad(detalle, -1)"><i class="bi bi-dash"></i></button>
-                                                <span>@detalle.Cantidad</span>
-                                                <button type="button" title="Aumentar" disabled="@procesando" @onclick="() => CambiarCantidad(detalle, 1)"><i class="bi bi-plus"></i></button>
-                                            </div>
+                                        <div class="carrito-articulo-acciones d-flex justify-content-end">
                                             <button type="button" class="btn btn-danger bi bi-trash" title="Eliminar servicio" disabled="@procesando" @onclick="() => SolicitarEliminar(detalle)"></button>
                                         </div>
 
@@ -261,7 +256,9 @@
 
     private async Task CambiarCantidad(PedidosDetalle detalle, int cambio)
     {
-        if (procesando) return;
+        if (procesando || detalle.ServicioId.HasValue || !detalle.ObraId.HasValue) 
+            return;
+
         var nuevaCantidad = detalle.Cantidad + cambio;
         if (nuevaCantidad < 1) return;
 
