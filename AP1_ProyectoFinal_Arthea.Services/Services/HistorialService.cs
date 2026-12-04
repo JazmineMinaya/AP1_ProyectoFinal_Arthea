@@ -26,7 +26,8 @@ public class HistorialService(
             .Include(p => p.Factura)
             .Include(p => p.PedidosDetalle).ThenInclude(d => d.Obra)
             .Include(p => p.PedidosDetalle).ThenInclude(d => d.Servicio)
-            .FirstOrDefaultAsync(p => p.PedidoId == pedidoId && (p.EstadoPago == "Pagado" || p.EstadoPago == "Reembolsado" || p.Estado == "Cancelado" || p.Estado == "Completado"));
+            .FirstOrDefaultAsync(p => p.PedidoId == pedidoId &&
+                (p.Estado == "Completado" || p.Estado == "Cancelado" || p.EstadoPago == "Reembolsado"));
     }
 
     public async Task<Result<Pedidos?>> Buscar(int pedidoId, string usuarioId)
@@ -39,7 +40,9 @@ public class HistorialService(
             .Include(p => p.Factura)
             .Include(p => p.PedidosDetalle).ThenInclude(d => d.Obra)
             .Include(p => p.PedidosDetalle).ThenInclude(d => d.Servicio)
-            .FirstOrDefaultAsync(p => p.PedidoId == pedidoId && p.UsuarioId == usuarioId && (p.EstadoPago == "Pagado" || p.EstadoPago == "Reembolsado" || p.Estado == "Cancelado" || p.Estado == "Completado"));
+            .FirstOrDefaultAsync(p => p.PedidoId == pedidoId &&
+                p.UsuarioId == usuarioId &&
+                (p.Estado == "Completado" || p.Estado == "Cancelado" || p.EstadoPago == "Reembolsado"));
     }
 
     public async Task<Result<List<Pedidos>>> GetList(Expression<Func<Pedidos, bool>> criterio)
@@ -52,7 +55,7 @@ public class HistorialService(
             .Include(p => p.Factura)
             .Include(p => p.PedidosDetalle).ThenInclude(d => d.Obra).ThenInclude(o => o!.Artista)
             .Include(p => p.PedidosDetalle).ThenInclude(d => d.Servicio).ThenInclude(s => s!.Artista)
-            .Where(p => p.EstadoPago == "Pagado" || p.EstadoPago == "Reembolsado" || p.Estado == "Cancelado" || p.Estado == "Completado")
+            .Where(p => p.Estado == "Completado" || p.Estado == "Cancelado" || p.EstadoPago == "Reembolsado")
             .Where(criterio)
             .OrderByDescending(p => p.Fecha)
             .ThenByDescending(p => p.PedidoId)
@@ -77,6 +80,7 @@ public class HistorialService(
         return (resultado.Value ?? new())
             .SelectMany(p => p.PedidosDetalle
                 .Where(d => d.Estado != "Rechazado" && d.Estado != "Vencido" && d.Estado != "Pendiente"
+                    && (d.Estado == "Completado" || p.Estado == "Cancelado" || p.EstadoPago == "Reembolsado")
                     && ((d.Obra != null && d.Obra.Artista?.UsuarioId == usuarioId)
                     || (d.Servicio != null && d.Servicio.Artista?.UsuarioId == usuarioId)))
                 .Select(d => new VentaArtista
@@ -89,7 +93,7 @@ public class HistorialService(
                     Cantidad = d.Cantidad,
                     Precio = Convert.ToDecimal(d.Precio),
                     Subtotal = Convert.ToDecimal(d.Subtotal),
-                    Estado = d.Estado,
+                    Estado = p.EstadoPago == "Reembolsado" ? "Reembolsado" : p.Estado == "Cancelado" ? "Cancelado" : d.Estado,
                     EstadoPago = p.EstadoPago,
                     Factura = p.Factura?.NumeroFactura,
                     FechaFactura = p.Factura?.Fecha,

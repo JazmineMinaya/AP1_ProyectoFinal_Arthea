@@ -73,7 +73,7 @@
 
                     <PropertyColumn Property="p => p.Fecha" Title="Fecha" Format="dd/MM/yyyy" Sortable="true" />
 
-                    <TemplateColumn Title="Factura" Sortable="true" SortBy="GridSort<Pedidos>.ByAscending(p => p.Factura!.NumeroFactura)">
+                    <TemplateColumn Title="Factura" Sortable="true" SortBy="GridSort<Pedidos>.ByAscending(p => p.Factura != null ? p.Factura.NumeroFactura : string.Empty)">
                         @(context.Factura?.NumeroFactura ?? "Sin factura")
                     </TemplateColumn>
 
@@ -99,7 +99,7 @@
         @* Footer *@
         <div class="card-footer d-flex justify-content-between align-items-center">
             <label><strong>Cantidad: </strong> @ListaHistorial.Count</label>
-            <label><strong>Total: </strong> @ListaHistorial.Sum(p => p.Total).ToString("N2")</label>
+            <label><strong>Total pagado: </strong> @(ListaHistorial.Where(p => p.Estado == "Completado" && p.EstadoPago == "Pagado").Sum(p => p.Total).ToString("N2"))</label>
         </div>
     </div>
 </div>
@@ -189,13 +189,27 @@
                                             <span class="historial-valor">@detalle.Precio.ToString("C", CulturaRD)</span>
                                         </div>
 
-                                        @if (detalle.ServicioId.HasValue)
+                                        <div class="historial-dato">
+                                            <span class="historial-etiqueta">Estado del artículo</span>
+                                            <span class="historial-valor">@NombreEstado(detalle.Estado)</span>
+                                        </div>
+
+                                        @if (detalle.FechaEntrega.HasValue)
                                         {
                                             <div class="historial-dato">
-                                                <span class="historial-etiqueta">Estado del servicio</span>
-                                                <span class="historial-valor">@detalle.Estado</span>
+                                                <span class="historial-etiqueta">Fecha de entrega</span>
+                                                <span class="historial-valor">@detalle.FechaEntrega.Value.ToString("dd/MM/yyyy HH:mm")</span>
                                             </div>
                                         }
+
+                                        @if (detalle.FechaCompletado.HasValue)
+                                        {
+                                            <div class="historial-dato">
+                                                <span class="historial-etiqueta">Fecha de recepción</span>
+                                                <span class="historial-valor">@detalle.FechaCompletado.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                            </div>
+                                        }
+
                                     </div>
 
                                     @if (detalle.Estado == "Rechazado" && !string.IsNullOrWhiteSpace(detalle.MotivoRechazo))
