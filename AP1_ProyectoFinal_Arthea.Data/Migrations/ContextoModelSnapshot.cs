@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205092539_AgregarNotificacionesLlegada";
+    public override string LastMigrationId => "20261205095956_AgregarSolicitudesReembolso";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -511,6 +511,123 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.ToTable("PortafoliosDetalle");
             });
 
+        modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Reembolsos", b =>
+            {
+                var reembolsoId = b.Property<int>("ReembolsoId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(reembolsoId);
+
+                b.Property<string>("AdministradorUsuarioId")
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<int>("ClienteId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Descripcion")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<string>("Estado")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime>("Fecha")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("FechaReembolso")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("FechaRespuesta")
+                    .HasColumnType("datetime2");
+
+                b.Property<decimal>("MontoAprobado")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<decimal>("MontoSolicitado")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<string>("Motivo")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("ObservacionesAdministrador")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<int>("PedidoId")
+                    .HasColumnType("int");
+
+                b.HasKey("ReembolsoId");
+
+                b.HasIndex("AdministradorUsuarioId");
+
+                b.HasIndex("ClienteId");
+
+                b.HasIndex("PedidoId");
+
+                b.ToTable("Reembolsos");
+            });
+
+        modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.ReembolsosDetalle", b =>
+            {
+                var reembolsoDetalleId = b.Property<int>("ReembolsoDetalleId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(reembolsoDetalleId);
+
+                b.Property<int>("DetalleId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Estado")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<decimal>("MontoAprobado")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<decimal>("MontoSolicitado")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<int>("ReembolsoId")
+                    .HasColumnType("int");
+
+                b.HasKey("ReembolsoDetalleId");
+
+                b.HasIndex("DetalleId");
+
+                b.HasIndex("ReembolsoId", "DetalleId")
+                    .IsUnique();
+
+                b.ToTable("ReembolsosDetalles");
+            });
+
+        modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.ReembolsosEvidencias", b =>
+            {
+                var evidenciaId = b.Property<int>("EvidenciaId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(evidenciaId);
+
+                b.Property<string>("Imagen")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<int>("ReembolsoId")
+                    .HasColumnType("int");
+
+                b.HasKey("EvidenciaId");
+
+                b.HasIndex("ReembolsoId");
+
+                b.ToTable("ReembolsosEvidencias");
+            });
+
         modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Servicios", b =>
             {
                 var servicioId = b.Property<int>("ServicioId")
@@ -979,6 +1096,62 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Navigation("Portafolio");
             });
 
+        modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Reembolsos", b =>
+            {
+                b.HasOne("AP1_ProyectoFinal_Arthea.Models.Usuarios", "AdministradorUsuario")
+                    .WithMany()
+                    .HasForeignKey("AdministradorUsuarioId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("AP1_ProyectoFinal_Arthea.Models.Clientes", "Cliente")
+                    .WithMany()
+                    .HasForeignKey("ClienteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("AP1_ProyectoFinal_Arthea.Models.Pedidos", "Pedido")
+                    .WithMany()
+                    .HasForeignKey("PedidoId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("AdministradorUsuario");
+
+                b.Navigation("Cliente");
+
+                b.Navigation("Pedido");
+            });
+
+        modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.ReembolsosDetalle", b =>
+            {
+                b.HasOne("AP1_ProyectoFinal_Arthea.Models.PedidosDetalle", "Detalle")
+                    .WithMany()
+                    .HasForeignKey("DetalleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("AP1_ProyectoFinal_Arthea.Models.Reembolsos", "Reembolso")
+                    .WithMany("ReembolsosDetalle")
+                    .HasForeignKey("ReembolsoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Detalle");
+
+                b.Navigation("Reembolso");
+            });
+
+        modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.ReembolsosEvidencias", b =>
+            {
+                b.HasOne("AP1_ProyectoFinal_Arthea.Models.Reembolsos", "Reembolso")
+                    .WithMany("Evidencias")
+                    .HasForeignKey("ReembolsoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Reembolso");
+            });
+
         modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Servicios", b =>
             {
                 b.HasOne("AP1_ProyectoFinal_Arthea.Models.Artistas", "Artista")
@@ -1056,6 +1229,13 @@ partial class ContextoModelSnapshot : ModelSnapshot
         modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Portafolios", b =>
             {
                 b.Navigation("PortafoliosDetalle");
+            });
+
+        modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Reembolsos", b =>
+            {
+                b.Navigation("Evidencias");
+
+                b.Navigation("ReembolsosDetalle");
             });
 #pragma warning restore 612, 618
     }

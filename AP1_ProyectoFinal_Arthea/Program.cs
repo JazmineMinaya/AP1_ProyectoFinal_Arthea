@@ -33,6 +33,7 @@ builder.Services.AddScoped<RegistroService>();
 builder.Services.AddScoped<HistorialService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<CalificacionesService>();
+builder.Services.AddScoped<ReembolsosService>();
 
 // Identity
 builder.Services.AddIdentity<Usuarios, IdentityRole>(options =>
