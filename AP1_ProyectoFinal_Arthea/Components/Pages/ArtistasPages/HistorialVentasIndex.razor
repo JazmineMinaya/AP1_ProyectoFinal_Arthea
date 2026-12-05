@@ -168,8 +168,13 @@
                             </div>
 
                             <div class="ventas-dato">
-                                <span class="ventas-etiqueta">Fecha de venta</span>
+                                <span class="ventas-etiqueta">Fecha del pedido</span>
                                 <span class="ventas-valor">@ventaSeleccionada.Fecha.ToString("dd/MM/yyyy")</span>
+                            </div>
+
+                            <div class="ventas-dato">
+                                <span class="ventas-etiqueta">Comprador</span>
+                                <span class="ventas-valor">@ventaSeleccionada.Comprador</span>
                             </div>
 
                             <div class="ventas-dato">
@@ -190,39 +195,15 @@
                             {
                                 <div class="ventas-dato">
                                     <span class="ventas-etiqueta">Fecha de pago</span>
-                                    <span class="ventas-valor">@ventaSeleccionada.FechaPago.Value.ToString("dd/MM/yyyy HH:mm")</span>
-                                </div>
-                            }
-
-                            @if (ventaSeleccionada.FechaEntrega.HasValue)
-                            {
-                                <div class="ventas-dato">
-                                    <span class="ventas-etiqueta">Fecha de entrega</span>
-                                    <span class="ventas-valor">@ventaSeleccionada.FechaEntrega.Value.ToString("dd/MM/yyyy HH:mm")</span>
-                                </div>
-                            }
-
-                            @if (ventaSeleccionada.FechaCompletado.HasValue)
-                            {
-                                <div class="ventas-dato">
-                                    <span class="ventas-etiqueta">Fecha de confirmación de recepción</span>
-                                    <span class="ventas-valor">@ventaSeleccionada.FechaCompletado.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                    <span class="ventas-valor">@ventaSeleccionada.FechaPago.Value.ToString("dd/MM/yyyy")</span>
                                 </div>
                             }
                         </div>
-
-                        @if (ventaSeleccionada.Estado == "Completado" && ventaSeleccionada.FechaCompletado.HasValue)
-                        {
-                            <div class="ventas-aviso mt-3">
-                                <i class="bi bi-check-circle"></i>
-                                <span>La recepción del artículo ha sido confirmada y la operación ha finalizado.</span>
-                            </div>
-                        }
                     </div>
 
-                    @* Información del artículo *@
+                    @* Obras y servicios *@
                     <div class="ventas-seccion">
-                        <div class="ventas-seccion-titulo"><i class="bi bi-palette"></i> Información del artículo</div>
+                        <div class="ventas-seccion-titulo"><i class="bi bi-palette"></i> Obras y servicios</div>
 
                         <div class="ventas-articulo">
 
@@ -247,17 +228,69 @@
                                 </div>
 
                                 <div class="ventas-dato">
-                                    <span class="ventas-etiqueta">Subtotal</span>
-                                    <span class="ventas-valor">@ventaSeleccionada.Subtotal.ToString("C", CulturaRD)</span>
+                                    <span class="ventas-etiqueta">Estado del artículo</span>
+                                    <span class="ventas-valor">@NombreEstado(ventaSeleccionada.Estado)</span>
                                 </div>
                             </div>
 
                         </div>
                     </div>
 
-                    @* Referencia de facturación *@
+                    @* Información de entrega *@
+                    @if (ventaSeleccionada.FechaEntrega.HasValue || ventaSeleccionada.FechaPrevistaLlegada.HasValue || ventaSeleccionada.FechaLimiteReembolso.HasValue || ventaSeleccionada.FechaCompletado.HasValue)
+                    {
+                        <div class="ventas-seccion">
+                            <div class="ventas-seccion-titulo"><i class="bi bi-box-seam"></i> Información de entrega</div>
+
+                            <div class="ventas-datos-grid">
+
+                                @if (ventaSeleccionada.FechaEntrega.HasValue)
+                                {
+                                    <div class="ventas-dato">
+                                        <span class="ventas-etiqueta">Fecha de entrega</span>
+                                        <span class="ventas-valor">@ventaSeleccionada.FechaEntrega.Value.ToString("dd/MM/yyyy")</span>
+                                    </div>
+                                }
+
+                                @if (ventaSeleccionada.FechaPrevistaLlegada.HasValue)
+                                {
+                                    <div class="ventas-dato">
+                                        <span class="ventas-etiqueta">Fecha prevista de llegada</span>
+                                        <span class="ventas-valor">@ventaSeleccionada.FechaPrevistaLlegada.Value.ToString("dd/MM/yyyy")</span>
+                                    </div>
+                                }
+
+                                @if (ventaSeleccionada.FechaLimiteReembolso.HasValue)
+                                {
+                                    <div class="ventas-dato">
+                                        <span class="ventas-etiqueta">Fecha límite de reembolso</span>
+                                        <span class="ventas-valor">@ventaSeleccionada.FechaLimiteReembolso.Value.ToString("dd/MM/yyyy")</span>
+                                    </div>
+                                }
+
+                                @if (ventaSeleccionada.FechaCompletado.HasValue)
+                                {
+                                    <div class="ventas-dato">
+                                        <span class="ventas-etiqueta">Fecha de confirmación de recepción</span>
+                                        <span class="ventas-valor">@ventaSeleccionada.FechaCompletado.Value.ToString("dd/MM/yyyy")</span>
+                                    </div>
+                                }
+
+                            </div>
+
+                            @if (ventaSeleccionada.Estado == "Completado" && ventaSeleccionada.FechaCompletado.HasValue)
+                            {
+                                <div class="ventas-aviso mt-3">
+                                    <i class="bi bi-check-circle"></i>
+                                    <span>La recepción del artículo ha sido confirmada.</span>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    @* Comprobante de pago *@
                     <div class="ventas-seccion">
-                        <div class="ventas-seccion-titulo"><i class="bi bi-file-earmark-check"></i> Referencia de facturación</div>
+                        <div class="ventas-seccion-titulo"><i class="bi bi-file-earmark-check"></i> Comprobante de pago</div>
 
                         @if (!string.IsNullOrWhiteSpace(ventaSeleccionada.Factura))
                         {
@@ -286,7 +319,7 @@
                         {
                             <div class="ventas-aviso">
                                 <i class="bi bi-info-circle"></i>
-                                <span>Esta venta no tiene una referencia de facturación emitida.</span>
+                                <span>Esta venta no tiene un comprobante de pago emitido.</span>
                             </div>
                         }
                     </div>

@@ -123,6 +123,8 @@ public class PedidosService(
                 detalle.FechaRespuesta = null;
                 detalle.MotivoRechazo = null;
                 detalle.FechaEntrega = null;
+                detalle.FechaPrevistaLlegada = null;
+                detalle.FechaLimiteReembolso = null;
                 detalle.FechaCompletado = null;
             }
 
@@ -148,6 +150,8 @@ public class PedidosService(
             detalle.FechaRespuesta = ahora;
             detalle.MotivoRechazo = null;
             detalle.FechaEntrega = null;
+            detalle.FechaPrevistaLlegada = null;
+            detalle.FechaLimiteReembolso = null;
             detalle.FechaCompletado = null;
         }
 
@@ -157,6 +161,8 @@ public class PedidosService(
             detalle.FechaRespuesta = null;
             detalle.MotivoRechazo = null;
             detalle.FechaEntrega = null;
+            detalle.FechaPrevistaLlegada = null;
+            detalle.FechaLimiteReembolso = null;
             detalle.FechaCompletado = null;
         }
 
@@ -280,6 +286,8 @@ public class PedidosService(
             detalle.FechaRespuesta = null;
             detalle.MotivoRechazo = null;
             detalle.FechaEntrega = null;
+            detalle.FechaPrevistaLlegada = null;
+            detalle.FechaLimiteReembolso = null;
             detalle.FechaCompletado = null;
             detalle.Servicio = null;
             detalle.Obra = null;
@@ -327,6 +335,8 @@ public class PedidosService(
             ContactoEntrega = d.ContactoEntrega,
             Estado = "Pendiente",
             FechaEntrega = null,
+            FechaPrevistaLlegada = null,
+            FechaLimiteReembolso = null,
             FechaCompletado = null,
             Referencias = d.Referencias.Select(r => new PedidosReferencias
             {
@@ -470,6 +480,8 @@ public class PedidosService(
             detalle.FechaRespuesta = ahora;
             detalle.MotivoRechazo = null;
             detalle.FechaEntrega = null;
+            detalle.FechaPrevistaLlegada = null;
+            detalle.FechaLimiteReembolso = null;
             detalle.FechaCompletado = null;
         }
 
@@ -479,6 +491,8 @@ public class PedidosService(
             detalle.FechaRespuesta = null;
             detalle.MotivoRechazo = null;
             detalle.FechaEntrega = null;
+detalle.FechaPrevistaLlegada = null;
+detalle.FechaLimiteReembolso = null;
             detalle.FechaCompletado = null;
         }
 
@@ -716,6 +730,8 @@ public class PedidosService(
         {
             detalle.Estado = "EnProceso";
             detalle.FechaEntrega = null;
+            detalle.FechaPrevistaLlegada = null;
+            detalle.FechaLimiteReembolso = null;
             detalle.FechaCompletado = null;
         }
 
@@ -750,9 +766,9 @@ public class PedidosService(
         return Result.Success(pagado);
     }
 
-    public async Task<Result> MarcarEntregadoDetalle(int detalleId, string usuarioId)
+    public async Task<Result> MarcarEntregadoDetalle(int detalleId, string usuarioId, DateTime fechaPrevistaLlegada)
     {
-        if (string.IsNullOrWhiteSpace(usuarioId))
+        if (string.IsNullOrWhiteSpace(usuarioId) || fechaPrevistaLlegada.Date < DateTime.Today)
             return Result.Success(false);
 
         await using var contexto = await contextFactory.CreateDbContextAsync();
@@ -771,17 +787,19 @@ public class PedidosService(
 
         detalle.Estado = "Entregado";
         detalle.FechaEntrega = DateTime.Now;
+        detalle.FechaPrevistaLlegada = fechaPrevistaLlegada.Date;
+        detalle.FechaLimiteReembolso = CalcularFechaLimiteReembolso(fechaPrevistaLlegada);
 
         ActualizarEstadoPedido(detalle.Pedido);
 
         var entregado = await contexto.SaveChangesAsync() > 0;
 
-        if(entregado)
+        if (entregado)
         {
             await transaccion.CommitAsync();
 
-            await Notificar(detalle.Pedido.UsuarioId, "Artículo entregado",
-                $"Un artículo del pedido #{detalle.PedidoId} ha sido entregado. Confirma su recepción.", detalle.PedidoId);
+            await Notificar(detalle.Pedido.UsuarioId, "Entrega registrada",
+                $"Se ha registrado la entrega de un artículo del pedido #{detalle.PedidoId}. La fecha prevista de llegada es el {detalle.FechaPrevistaLlegada.Value:dd/MM/yyyy}.", detalle.PedidoId);
         }
 
         return Result.Success(entregado);
@@ -1061,6 +1079,8 @@ public class PedidosService(
                 ContactoEntrega = d.ContactoEntrega,
                 FechaPago = p.FechaPago,
                 FechaEntrega = d.FechaEntrega,
+                FechaPrevistaLlegada = d.FechaPrevistaLlegada,
+                FechaLimiteReembolso = d.FechaLimiteReembolso,
                 FechaCompletado = d.FechaCompletado
             }))
             .OrderByDescending(p => p.Fecha)
@@ -1158,5 +1178,28 @@ public class PedidosService(
         {
             Console.WriteLine($"Error al notificar al artista: {ex.Message}");
         }
+    }
+
+    public DateTime CalcularFechaLimiteReembolso(DateTime fechaLlegada)
+    {
+        var fecha = fechaLlegada.Date;
+        int diasLaborables = 0;
+
+        while (diasLaborables < 7)
+        {
+            fecha = fecha.AddDays(1);
+
+            var dia = fecha.ToString("dddd", new System.Globalization.CultureInfo("es-DO"));
+
+            if (dia != "sábado" && dia != "domingo")
+                diasLaborables++;
+        }
+
+        return fecha;
+    }
+
+    public bool DentroDelPlazoReembolso(DateTime fechaLlegada, DateTime fechaLimite)
+    {
+        return DateTime.Today >= fechaLlegada.Date && DateTime.Today <= fechaLimite.Date;
     }
 }

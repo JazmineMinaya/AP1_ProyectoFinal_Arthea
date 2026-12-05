@@ -348,6 +348,16 @@
                             </div>
 
                             <div class="pedidos-dato">
+                                <span class="pedidos-etiqueta">Fecha prevista de llegada</span>
+                                <span class="pedidos-valor">@(pedidoSeleccionado.FechaPrevistaLlegada?.ToString("dd/MM/yyyy") ?? "No registrada")</span>
+                            </div>
+
+                            <div class="pedidos-dato">
+                                <span class="pedidos-etiqueta">Fecha límite de reembolso</span>
+                                <span class="pedidos-valor">@(pedidoSeleccionado.FechaLimiteReembolso?.ToString("dd/MM/yyyy") ?? "No registrada")</span>
+                            </div>
+
+                            <div class="pedidos-dato">
                                 <span class="pedidos-etiqueta">Fecha de confirmación de recepción</span>
                                 <span class="pedidos-valor">@(pedidoSeleccionado.FechaCompletado?.ToString("dd/MM/yyyy HH:mm") ?? "No registrada")</span>
                             </div>

@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203125349_AgregarCalificaciones";
+    public override string LastMigrationId => "20261205073714_AgregarFechasEntregaReembolso";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -375,6 +375,12 @@ partial class ContextoModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2");
 
                 b.Property<DateTime?>("FechaEntrega")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("FechaLimiteReembolso")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("FechaPrevistaLlegada")
                     .HasColumnType("datetime2");
 
                 b.Property<DateTime?>("FechaRespuesta")
