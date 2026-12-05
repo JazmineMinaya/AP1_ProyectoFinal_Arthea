@@ -24,6 +24,7 @@ public class Contexto : IdentityDbContext<Usuarios>
     public DbSet<Reembolsos> Reembolsos { get; set; }
     public DbSet<ReembolsosDetalle> ReembolsosDetalles { get; set; }
     public DbSet<ReembolsosEvidencias> ReembolsosEvidencias { get; set; }
+    public DbSet<MovimientosArtistas> MovimientosArtistas { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -152,5 +153,22 @@ public class Contexto : IdentityDbContext<Usuarios>
             .WithMany(r => r.Evidencias)
             .HasForeignKey(e => e.ReembolsoId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Movimientos de artistas
+        modelBuilder.Entity<MovimientosArtistas>()
+            .HasOne(m => m.Artista)
+            .WithMany()
+            .HasForeignKey(m => m.ArtistaId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<MovimientosArtistas>()
+            .HasOne(m => m.ReembolsoDetalle)
+            .WithMany()
+            .HasForeignKey(m => m.ReembolsoDetalleId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<MovimientosArtistas>()
+            .HasIndex(m => m.ReembolsoDetalleId)
+            .IsUnique();
     }
 }

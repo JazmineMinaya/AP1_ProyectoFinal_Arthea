@@ -16,6 +16,15 @@ public class ReembolsosService(
     AuthenticationStateProvider authenticationStateProvider
 ) : IServiceResult<Reembolsos, int>, IDisposable
 {
+    private const decimal PorcentajeReembolsoPermitido = 50m;
+
+    public decimal CalcularMontoReembolso(PedidosDetalle detalle)
+    {
+        var subtotal = Math.Round(Convert.ToDecimal(detalle.Precio) * detalle.Cantidad, 2, MidpointRounding.AwayFromZero);
+
+        return Math.Round(subtotal * PorcentajeReembolsoPermitido / 100m, 2, MidpointRounding.AwayFromZero);
+    }
+
     public async Task<Result> Guardar(Reembolsos reembolso)
     {
         if (reembolso.ReembolsoId == 0)
@@ -111,7 +120,7 @@ public class ReembolsosService(
 
         foreach (var detalle in detalles)
         {
-            var monto = Math.Round(Convert.ToDecimal(detalle.Precio) * detalle.Cantidad, 2);
+            var monto = CalcularMontoReembolso(detalle);
 
             if (monto <= 0)
                 return false;
@@ -119,6 +128,7 @@ public class ReembolsosService(
             solicitud.ReembolsosDetalle.Add(new ReembolsosDetalle
             {
                 DetalleId = detalle.DetalleId,
+                PorcentajeReembolso = PorcentajeReembolsoPermitido,
                 MontoSolicitado = monto,
                 Estado = "Pendiente"
             });
@@ -193,7 +203,7 @@ public class ReembolsosService(
 
         foreach (var detalle in detalles)
         {
-            var monto = Math.Round(Convert.ToDecimal(detalle.Precio) * detalle.Cantidad, 2);
+            var monto = CalcularMontoReembolso(detalle);
 
             if (monto <= 0)
                 return false;
@@ -201,6 +211,7 @@ public class ReembolsosService(
             solicitud.ReembolsosDetalle.Add(new ReembolsosDetalle
             {
                 DetalleId = detalle.DetalleId,
+                PorcentajeReembolso = PorcentajeReembolsoPermitido,
                 MontoSolicitado = monto,
                 Estado = "Pendiente"
             });
@@ -545,13 +556,14 @@ public class ReembolsosService(
         var solicitud = await contexto.Reembolsos
             .Include(r => r.Cliente)
             .Include(r => r.Pedido)
-            .Include(r => r.ReembolsosDetalle)
+            .Include(r => r.ReembolsosDetalle).ThenInclude(d => d.Detalle)
             .FirstOrDefaultAsync(r => r.ReembolsoId == reembolsoId);
 
         if (solicitud == null ||
             solicitud.Estado != "EnRevision" ||
             solicitud.Pedido == null ||
             solicitud.Pedido.EstadoPago != "Pagado" ||
+            solicitud.Pedido.Estado == "Cancelado" ||
             !solicitud.ReembolsosDetalle.Any())
             return false;
 
@@ -560,10 +572,23 @@ public class ReembolsosService(
 
         foreach (var detalle in solicitud.ReembolsosDetalle)
         {
-            var monto = montosAprobados.GetValueOrDefault(detalle.ReembolsoDetalleId, 0);
-
-            if (monto < 0 || monto > detalle.MontoSolicitado || Math.Round(monto, 2) != monto)
+            if (detalle.Detalle == null || detalle.Detalle.PedidoId != solicitud.PedidoId)
                 return false;
+
+            var monto = montosAprobados.GetValueOrDefault(detalle.ReembolsoDetalleId, 0m);
+            var montoPermitido = CalcularMontoReembolso(detalle.Detalle);
+
+            if (monto != 0m)
+            {
+                if (detalle.PorcentajeReembolso != PorcentajeReembolsoPermitido ||
+                    montoPermitido <= 0 ||
+                    detalle.MontoSolicitado != montoPermitido ||
+                    monto != montoPermitido)
+                    return false;
+
+                if (detalle.Detalle.Estado != "Entregado" && detalle.Detalle.Estado != "Completado")
+                    return false;
+            }
 
             detalle.MontoAprobado = monto;
             detalle.Estado = monto > 0 ? "Aprobado" : "Rechazado";
@@ -575,7 +600,9 @@ public class ReembolsosService(
         solicitud.ObservacionesAdministrador = observaciones.Trim();
         solicitud.AdministradorUsuarioId = administradorId;
 
-        await contexto.SaveChangesAsync();
+        if (await contexto.SaveChangesAsync() <= 0)
+            return false;
+
         await transaccion.CommitAsync();
 
         var titulo = solicitud.Estado == "Aprobado"
@@ -605,7 +632,8 @@ public class ReembolsosService(
             .Include(r => r.Cliente)
             .Include(r => r.Pedido).ThenInclude(p => p!.Factura)
             .Include(r => r.Pedido).ThenInclude(p => p!.PedidosDetalle)
-            .Include(r => r.ReembolsosDetalle).ThenInclude(d => d.Detalle)
+            .Include(r => r.ReembolsosDetalle).ThenInclude(d => d.Detalle).ThenInclude(d => d!.Obra).ThenInclude(o => o!.Artista)
+            .Include(r => r.ReembolsosDetalle).ThenInclude(d => d.Detalle).ThenInclude(d => d!.Servicio).ThenInclude(s => s!.Artista)
             .FirstOrDefaultAsync(r => r.ReembolsoId == reembolsoId);
 
         if (solicitud == null ||
@@ -627,30 +655,89 @@ public class ReembolsosService(
         if (!detallesAprobados.Any() || detallesAprobados.Sum(d => d.MontoAprobado) != solicitud.MontoAprobado)
             return false;
 
-        var totalPedido = Math.Round(Convert.ToDecimal(pedido.Total), 2);
-        var montoAnterior = Math.Round(Convert.ToDecimal(pedido.MontoReembolsado), 2);
+        var totalPedido = Math.Round(Convert.ToDecimal(pedido.Total), 2, MidpointRounding.AwayFromZero);
+        var montoAnterior = Math.Round(Convert.ToDecimal(pedido.MontoReembolsado), 2, MidpointRounding.AwayFromZero);
         var nuevoMonto = montoAnterior + solicitud.MontoAprobado;
 
         if (nuevoMonto > totalPedido)
             return false;
 
+        var ahora = DateTime.Now;
+        var movimientos = new List<MovimientosArtistas>();
+
         foreach (var detalle in detallesAprobados)
         {
-            if (detalle.Detalle == null ||
-                detalle.Detalle.PedidoId != pedido.PedidoId ||
-                detalle.MontoAprobado > detalle.MontoSolicitado ||
-                (detalle.Detalle.Estado != "Entregado" && detalle.Detalle.Estado != "Completado"))
+            var articulo = detalle.Detalle;
+
+            if (articulo == null ||
+                articulo.PedidoId != pedido.PedidoId ||
+                detalle.PorcentajeReembolso != PorcentajeReembolsoPermitido ||
+                detalle.MontoAprobado != detalle.MontoSolicitado ||
+                detalle.MontoAprobado != CalcularMontoReembolso(articulo) ||
+                (articulo.Estado != "Entregado" && articulo.Estado != "Completado"))
                 return false;
 
+            if (!articulo.PorcentajeComision.HasValue ||
+                !articulo.MontoComision.HasValue ||
+                !articulo.IngresoArtista.HasValue)
+                return false;
+
+            var subtotal = Math.Round(Convert.ToDecimal(articulo.Precio) * articulo.Cantidad, 2, MidpointRounding.AwayFromZero);
+
+            if (articulo.PorcentajeComision.Value < 0 ||
+                articulo.PorcentajeComision.Value > 100 ||
+                articulo.MontoComision.Value < 0 ||
+                articulo.IngresoArtista.Value < 0 ||
+                articulo.MontoComision.Value + articulo.IngresoArtista.Value != subtotal)
+                return false;
+
+            var artista = articulo.ObraId.HasValue
+                ? articulo.Obra?.Artista
+                : articulo.Servicio?.Artista;
+
+            if (artista == null)
+                return false;
+
+            if (await contexto.MovimientosArtistas.AnyAsync(m => m.ReembolsoDetalleId == detalle.ReembolsoDetalleId))
+                return false;
+
+            var montoArthea = Math.Round(detalle.MontoAprobado * articulo.PorcentajeComision.Value / 100m, 2, MidpointRounding.AwayFromZero);
+            var montoArtista = detalle.MontoAprobado - montoArthea;
+
+            if (montoArthea < 0 ||
+                montoArtista < 0 ||
+                montoArthea > articulo.MontoComision.Value ||
+                montoArtista > articulo.IngresoArtista.Value)
+                return false;
+
+            detalle.MontoReembolsoArthea = montoArthea;
+            detalle.MontoReembolsoArtista = montoArtista;
             detalle.Estado = "Reembolsado";
 
-            var subtotal = Math.Round(Convert.ToDecimal(detalle.Detalle.Precio) * detalle.Detalle.Cantidad, 2);
+            var nombreArticulo = articulo.ObraId.HasValue
+                ? articulo.Obra?.Titulo ?? "Obra"
+                : articulo.Servicio?.Nombre ?? "Servicio";
+
+            var concepto = $"Reembolso #{solicitud.ReembolsoId} del pedido #{pedido.PedidoId}: {nombreArticulo}";
+
+            if (montoArtista > 0)
+            {
+                movimientos.Add(new MovimientosArtistas
+                {
+                    ArtistaId = artista.ArtistaId,
+                    ReembolsoDetalleId = detalle.ReembolsoDetalleId,
+                    Fecha = ahora,
+                    Tipo = "Cargo",
+                    Concepto = concepto.Length > 500 ? concepto.Substring(0, 500) : concepto,
+                    Monto = montoArtista
+                });
+            }
 
             if (detalle.MontoAprobado == subtotal)
-                detalle.Detalle.Estado = "Reembolsado";
+                articulo.Estado = "Reembolsado";
         }
 
-        var ahora = DateTime.Now;
+        contexto.MovimientosArtistas.AddRange(movimientos);
 
         solicitud.Estado = "Reembolsado";
         solicitud.FechaReembolso = ahora;
@@ -700,7 +787,45 @@ public class ReembolsosService(
             $"Se ha registrado la devolución de RD$ {solicitud.MontoAprobado:N2}, correspondiente a la solicitud de reembolso #{solicitud.ReembolsoId} del pedido #{solicitud.PedidoId}.",
             solicitud.PedidoId);
 
+        await NotificarCargosArtistas(movimientos, solicitud.ReembolsoId, solicitud.PedidoId);
+
         return true;
+    }
+
+    private async Task NotificarCargosArtistas(List<MovimientosArtistas> movimientos, int reembolsoId, int pedidoId)
+    {
+        try
+        {
+            await using var contexto = await contextFactory.CreateDbContextAsync();
+
+            foreach (var grupo in movimientos.GroupBy(m => m.ArtistaId))
+            {
+                try
+                {
+                    var artista = await contexto.Artistas
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(a => a.ArtistaId == grupo.Key);
+
+                    if (artista == null || string.IsNullOrWhiteSpace(artista.UsuarioId))
+                        continue;
+
+                    var monto = grupo.Sum(m => m.Monto);
+
+                    await notificacionesService.Enviar(artista.UsuarioId,
+                        "Cargo por reembolso",
+                        $"Se ha registrado un cargo de RD$ {monto:N2} correspondiente al reembolso #{reembolsoId} del pedido #{pedidoId}. El importe será reflejado en tus ingresos netos.",
+                        pedidoId);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error al notificar al artista #{grupo.Key}: {ex.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al notificar los cargos por reembolso: {ex.Message}");
+        }
     }
 
     private async Task NotificarEvaluacion(string? usuarioId, string titulo, string mensaje, int pedidoId)

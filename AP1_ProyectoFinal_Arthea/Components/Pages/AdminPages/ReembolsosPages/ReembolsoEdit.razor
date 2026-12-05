@@ -72,6 +72,7 @@
                                         <th>Cantidad</th>
                                         <th>Fecha límite</th>
                                         <th>Subtotal</th>
+                                        <th>Monto solicitado</th>
                                         <th>Evaluación</th>
                                         <th>Monto aprobado</th>
                                     </tr>
@@ -86,6 +87,7 @@
                                             <td>@(articulo?.ObraId.HasValue == true ? "Obra" : "Servicio")</td>
                                             <td>@articulo?.Cantidad</td>
                                             <td>@articulo?.FechaLimiteReembolso?.ToString("dd/MM/yyyy")</td>
+                                            <td>@articulo?.Subtotal.ToString("N2")</td>
                                             <td>@detalle.MontoSolicitado.ToString("N2")</td>
                                             <td>
                                                 <InputSelect class="form-select evaluacion-select" @bind-Value="detalle.Estado" @bind-Value:after="() => CambiarEvaluacion(detalle)" disabled="@(!PuedeEvaluar || Guardando)">
@@ -96,7 +98,7 @@
                                                 </InputSelect>
                                             </td>
                                             <td>
-                                                <InputNumber class="form-control monto-aprobado" @bind-Value="detalle.MontoAprobado" @bind-Value:after="CalcularTotal" min="0" max="@detalle.MontoSolicitado.ToString(System.Globalization.CultureInfo.InvariantCulture)" step="0.01" disabled="@(!PuedeEvaluar || detalle.Estado != "Aprobado" || Guardando)" />
+                                                <input class="form-control monto-aprobado" value="@detalle.MontoAprobado.ToString("N2")" readonly />
                                             </td>
                                         </tr>
                                     }
@@ -166,11 +168,11 @@
 
                         @if (Reembolso.Estado == "Pendiente")
                         {
-                            <span>Debe iniciar la revisión de la solicitud antes de realizar su evaluación. Una vez iniciada, el cliente no podrá modificarla ni eliminarla</span>
+                            <span>Debe iniciar la revisión de la solicitud antes de realizar su evaluación. Una vez iniciada, el cliente no podrá modificarla ni eliminarla.</span>
                         }
                         else
                         {
-                            <span>La aprobación de una solicitud no implica la ejecución del reembolso. La devolución deberá registrarse posteriormente</span>
+                            <span>El importe aprobado corresponde al 50% del subtotal de cada artículo. La aprobación de la solicitud no implica la ejecución del reembolso. La devolución deberá registrarse posteriormente.</span>
                         }
                     </div>
 
@@ -241,8 +243,8 @@
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="CerrarConfirmacion" disabled="@Guardando">Cancelar</button>
-                    <button type="button" class="btn btn-primary" @onclick="ConfirmarEvaluacion" disabled="@Guardando">Confirmar</button>
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarConfirmacion">Cancelar</button>
+                    <button type="button" class="btn btn-primary" @onclick="ConfirmarEvaluacion">Confirmar</button>
                 </div>
 
             </div>
@@ -331,10 +333,10 @@
         if (!PuedeEvaluar || Guardando)
             return;
 
-        if (detalle.Estado == "Aprobado")
-            detalle.MontoAprobado = detalle.MontoSolicitado;
+        if (detalle.Estado == "Aprobado" && detalle.Detalle != null)
+            detalle.MontoAprobado = reembolsosService.CalcularMontoReembolso(detalle.Detalle);
         else
-            detalle.MontoAprobado = 0;
+            detalle.MontoAprobado = 0m;
 
         CalcularTotal();
     }
@@ -368,23 +370,31 @@
 
         foreach (var detalle in Reembolso.ReembolsosDetalle)
         {
+            if (detalle.Detalle == null)
+            {
+                toastService.ShowError("No fue posible identificar uno de los artículos");
+                return false;
+            }
+
             if (detalle.Estado == "Aprobado")
             {
-                if (detalle.MontoAprobado <= 0 || detalle.MontoAprobado > detalle.MontoSolicitado)
+                var montoPermitido = reembolsosService.CalcularMontoReembolso(detalle.Detalle);
+
+                if (detalle.PorcentajeReembolso != 50m || detalle.MontoSolicitado != montoPermitido)
                 {
-                    toastService.ShowError($"El monto aprobado de {NombreArticulo(detalle.Detalle)} no es válido");
+                    toastService.ShowError("El artículo pertenece a una política de reembolso anterior");
                     return false;
                 }
 
-                if (Math.Round(detalle.MontoAprobado, 2) != detalle.MontoAprobado)
+                if (montoPermitido <= 0 || detalle.MontoAprobado != montoPermitido)
                 {
-                    toastService.ShowError("Los montos deben contener un máximo de dos decimales");
+                    toastService.ShowError($"El monto aprobado de {NombreArticulo(detalle.Detalle)} no es válido");
                     return false;
                 }
             }
             else
             {
-                detalle.MontoAprobado = 0;
+                detalle.MontoAprobado = 0m;
             }
         }
 
@@ -409,7 +419,13 @@
 
     private async Task ConfirmarEvaluacion()
     {
-        if (Reembolso == null || Guardando || !ValidarEvaluacion())
+        if (Guardando)
+        {
+            toastService.ShowError("La evaluación se está guardando");
+            return;
+        }
+
+        if (Reembolso == null || !ValidarEvaluacion())
             return;
 
         Guardando = true;
@@ -448,8 +464,13 @@
 
     private void CerrarConfirmacion()
     {
-        if (!Guardando)
-            mostrarConfirmacion = false;
+        if (Guardando)
+        {
+            toastService.ShowError("La evaluación se está guardando");
+            return;
+        }
+
+        mostrarConfirmacion = false;
     }
 
     private void VisualizarEvidencia(string imagen)

@@ -34,6 +34,7 @@ builder.Services.AddScoped<HistorialService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<CalificacionesService>();
 builder.Services.AddScoped<ReembolsosService>();
+builder.Services.AddScoped<MovimientosArtistasService>();
 
 // Identity
 builder.Services.AddIdentity<Usuarios, IdentityRole>(options =>

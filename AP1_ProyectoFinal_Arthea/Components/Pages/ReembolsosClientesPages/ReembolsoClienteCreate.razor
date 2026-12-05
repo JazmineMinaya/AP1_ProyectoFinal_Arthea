@@ -79,8 +79,8 @@
                             }
                         </InputSelect>
 
-                        <span class="input-group-text">Monto:</span>
-                        <label class="form-control">@(ListaDetalles.FirstOrDefault(d => d.DetalleId == DetalleId)?.Subtotal.ToString("N2") ?? "0.00")</label>
+                        <span class="input-group-text">Reembolso (50%):</span>
+                        <label class="form-control">@ObtenerMontoReembolso().ToString("N2")</label>
 
                         <button type="button" class="btn btn-outline-primary" @onclick="AgregarDetalle" disabled="@Guardando">+ Agregar</button>
                     </div>
@@ -97,6 +97,7 @@
                                     <th>Cantidad</th>
                                     <th>Fecha límite</th>
                                     <th>Subtotal</th>
+                                    <th>Reembolso (50%)</th>
                                     <th>Opciones</th>
                                 </tr>
                             </thead>
@@ -110,6 +111,7 @@
                                         <td>@(articulo?.ObraId.HasValue == true ? "Obra" : "Servicio")</td>
                                         <td>@articulo?.Cantidad</td>
                                         <td>@articulo?.FechaLimiteReembolso?.ToString("dd/MM/yyyy")</td>
+                                        <td>@articulo?.Subtotal.ToString("N2")</td>
                                         <td>@detalle.MontoSolicitado.ToString("N2")</td>
                                         <td>
                                             <button type="button" class="btn btn-danger bi bi-trash" title="Remover artículo" @onclick="() => QuitarDetalle(detalle)" disabled="@Guardando"></button>
@@ -180,7 +182,7 @@
                 @* Aviso *@
                 <div class="reembolso-aviso">
                     <i class="bi bi-info-circle"></i>
-                    <span>La solicitud será evaluada por un administrador. Su registro no implica la aprobación ni la devolución inmediata del importe.</span>
+                    <span>El importe reembolsable corresponde al 50% del subtotal de cada artículo seleccionado. La solicitud será evaluada por un administrador y su registro no implica la aprobación ni la devolución inmediata del importe.</span>
                 </div>
 
             </div>
@@ -238,7 +240,10 @@
     private void AgregarDetalle()
     {
         if (Guardando)
+        {
+            toastService.ShowError("La solicitud se está guardando");
             return;
+        }
 
         var detalle = ListaDetalles.FirstOrDefault(d => d.DetalleId == DetalleId && d.PedidoId == Reembolso.PedidoId);
 
@@ -257,7 +262,8 @@
         Reembolso.ReembolsosDetalle.Add(new ReembolsosDetalle
         {
             DetalleId = detalle.DetalleId,
-            MontoSolicitado = Math.Round(Convert.ToDecimal(detalle.Precio) * detalle.Cantidad, 2),
+            PorcentajeReembolso = 50m,
+            MontoSolicitado = reembolsosService.CalcularMontoReembolso(detalle),
             Estado = "Pendiente"
         });
 
@@ -426,5 +432,15 @@
         {
             Guardando = false;
         }
+    }
+
+    private decimal ObtenerMontoReembolso()
+    {
+        var detalle = ListaDetalles.FirstOrDefault(d => d.DetalleId == DetalleId);
+
+        if (detalle == null)
+            return 0m;
+
+        return reembolsosService.CalcularMontoReembolso(detalle);
     }
 }

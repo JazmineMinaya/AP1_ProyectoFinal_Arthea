@@ -166,7 +166,7 @@
                     @* Aviso *@
                     <div class="reembolso-aviso">
                         <i class="bi bi-info-circle"></i>
-                        <span>La solicitud únicamente podrá modificarse mientras permanezca pendiente y los artículos se encuentren dentro del plazo de reembolso.</span>
+                        <span>El importe reembolsable corresponde al 50% del subtotal de cada artículo. La solicitud únicamente podrá modificarse mientras permanezca pendiente y los artículos se encuentren dentro del plazo de reembolso.</span>
                     </div>
 
                 </div>
@@ -256,6 +256,13 @@
 
         Reembolso = resultado.Value;
 
+        if (Reembolso.ReembolsosDetalle.Any(d => d.Detalle == null || d.MontoSolicitado != reembolsosService.CalcularMontoReembolso(d.Detalle)))
+        {
+            toastService.ShowError("Esta solicitud fue registrada bajo una política de reembolso anterior");
+            navigationManager.NavigateTo("/MisReembolsos/Index");
+            return;
+        }
+
         ListaDetalles = await reembolsosService.GetDetallesElegibles(usuarioId, ReembolsoId);
 
         CalcularTotal();
@@ -263,8 +270,14 @@
 
     private void AgregarDetalle()
     {
-        if (Reembolso == null || Guardando)
+        if (Reembolso == null)
             return;
+
+        if (Guardando)
+        {
+            toastService.ShowError("La solicitud se está guardando");
+            return;
+        }
 
         var detalle = ListaDetalles.FirstOrDefault(d => d.DetalleId == DetalleId && d.PedidoId == Reembolso.PedidoId);
 
@@ -283,7 +296,8 @@
         Reembolso.ReembolsosDetalle.Add(new ReembolsosDetalle
         {
             DetalleId = detalle.DetalleId,
-            MontoSolicitado = Math.Round(Convert.ToDecimal(detalle.Precio) * detalle.Cantidad, 2),
+            PorcentajeReembolso = 50m,
+            MontoSolicitado = reembolsosService.CalcularMontoReembolso(detalle),
             Estado = "Pendiente"
         });
 

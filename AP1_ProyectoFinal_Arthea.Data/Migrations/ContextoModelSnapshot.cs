@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205095956_AgregarSolicitudesReembolso";
+    public override string LastMigrationId => "20261205224016_AgregarComisionesYDistribucionReembolsos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -196,6 +196,46 @@ partial class ContextoModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Facturas");
+            });
+
+        modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.MovimientosArtistas", b =>
+            {
+                var movimientoId = b.Property<int>("MovimientoId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(movimientoId);
+
+                b.Property<int>("ArtistaId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Concepto")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<DateTime>("Fecha")
+                    .HasColumnType("datetime2");
+
+                b.Property<decimal>("Monto")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<int>("ReembolsoDetalleId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Tipo")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.HasKey("MovimientoId");
+
+                b.HasIndex("ArtistaId");
+
+                b.HasIndex("ReembolsoDetalleId")
+                    .IsUnique();
+
+                b.ToTable("MovimientosArtistas");
             });
 
         modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Notificaciones", b =>
@@ -390,12 +430,18 @@ partial class ContextoModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
+                b.Property<decimal?>("IngresoArtista")
+                    .HasColumnType("decimal(18,2)");
+
                 b.Property<string>("MedioEntrega")
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("ModalidadEntrega")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
+
+                b.Property<decimal?>("MontoComision")
+                    .HasColumnType("decimal(18,2)");
 
                 b.Property<string>("MotivoRechazo")
                     .HasColumnType("nvarchar(max)");
@@ -408,6 +454,9 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
                 b.Property<int>("PedidoId")
                     .HasColumnType("int");
+
+                b.Property<decimal?>("PorcentajeComision")
+                    .HasColumnType("decimal(5,2)");
 
                 b.Property<double>("Precio")
                     .HasColumnType("float");
@@ -590,8 +639,17 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Property<decimal>("MontoAprobado")
                     .HasColumnType("decimal(18,2)");
 
+                b.Property<decimal?>("MontoReembolsoArthea")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<decimal?>("MontoReembolsoArtista")
+                    .HasColumnType("decimal(18,2)");
+
                 b.Property<decimal>("MontoSolicitado")
                     .HasColumnType("decimal(18,2)");
+
+                b.Property<decimal?>("PorcentajeReembolso")
+                    .HasColumnType("decimal(5,2)");
 
                 b.Property<int>("ReembolsoId")
                     .HasColumnType("int");
@@ -989,6 +1047,25 @@ partial class ContextoModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Pedido");
+            });
+
+        modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.MovimientosArtistas", b =>
+            {
+                b.HasOne("AP1_ProyectoFinal_Arthea.Models.Artistas", "Artista")
+                    .WithMany()
+                    .HasForeignKey("ArtistaId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("AP1_ProyectoFinal_Arthea.Models.ReembolsosDetalle", "ReembolsoDetalle")
+                    .WithMany()
+                    .HasForeignKey("ReembolsoDetalleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Artista");
+
+                b.Navigation("ReembolsoDetalle");
             });
 
         modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Notificaciones", b =>

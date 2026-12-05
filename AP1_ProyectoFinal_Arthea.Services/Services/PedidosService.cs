@@ -14,6 +14,8 @@ public class PedidosService(
     NotificacionesService notificacionesService
 ) : IServiceResult<Pedidos, int>
 {
+    private const decimal PorcentajeComisionArthea = 10m;
+
     public async Task<Result> Guardar(Pedidos pedido)
     {
         if (!await Existe(pedido.PedidoId))
@@ -728,6 +730,12 @@ detalle.FechaLimiteReembolso = null;
 
         foreach (var detalle in detallesAprobados)
         {
+            var subtotal = Math.Round(Convert.ToDecimal(detalle.Precio) * detalle.Cantidad, 2, MidpointRounding.AwayFromZero);
+
+            detalle.PorcentajeComision = PorcentajeComisionArthea;
+            detalle.MontoComision = Math.Round(subtotal * PorcentajeComisionArthea / 100m, 2, MidpointRounding.AwayFromZero);
+            detalle.IngresoArtista = subtotal - detalle.MontoComision.Value;
+
             detalle.Estado = "EnProceso";
             detalle.FechaEntrega = null;
             detalle.FechaPrevistaLlegada = null;
@@ -759,7 +767,7 @@ detalle.FechaLimiteReembolso = null;
             foreach (var detalle in detallesAprobados)
             {
                 await NotificarArtista(detalle, "Nuevo pago recibido",
-                    $"Se ha confirmado el pago de un artículo del pedido #{pedido.PedidoId}. Ya puedes proceder con su entrega.");
+                    $"Se ha confirmado el pago de un artículo del pedido #{pedido.PedidoId}. Tu ingreso correspondiente es de RD$ {detalle.IngresoArtista:N2}, después de aplicar la comisión del {detalle.PorcentajeComision:0.##}% de Arthea. Ya puedes proceder con su entrega.");
             }
         }
 
