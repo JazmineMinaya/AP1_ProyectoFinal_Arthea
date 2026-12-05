@@ -45,6 +45,8 @@ public partial class PedidosDetalle
     public DateTime? FechaLimiteReembolso { get; set; }
     public DateTime? FechaCompletado { get; set; }
 
+    public bool NotificacionesLlegadaEnviadas { get; set; } = false;
+
     public DateTime? FechaRespuesta { get; set; }
 
     public string? MotivoRechazo { get; set; }
