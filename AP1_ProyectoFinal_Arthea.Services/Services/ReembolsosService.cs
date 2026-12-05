@@ -14,7 +14,7 @@ public class ReembolsosService(
     UserManager<Usuarios> userManager,
     NotificacionesService notificacionesService,
     AuthenticationStateProvider authenticationStateProvider
-) : IServiceResult<Reembolsos, int>
+) : IServiceResult<Reembolsos, int>, IDisposable
 {
     public async Task<Result> Guardar(Reembolsos reembolso)
     {
@@ -26,7 +26,7 @@ public class ReembolsosService(
 
     private async Task<string?> ObtenerUsuarioActual()
     {
-        var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
+        var autenticacion = await ObtenerAutenticacion();
 
         if (autenticacion.User.Identity?.IsAuthenticated != true || !autenticacion.User.IsInRole("Cliente"))
             return null;
@@ -305,7 +305,7 @@ public class ReembolsosService(
 
     public async Task<Result<Reembolsos?>> Buscar(int reembolsoId)
     {
-        var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
+        var autenticacion = await ObtenerAutenticacion();
         var usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         await using var contexto = await contextFactory.CreateDbContextAsync();
@@ -338,7 +338,7 @@ public class ReembolsosService(
 
     public async Task<Result<List<Reembolsos>>> GetList(Expression<Func<Reembolsos, bool>> criterio)
     {
-        var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
+        var autenticacion = await ObtenerAutenticacion();
         var usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         await using var contexto = await contextFactory.CreateDbContextAsync();
@@ -382,11 +382,32 @@ public class ReembolsosService(
         return contexto.Reembolsos
             .Include(r => r.Pedido).ThenInclude(p => p!.Factura)
             .Include(r => r.Cliente).ThenInclude(c => c!.Usuario)
+            .Include(r => r.AdministradorUsuario)
             .Include(r => r.ReembolsosDetalle).ThenInclude(d => d.Detalle).ThenInclude(d => d!.Obra)
             .Include(r => r.ReembolsosDetalle).ThenInclude(d => d.Detalle).ThenInclude(d => d!.Servicio)
             .Include(r => r.Evidencias)
             .AsSplitQuery()
             .AsNoTracking();
+    }
+
+    private async Task<string?> ObtenerAdministradorActual()
+    {
+        var autenticacion = await ObtenerAutenticacion();
+
+        if (autenticacion.User.Identity?.IsAuthenticated != true || !autenticacion.User.IsInRole("Administrador"))
+            return null;
+
+        var usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            return null;
+
+        var usuario = await userManager.FindByIdAsync(usuarioId);
+
+        if (usuario == null || !usuario.Estado || !await userManager.IsInRoleAsync(usuario, "Administrador"))
+            return null;
+
+        return usuarioId;
     }
 
     private bool ValidarEvidencia(string imagen)
@@ -451,5 +472,168 @@ public class ReembolsosService(
         {
             Console.WriteLine($"Error al notificar la solicitud de reembolso: {ex.Message}");
         }
+    }
+
+    public async Task<List<Reembolsos>> GetReembolsosAdministrador()
+    {
+        var administradorId = await ObtenerAdministradorActual();
+
+        if (string.IsNullOrWhiteSpace(administradorId))
+            return new();
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        return await contexto.Reembolsos
+            .Include(r => r.Cliente).ThenInclude(c => c!.Usuario)
+            .Include(r => r.Pedido)
+            .AsNoTracking()
+            .OrderByDescending(r => r.Fecha)
+            .ThenByDescending(r => r.ReembolsoId)
+            .ToListAsync();
+    }
+
+    public async Task<bool> IniciarRevision(int reembolsoId)
+    {
+        var administradorId = await ObtenerAdministradorActual();
+
+        if (string.IsNullOrWhiteSpace(administradorId))
+            return false;
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        await using var transaccion = await contexto.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
+        var solicitud = await contexto.Reembolsos
+            .Include(r => r.Cliente)
+            .Include(r => r.ReembolsosDetalle)
+            .FirstOrDefaultAsync(r => r.ReembolsoId == reembolsoId);
+
+        if (solicitud == null || solicitud.Estado != "Pendiente")
+            return false;
+
+        solicitud.Estado = "EnRevision";
+        solicitud.AdministradorUsuarioId = administradorId;
+
+        foreach (var detalle in solicitud.ReembolsosDetalle)
+        {
+            detalle.Estado = "EnRevision";
+        }
+
+        await contexto.SaveChangesAsync();
+        await transaccion.CommitAsync();
+
+        await NotificarEvaluacion(solicitud.Cliente?.UsuarioId,
+            "Solicitud de reembolso en revisión",
+            $"Tu solicitud de reembolso #{solicitud.ReembolsoId} está siendo evaluada por la administración.",
+            solicitud.PedidoId);
+
+        return true;
+    }
+
+    public async Task<bool> EvaluarSolicitud(int reembolsoId, Dictionary<int, decimal> montosAprobados, string observaciones)
+    {
+        var administradorId = await ObtenerAdministradorActual();
+
+        if (string.IsNullOrWhiteSpace(administradorId) ||
+            string.IsNullOrWhiteSpace(observaciones) ||
+            observaciones.Length > 1000 ||
+            montosAprobados == null)
+            return false;
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        await using var transaccion = await contexto.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
+        var solicitud = await contexto.Reembolsos
+            .Include(r => r.Cliente)
+            .Include(r => r.Pedido)
+            .Include(r => r.ReembolsosDetalle)
+            .FirstOrDefaultAsync(r => r.ReembolsoId == reembolsoId);
+
+        if (solicitud == null ||
+            solicitud.Estado != "EnRevision" ||
+            solicitud.Pedido == null ||
+            solicitud.Pedido.EstadoPago != "Pagado" ||
+            !solicitud.ReembolsosDetalle.Any())
+            return false;
+
+        if (montosAprobados.Keys.Any(id => !solicitud.ReembolsosDetalle.Any(d => d.ReembolsoDetalleId == id)))
+            return false;
+
+        foreach (var detalle in solicitud.ReembolsosDetalle)
+        {
+            var monto = montosAprobados.GetValueOrDefault(detalle.ReembolsoDetalleId, 0);
+
+            if (monto < 0 || monto > detalle.MontoSolicitado || Math.Round(monto, 2) != monto)
+                return false;
+
+            detalle.MontoAprobado = monto;
+            detalle.Estado = monto > 0 ? "Aprobado" : "Rechazado";
+        }
+
+        solicitud.MontoAprobado = solicitud.ReembolsosDetalle.Sum(d => d.MontoAprobado);
+        solicitud.Estado = solicitud.MontoAprobado > 0 ? "Aprobado" : "Rechazado";
+        solicitud.FechaRespuesta = DateTime.Now;
+        solicitud.ObservacionesAdministrador = observaciones.Trim();
+        solicitud.AdministradorUsuarioId = administradorId;
+
+        await contexto.SaveChangesAsync();
+        await transaccion.CommitAsync();
+
+        var titulo = solicitud.Estado == "Aprobado"
+            ? "Solicitud de reembolso aprobada"
+            : "Solicitud de reembolso rechazada";
+
+        var mensaje = solicitud.Estado == "Aprobado"
+            ? $"Tu solicitud de reembolso #{solicitud.ReembolsoId} ha sido aprobada por un monto de RD$ {solicitud.MontoAprobado:N2}. La devolución está pendiente de ejecución."
+            : $"Tu solicitud de reembolso #{solicitud.ReembolsoId} ha sido rechazada. Consulta las observaciones de la administración en Mis Reembolsos.";
+
+        await NotificarEvaluacion(solicitud.Cliente?.UsuarioId, titulo, mensaje, solicitud.PedidoId);
+
+        return true;
+    }
+
+    private async Task NotificarEvaluacion(string? usuarioId, string titulo, string mensaje, int pedidoId)
+    {
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(usuarioId))
+                await notificacionesService.Enviar(usuarioId, titulo, mensaje, pedidoId);
+
+            var administradores = await userManager.GetUsersInRoleAsync("Administrador");
+
+            foreach (var administrador in administradores.Where(a => a.Estado))
+            {
+                await notificacionesService.Enviar(administrador.Id, titulo, mensaje, pedidoId);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al notificar la evaluación del reembolso: {ex.Message}");
+        }
+    }
+
+    private Task<AuthenticationState>? estadoAutenticacion;
+    private bool suscrito;
+
+    private async Task<AuthenticationState> ObtenerAutenticacion()
+    {
+        if (!suscrito)
+        {
+            authenticationStateProvider.AuthenticationStateChanged += ActualizarAutenticacion;
+            suscrito = true;
+        }
+
+        estadoAutenticacion ??= authenticationStateProvider.GetAuthenticationStateAsync();
+
+        return await estadoAutenticacion;
+    }
+
+    private void ActualizarAutenticacion(Task<AuthenticationState> autenticacion)
+    {
+        estadoAutenticacion = autenticacion;
+    }
+
+    public void Dispose()
+    {
+        authenticationStateProvider.AuthenticationStateChanged -= ActualizarAutenticacion;
     }
 }

@@ -1,0 +1,494 @@
+﻿@page "/Reembolsos/Edit/{ReembolsoId:int}"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Administrador")]
+
+@inject ReembolsosService reembolsosService
+@inject NavigationManager navigationManager
+@inject ToastService toastService
+
+<PageTitle>Evaluar Reembolso</PageTitle>
+
+@if (Reembolso != null)
+{
+    <EditForm Model="Reembolso" OnValidSubmit="Guardar" FormName="evaluarReembolso" Context="formContext">
+        <DataAnnotationsValidator />
+
+        <div class="container arthea-crud arthea-reembolsos-edit">
+            <div class="card shadow-lg">
+
+                @* Encabezado *@
+                <div class="card-header">
+                    <h5 class="card-title">Evaluar Reembolso</h5>
+                </div>
+
+                <div class="card-body">
+
+                    @* ReembolsoId *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>ReembolsoId</strong></label>
+                        <InputNumber class="form-control" @bind-Value="Reembolso.ReembolsoId" readonly />
+                    </div>
+
+                    @* Pedido *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Pedido</strong></label>
+                        <input class="form-control" value="@($"Pedido #{Reembolso.PedidoId} - {Reembolso.Pedido?.Fecha:dd/MM/yyyy}")" readonly />
+                    </div>
+
+                    @* Comprador *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Comprador</strong></label>
+                        <input class="form-control" value="@NombreComprador()" readonly />
+                    </div>
+
+                    @* Fecha *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Fecha</strong></label>
+                        <InputDate class="form-control" @bind-Value="Reembolso.Fecha" readonly />
+                    </div>
+
+                    @* Estado *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Estado</strong></label>
+                        <input class="form-control" value="@NombreEstado(Reembolso.Estado)" readonly />
+                    </div>
+
+                    @* Monto solicitado *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Monto solicitado</strong></label>
+                        <input class="form-control" value="@Reembolso.MontoSolicitado.ToString("N2")" readonly />
+                    </div>
+
+                    @* Detalles del reembolso *@
+                    <div class="detalle-reembolsos border p-3 mt-3 mb-3">
+                        <h5>Detalles del reembolso</h5>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Artículo</th>
+                                        <th>Tipo</th>
+                                        <th>Cantidad</th>
+                                        <th>Fecha límite</th>
+                                        <th>Subtotal</th>
+                                        <th>Evaluación</th>
+                                        <th>Monto aprobado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var detalle in Reembolso.ReembolsosDetalle)
+                                    {
+                                        var articulo = detalle.Detalle;
+
+                                        <tr @key="detalle">
+                                            <td>@NombreArticulo(articulo)</td>
+                                            <td>@(articulo?.ObraId.HasValue == true ? "Obra" : "Servicio")</td>
+                                            <td>@articulo?.Cantidad</td>
+                                            <td>@articulo?.FechaLimiteReembolso?.ToString("dd/MM/yyyy")</td>
+                                            <td>@detalle.MontoSolicitado.ToString("N2")</td>
+                                            <td>
+                                                <InputSelect class="form-select evaluacion-select" @bind-Value="detalle.Estado" @bind-Value:after="() => CambiarEvaluacion(detalle)" disabled="@(!PuedeEvaluar || Guardando)">
+                                                    <option value="Pendiente" disabled>Pendiente</option>
+                                                    <option value="EnRevision" disabled>En revisión</option>
+                                                    <option value="Aprobado">Aprobado</option>
+                                                    <option value="Rechazado">Rechazado</option>
+                                                </InputSelect>
+                                            </td>
+                                            <td>
+                                                <InputNumber class="form-control monto-aprobado" @bind-Value="detalle.MontoAprobado" @bind-Value:after="CalcularTotal" min="0" max="@detalle.MontoSolicitado.ToString(System.Globalization.CultureInfo.InvariantCulture)" step="0.01" disabled="@(!PuedeEvaluar || detalle.Estado != "Aprobado" || Guardando)" />
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    @* Motivo *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Motivo</strong></label>
+                        <InputText class="form-control" @bind-Value="Reembolso.Motivo" readonly />
+                    </div>
+
+                    @* Descripción *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Descripción</strong></label>
+                        <InputTextArea class="form-control" @bind-Value="Reembolso.Descripcion" rows="4" readonly />
+                    </div>
+
+                    @* Evidencias *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Evidencias</strong></label>
+
+                        @if (Reembolso.Evidencias.Any())
+                        {
+                            <div class="reembolso-evidencias">
+                                @for (int i = 0; i < Reembolso.Evidencias.Count; i++)
+                                {
+                                    var indice = i;
+                                    var evidencia = Reembolso.Evidencias.ElementAt(indice);
+
+                                    <div class="reembolso-evidencia-item">
+                                        <label class="reembolso-evidencia-etiqueta">Imagen @(indice + 1)</label>
+
+                                        <div class="reembolso-evidencia">
+                                            <img src="@evidencia.Imagen" alt="Evidencia de reembolso" tabindex="0" role="button" @onclick="() => VisualizarEvidencia(evidencia.Imagen)" @onkeydown="e => TeclaEvidencia(e, evidencia.Imagen)" />
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+
+                            <small class="reembolso-texto-secundario">Presione una imagen para visualizarla</small>
+                        }
+                        else
+                        {
+                            <p class="reembolso-texto-secundario">No se adjuntaron evidencias</p>
+                        }
+                    </div>
+
+                    @* Observaciones del administrador *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Observaciones del administrador</strong></label>
+                        <InputTextArea class="form-control" @bind-Value="Reembolso.ObservacionesAdministrador" rows="4" maxlength="1000" placeholder="Describa el motivo de la decisión" disabled="@(!PuedeEvaluar || Guardando)" />
+                        <ValidationMessage For="@(() => Reembolso.ObservacionesAdministrador)" />
+                    </div>
+
+                    @* Monto aprobado *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Monto aprobado</strong></label>
+                        <input class="form-control" value="@Reembolso.MontoAprobado.ToString("N2")" readonly />
+                    </div>
+
+                    @* Aviso *@
+                    <div class="reembolso-aviso">
+                        <i class="bi bi-info-circle"></i>
+
+                        @if (Reembolso.Estado == "Pendiente")
+                        {
+                            <span>Debe iniciar la revisión de la solicitud antes de realizar su evaluación. Una vez iniciada, el cliente no podrá modificarla ni eliminarla</span>
+                        }
+                        else
+                        {
+                            <span>La aprobación de una solicitud no implica la ejecución del reembolso. La devolución deberá registrarse posteriormente</span>
+                        }
+                    </div>
+
+                </div>
+
+                @* Footer *@
+                <div class="card-footer text-center mt-2">
+                    <a href="/Reembolsos/Index" class="btn btn-secondary"><span class="bi bi-arrow-left"></span> Volver</a>
+
+                    @if (Reembolso.Estado == "Pendiente")
+                    {
+                        <button type="button" class="btn btn-primary bi bi-clipboard-check ms-2" @onclick="IniciarRevision"> Iniciar revisión</button>
+                    }
+                    else if (PuedeEvaluar)
+                    {
+                        <button type="submit" class="btn btn-primary bi bi-floppy ms-2"> Guardar</button>
+                    }
+                </div>
+
+            </div>
+        </div>
+    </EditForm>
+}
+
+@* Modal de evidencia *@
+@if (!string.IsNullOrWhiteSpace(imagenSeleccionada))
+{
+    <div class="modal show d-block" id="visualizarEvidenciaModal" tabindex="-1" aria-labelledby="visualizarEvidenciaModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="visualizarEvidenciaModalLabel">Evidencia de reembolso</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarEvidencia"></button>
+                </div>
+
+                <div class="modal-body text-center">
+                    <img src="@imagenSeleccionada" class="reembolso-imagen-ampliada" alt="Evidencia de reembolso" />
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarEvidencia">Cerrar</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop show"></div>
+}
+
+@* Modal de confirmación *@
+@if (mostrarConfirmacion && Reembolso != null)
+{
+    <div class="modal show d-block" id="confirmarEvaluacionModal" tabindex="-1" aria-labelledby="confirmarEvaluacionModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmarEvaluacionModalLabel">Confirmar evaluación</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarConfirmacion" disabled="@Guardando"></button>
+                </div>
+
+                <div class="modal-body">
+                    ¿Está seguro que desea guardar la evaluación de esta solicitud de reembolso?
+
+                    <small class="reembolso-texto-secundario mt-3">Una vez confirmada, la evaluación no podrá modificarse.</small>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarConfirmacion" disabled="@Guardando">Cancelar</button>
+                    <button type="button" class="btn btn-primary" @onclick="ConfirmarEvaluacion" disabled="@Guardando">Confirmar</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop show"></div>
+}
+
+@code {
+    [Parameter] public int ReembolsoId { get; set; }
+
+    public Reembolsos? Reembolso;
+    public bool Guardando { get; set; }
+
+    private bool mostrarConfirmacion;
+    private string? imagenSeleccionada;
+
+    private bool PuedeEvaluar
+    {
+        get { return Reembolso?.Estado == "EnRevision"; }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await CargarReembolso();
+    }
+
+    private async Task CargarReembolso()
+    {
+        var resultado = await reembolsosService.Buscar(ReembolsoId);
+
+        if (resultado.Value == null)
+        {
+            toastService.ShowError("Solicitud de reembolso no encontrada");
+            navigationManager.NavigateTo("/Reembolsos/Index");
+            return;
+        }
+
+        if (resultado.Value.Estado != "Pendiente" && resultado.Value.Estado != "EnRevision")
+        {
+            toastService.ShowError("Esta solicitud ya ha sido evaluada");
+            navigationManager.NavigateTo("/Reembolsos/Index");
+            return;
+        }
+
+        Reembolso = resultado.Value;
+
+        CalcularTotal();
+    }
+
+    private async Task IniciarRevision()
+    {
+        if (Reembolso == null || Guardando || Reembolso.Estado != "Pendiente")
+            return;
+
+        Guardando = true;
+
+        try
+        {
+            var iniciado = await reembolsosService.IniciarRevision(Reembolso.ReembolsoId);
+
+            if (!iniciado)
+            {
+                toastService.ShowError("No fue posible iniciar la revisión");
+                await CargarReembolso();
+                return;
+            }
+
+            await CargarReembolso();
+
+            toastService.ShowSuccess("Revisión iniciada correctamente");
+        }
+        catch (Exception)
+        {
+            toastService.ShowError("Ocurrió un error al iniciar la revisión");
+        }
+        finally
+        {
+            Guardando = false;
+        }
+    }
+
+    private void CambiarEvaluacion(ReembolsosDetalle detalle)
+    {
+        if (!PuedeEvaluar || Guardando)
+            return;
+
+        if (detalle.Estado == "Aprobado")
+            detalle.MontoAprobado = detalle.MontoSolicitado;
+        else
+            detalle.MontoAprobado = 0;
+
+        CalcularTotal();
+    }
+
+    private void CalcularTotal()
+    {
+        if (Reembolso == null)
+            return;
+
+        Reembolso.MontoAprobado = Reembolso.ReembolsosDetalle
+            .Where(d => d.Estado == "Aprobado")
+            .Sum(d => d.MontoAprobado);
+    }
+
+    private bool ValidarEvaluacion()
+    {
+        if (Reembolso == null || !PuedeEvaluar)
+            return false;
+
+        if (!Reembolso.ReembolsosDetalle.Any())
+        {
+            toastService.ShowError("La solicitud no contiene artículos");
+            return false;
+        }
+
+        if (Reembolso.ReembolsosDetalle.Any(d => d.Estado != "Aprobado" && d.Estado != "Rechazado"))
+        {
+            toastService.ShowError("Debe evaluar todos los artículos de la solicitud");
+            return false;
+        }
+
+        foreach (var detalle in Reembolso.ReembolsosDetalle)
+        {
+            if (detalle.Estado == "Aprobado")
+            {
+                if (detalle.MontoAprobado <= 0 || detalle.MontoAprobado > detalle.MontoSolicitado)
+                {
+                    toastService.ShowError($"El monto aprobado de {NombreArticulo(detalle.Detalle)} no es válido");
+                    return false;
+                }
+
+                if (Math.Round(detalle.MontoAprobado, 2) != detalle.MontoAprobado)
+                {
+                    toastService.ShowError("Los montos deben contener un máximo de dos decimales");
+                    return false;
+                }
+            }
+            else
+            {
+                detalle.MontoAprobado = 0;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(Reembolso.ObservacionesAdministrador) || Reembolso.ObservacionesAdministrador.Length > 1000)
+        {
+            toastService.ShowError("Ingrese observaciones válidas para la evaluación");
+            return false;
+        }
+
+        CalcularTotal();
+
+        return true;
+    }
+
+    private void Guardar()
+    {
+        if (Guardando || !ValidarEvaluacion())
+            return;
+
+        mostrarConfirmacion = true;
+    }
+
+    private async Task ConfirmarEvaluacion()
+    {
+        if (Reembolso == null || Guardando || !ValidarEvaluacion())
+            return;
+
+        Guardando = true;
+
+        try
+        {
+            var montosAprobados = Reembolso.ReembolsosDetalle
+                .Where(d => d.Estado == "Aprobado")
+                .ToDictionary(d => d.ReembolsoDetalleId, d => d.MontoAprobado);
+
+            var evaluado = await reembolsosService.EvaluarSolicitud(Reembolso.ReembolsoId, montosAprobados, Reembolso.ObservacionesAdministrador!.Trim());
+
+            if (!evaluado)
+            {
+                mostrarConfirmacion = false;
+                toastService.ShowError("No fue posible guardar la evaluación");
+                await CargarReembolso();
+                return;
+            }
+
+            mostrarConfirmacion = false;
+
+            toastService.ShowSuccess("Evaluación registrada correctamente");
+            navigationManager.NavigateTo("/Reembolsos/Index");
+        }
+        catch (Exception)
+        {
+            mostrarConfirmacion = false;
+            toastService.ShowError("Ocurrió un error al guardar la evaluación");
+        }
+        finally
+        {
+            Guardando = false;
+        }
+    }
+
+    private void CerrarConfirmacion()
+    {
+        if (!Guardando)
+            mostrarConfirmacion = false;
+    }
+
+    private void VisualizarEvidencia(string imagen)
+    {
+        imagenSeleccionada = imagen;
+    }
+
+    private void TeclaEvidencia(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e, string imagen)
+    {
+        if (e.Key == "Enter" || e.Key == " ")
+            VisualizarEvidencia(imagen);
+    }
+
+    private void CerrarEvidencia()
+    {
+        imagenSeleccionada = null;
+    }
+
+    private string NombreComprador()
+    {
+        return Reembolso?.Cliente?.Usuario?.UserName ?? "Comprador no disponible";
+    }
+
+    private string NombreArticulo(PedidosDetalle? detalle)
+    {
+        if (detalle == null)
+            return "Artículo no disponible";
+
+        return detalle.ObraId.HasValue
+            ? detalle.Obra?.Titulo ?? "Obra no disponible"
+            : detalle.Servicio?.Nombre ?? "Servicio no disponible";
+    }
+
+    private string NombreEstado(string estado)
+    {
+        return estado switch
+        {
+            "EnRevision" => "En revisión",
+            _ => estado
+        };
+    }
+}

@@ -10,7 +10,7 @@
 
 <PageTitle>Crear Reembolso</PageTitle>
 
-<EditForm Model="Reembolso" OnValidSubmit="Guardar" FormName="crearReembolso" Context="formContext">
+<EditForm Model="Reembolso" OnSubmit="Guardar" FormName="crearReembolso" Context="formContext">
     <DataAnnotationsValidator />
 
     <div class="container arthea-crud arthea-reembolsos-create">
@@ -188,7 +188,7 @@
             @* Footer *@
             <div class="card-footer text-center mt-2">
                 <a href="/MisReembolsos/Index" class="btn btn-secondary"><span class="bi bi-arrow-left"></span> Volver</a>
-                <button type="submit" class="btn btn-primary bi bi-floppy" disabled="@(Guardando || CargandoImagen || !ListaDetalles.Any())"> @(Guardando ? "Guardando..." : "Guardar")</button>
+                <button type="submit" class="btn btn-primary bi bi-floppy"> Guardar</button>
             </div>
 
         </div>
@@ -344,8 +344,23 @@
 
     private async Task Guardar()
     {
-        if (Guardando || CargandoImagen || string.IsNullOrWhiteSpace(usuarioId))
+        if (Guardando)
+        {
+            toastService.ShowError("La solicitud se está guardando");
             return;
+        }
+
+        if (CargandoImagen)
+        {
+            toastService.ShowError("Espere a que termine de cargar la imagen");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(usuarioId))
+        {
+            toastService.ShowError("No se pudo identificar al usuario");
+            return;
+        }
 
         if (Reembolso.PedidoId <= 0)
         {
@@ -365,9 +380,15 @@
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(Reembolso.Descripcion) || Reembolso.Descripcion.Length > 1000)
+        if (string.IsNullOrWhiteSpace(Reembolso.Descripcion))
         {
-            toastService.ShowError("Ingrese una descripción válida");
+            toastService.ShowError("Ingrese una descripción");
+            return;
+        }
+
+        if (Reembolso.Descripcion.Length > 1000)
+        {
+            toastService.ShowError("La descripción no puede superar los 1000 caracteres");
             return;
         }
 

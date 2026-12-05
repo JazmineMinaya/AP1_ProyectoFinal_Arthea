@@ -1,0 +1,196 @@
+/* Líneas doradas */
+.arthea-reembolsos-edit {
+    --arthea-linea: 195px;
+}
+
+    /* Título */
+    .arthea-reembolsos-edit .card-title,
+    .arthea-reembolsos-edit .detalle-reembolsos h5 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-variant: small-caps;
+        letter-spacing: .6px;
+        color: #493827;
+    }
+
+    /* Contenedor de detalles */
+    .arthea-reembolsos-edit .detalle-reembolsos {
+        border: 1px solid #D8C7AF !important;
+        border-radius: 8px;
+        background-color: #F7F1E8;
+    }
+
+    /* Tabla */
+    .arthea-reembolsos-edit .table {
+        --bs-table-bg: transparent;
+        --bs-table-color: #493827;
+        --bs-table-border-color: #DCCDBA;
+        --bs-table-hover-bg: #F0E6D9;
+        font-family: Georgia, "Times New Roman", serif;
+        margin-bottom: 0;
+    }
+
+        .arthea-reembolsos-edit .table th {
+            font-weight: 600;
+            color: #493827;
+            white-space: nowrap;
+        }
+
+        .arthea-reembolsos-edit .table td {
+            vertical-align: middle;
+        }
+
+    /* Evaluación */
+    .arthea-reembolsos-edit .detalle-reembolsos ::deep .evaluacion-select {
+        min-width: 140px;
+    }
+
+    /* Monto aprobado */
+    .arthea-reembolsos-edit .detalle-reembolsos ::deep .monto-aprobado {
+        min-width: 120px;
+    }
+
+/* Evidencias */
+.reembolso-evidencias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    margin-top: 16px;
+    margin-bottom: 10px;
+}
+
+.reembolso-evidencia-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.reembolso-evidencia-etiqueta {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    color: #806B54;
+}
+
+/* Contenedor de imagen */
+.reembolso-evidencia {
+    position: relative;
+    width: 115px;
+    height: 115px;
+    border: 2px dashed #C9B59B;
+    border-radius: 8px;
+    background-color: #F5F0E5;
+    overflow: hidden;
+}
+
+    .reembolso-evidencia img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        cursor: zoom-in;
+    }
+
+/* Texto informativo */
+.reembolso-texto-secundario {
+    display: block;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    color: #967F65;
+    margin-bottom: 8px;
+}
+
+/* Avisos */
+.reembolso-aviso {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 16px;
+    background-color: #F4EBDD;
+    border: 1px solid #D8C7AF;
+    border-radius: 6px;
+    color: #806B54;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+    .reembolso-aviso i {
+        color: #A68B64;
+        font-size: 17px;
+    }
+
+/* Modales */
+#confirmarEvaluacionModal .modal-content,
+#visualizarEvidenciaModal .modal-content {
+    background-color: #FBF7F0;
+    border: 1px solid #D8C7AF;
+    border-radius: 8px;
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    box-shadow: 0 12px 30px rgba(61,44,29,.13);
+}
+
+#confirmarEvaluacionModal .modal-header,
+#visualizarEvidenciaModal .modal-header {
+    background-color: #F7F1E8;
+    border-bottom: 1px solid #D8C7AF;
+}
+
+#confirmarEvaluacionModal .modal-title,
+#visualizarEvidenciaModal .modal-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-variant: small-caps;
+    letter-spacing: .6px;
+    color: #493827;
+}
+
+#confirmarEvaluacionModal .modal-footer,
+#visualizarEvidenciaModal .modal-footer {
+    background-color: #F0E6D9;
+    border-top: 1px solid #D8C7AF;
+}
+
+#confirmarEvaluacionModal .btn-secondary,
+#visualizarEvidenciaModal .btn-secondary {
+    background-color: transparent;
+    border-color: #B9AA98;
+    color: #806B54;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+    #confirmarEvaluacionModal .btn-secondary:hover,
+    #visualizarEvidenciaModal .btn-secondary:hover {
+        background-color: #806B54;
+        border-color: #806B54;
+        color: white;
+    }
+
+#confirmarEvaluacionModal .btn-primary {
+    background-color: #80694B;
+    border-color: #80694B;
+    color: white;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+    #confirmarEvaluacionModal .btn-primary:hover {
+        background-color: #68533A;
+        border-color: #68533A;
+        color: white;
+    }
+
+/* Imagen ampliada */
+.reembolso-imagen-ampliada {
+    display: block;
+    max-width: 100%;
+    max-height: 65vh;
+    object-fit: contain;
+    border-radius: 5px;
+    margin: auto;
+}
+
+/* Pantallas pequeñas */
+@media (max-width: 768px) {
+    .reembolso-evidencia {
+        width: 120px;
+        height: 120px;
+    }
+}
