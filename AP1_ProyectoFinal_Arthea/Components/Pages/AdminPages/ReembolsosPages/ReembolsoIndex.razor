@@ -107,6 +107,10 @@
                             {
                                 <a href="/Reembolsos/Edit/@context.ReembolsoId" class="btn btn-outline-primary bi bi-pencil-square" title="Evaluar"></a>
                             }
+                            else if (context.Estado == "Aprobado")
+                            {
+                                <button type="button" class="btn btn-outline-primary bi bi-cash-coin" title="Ejecutar reembolso" @onclick="() => SolicitarReembolso(context.ReembolsoId)"></button>
+                            }
                         </div>
                     </TemplateColumn>
 
@@ -298,6 +302,36 @@
     <div class="modal-backdrop show"></div>
 }
 
+@* Modal de confirmación de reembolso *@
+@if (reembolsoConfirmar != null)
+{
+    <div class="modal show d-block reembolso-modal-animado" tabindex="-1" aria-modal="true" role="dialog" id="confirmarReembolsoModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirmar reembolso</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarConfirmarReembolso"></button>
+                </div>
+
+                <div class="modal-body">
+                    ¿Está seguro que desea registrar la devolución de @reembolsoConfirmar.MontoAprobado.ToString("C", CulturaRD) correspondiente a esta solicitud de reembolso?
+
+                    <small class="reembolso-texto-secundario d-block mt-3">Confirme únicamente si la devolución del importe ya se ha realizado. Esta operación no podrá revertirse.</small>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarConfirmarReembolso">Cancelar</button>
+                    <button type="button" class="btn btn-primary" @onclick="ConfirmarReembolso">Confirmar</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop show"></div>
+}
+
 @code {
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
@@ -308,6 +342,8 @@
 
     private List<Reembolsos> TodosReembolsos { get; set; } = new();
     private Reembolsos? reembolsoSeleccionado;
+    private Reembolsos? reembolsoConfirmar;
+    private bool Guardando;
 
     private readonly CultureInfo CulturaRD = new("es-DO");
 
@@ -424,5 +460,71 @@
             "Reembolsado" => "reembolsado",
             _ => string.Empty
         };
+    }
+
+    private async Task SolicitarReembolso(int reembolsoId)
+    {
+        var resultado = await reembolsosService.Buscar(reembolsoId);
+
+        if (resultado.Value == null || resultado.Value.Estado != "Aprobado")
+        {
+            toastService.ShowError("Esta solicitud no está disponible para reembolso");
+            return;
+        }
+
+        reembolsoConfirmar = resultado.Value;
+    }
+
+    private void CerrarConfirmarReembolso()
+    {
+        if (Guardando)
+        {
+            toastService.ShowError("El reembolso se está registrando");
+            return;
+        }
+
+        reembolsoConfirmar = null;
+    }
+
+    private async Task ConfirmarReembolso()
+    {
+        if (Guardando)
+        {
+            toastService.ShowError("El reembolso se está registrando");
+            return;
+        }
+
+        if (reembolsoConfirmar == null)
+        {
+            toastService.ShowError("Seleccione una solicitud de reembolso");
+            return;
+        }
+
+        Guardando = true;
+
+        try
+        {
+            var reembolsado = await reembolsosService.EjecutarReembolso(reembolsoConfirmar.ReembolsoId);
+
+            if (!reembolsado)
+            {
+                toastService.ShowError("No fue posible registrar el reembolso");
+                return;
+            }
+
+            reembolsoConfirmar = null;
+
+            await CargarReembolsos();
+
+            toastService.ShowSuccess("Reembolso registrado correctamente");
+        }
+        catch (Exception)
+        {
+            toastService.ShowError("Ocurrió un error al registrar el reembolso");
+        }
+        finally
+        {
+            Guardando = false;
+        }
     }
 }

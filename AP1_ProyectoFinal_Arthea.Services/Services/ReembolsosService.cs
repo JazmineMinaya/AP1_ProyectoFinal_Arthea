@@ -591,6 +591,118 @@ public class ReembolsosService(
         return true;
     }
 
+    public async Task<bool> EjecutarReembolso(int reembolsoId)
+    {
+        var administradorId = await ObtenerAdministradorActual();
+
+        if (string.IsNullOrWhiteSpace(administradorId))
+            return false;
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        await using var transaccion = await contexto.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
+        var solicitud = await contexto.Reembolsos
+            .Include(r => r.Cliente)
+            .Include(r => r.Pedido).ThenInclude(p => p!.Factura)
+            .Include(r => r.Pedido).ThenInclude(p => p!.PedidosDetalle)
+            .Include(r => r.ReembolsosDetalle).ThenInclude(d => d.Detalle)
+            .FirstOrDefaultAsync(r => r.ReembolsoId == reembolsoId);
+
+        if (solicitud == null ||
+            solicitud.Estado != "Aprobado" ||
+            solicitud.FechaReembolso.HasValue ||
+            solicitud.MontoAprobado <= 0 ||
+            solicitud.Pedido == null ||
+            solicitud.Pedido.EstadoPago != "Pagado" ||
+            solicitud.Pedido.Estado == "Cancelado" ||
+            solicitud.Pedido.Factura == null)
+            return false;
+
+        var pedido = solicitud.Pedido;
+
+        var detallesAprobados = solicitud.ReembolsosDetalle
+            .Where(d => d.Estado == "Aprobado" && d.MontoAprobado > 0)
+            .ToList();
+
+        if (!detallesAprobados.Any() || detallesAprobados.Sum(d => d.MontoAprobado) != solicitud.MontoAprobado)
+            return false;
+
+        var totalPedido = Math.Round(Convert.ToDecimal(pedido.Total), 2);
+        var montoAnterior = Math.Round(Convert.ToDecimal(pedido.MontoReembolsado), 2);
+        var nuevoMonto = montoAnterior + solicitud.MontoAprobado;
+
+        if (nuevoMonto > totalPedido)
+            return false;
+
+        foreach (var detalle in detallesAprobados)
+        {
+            if (detalle.Detalle == null ||
+                detalle.Detalle.PedidoId != pedido.PedidoId ||
+                detalle.MontoAprobado > detalle.MontoSolicitado ||
+                (detalle.Detalle.Estado != "Entregado" && detalle.Detalle.Estado != "Completado"))
+                return false;
+
+            detalle.Estado = "Reembolsado";
+
+            var subtotal = Math.Round(Convert.ToDecimal(detalle.Detalle.Precio) * detalle.Detalle.Cantidad, 2);
+
+            if (detalle.MontoAprobado == subtotal)
+                detalle.Detalle.Estado = "Reembolsado";
+        }
+
+        var ahora = DateTime.Now;
+
+        solicitud.Estado = "Reembolsado";
+        solicitud.FechaReembolso = ahora;
+
+        pedido.MontoReembolsado = Convert.ToDouble(nuevoMonto);
+        pedido.FechaReembolso = ahora;
+
+        if (nuevoMonto == totalPedido)
+        {
+            pedido.Estado = "Reembolsado";
+            pedido.EstadoPago = "Reembolsado";
+            pedido.Factura.Estado = "Reembolsada";
+        }
+        else
+        {
+            pedido.Factura.Estado = "ReembolsadaParcialmente";
+
+            var detalles = pedido.PedidosDetalle
+                .Where(d => d.Estado != "Rechazado" && d.Estado != "Vencido" && d.Estado != "Reembolsado")
+                .ToList();
+
+            if (detalles.Any())
+            {
+                if (detalles.All(d => d.Estado == "Completado"))
+                {
+                    pedido.Estado = "Completado";
+                    pedido.FechaRecepcion ??= ahora;
+                }
+                else if (detalles.All(d => d.Estado == "Entregado" || d.Estado == "Completado"))
+                {
+                    pedido.Estado = "Entregado";
+                }
+                else
+                {
+                    pedido.Estado = "EnProceso";
+                }
+            }
+        }
+
+        if (await contexto.SaveChangesAsync() <= 0)
+            return false;
+
+        await transaccion.CommitAsync();
+
+        await NotificarEvaluacion(solicitud.Cliente?.UsuarioId,
+            "Reembolso realizado",
+            $"Se ha registrado la devolución de RD$ {solicitud.MontoAprobado:N2}, correspondiente a la solicitud de reembolso #{solicitud.ReembolsoId} del pedido #{solicitud.PedidoId}.",
+            solicitud.PedidoId);
+
+        return true;
+    }
+
     private async Task NotificarEvaluacion(string? usuarioId, string titulo, string mensaje, int pedidoId)
     {
         try

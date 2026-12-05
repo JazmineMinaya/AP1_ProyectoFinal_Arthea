@@ -853,7 +853,7 @@ detalle.FechaLimiteReembolso = null;
             return;
 
         var detalles = pedido.PedidosDetalle
-            .Where(d => d.Estado != "Rechazado" && d.Estado != "Vencido")
+            .Where(d => d.Estado != "Rechazado" && d.Estado != "Vencido" && d.Estado != "Reembolsado")
             .ToList();
 
         if (!detalles.Any())
@@ -862,7 +862,7 @@ detalle.FechaLimiteReembolso = null;
         if (detalles.All(d => d.Estado == "Completado"))
         {
             pedido.Estado = "Completado";
-            pedido.FechaRecepcion = DateTime.Now;
+            pedido.FechaRecepcion ??= DateTime.Now;
         }
         else if (detalles.All(d => d.Estado == "Entregado" || d.Estado == "Completado"))
         {
