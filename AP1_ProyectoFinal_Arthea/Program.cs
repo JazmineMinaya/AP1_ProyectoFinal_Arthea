@@ -33,6 +33,7 @@ builder.Services.AddScoped<RegistroService>();
 builder.Services.AddScoped<HistorialService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<CalificacionesService>();
+builder.Services.AddScoped<ReembolsosService>();
 
 // Identity
 builder.Services.AddIdentity<Usuarios, IdentityRole>(options =>
@@ -42,7 +43,7 @@ builder.Services.AddIdentity<Usuarios, IdentityRole>(options =>
 .AddEntityFrameworkStores<Contexto>()
 .AddDefaultTokenProviders();
 
-// Autenticaci�n de notificaciones
+// Autenticación de notificaciones
 builder.Services.AddDataProtection();
 
 builder.Services.AddAuthentication()
@@ -77,7 +78,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
-// Inicio de sesi�n
+// Inicio de sesión
 app.MapPost("/auth/login", async (HttpContext http, UserManager<Usuarios> userManager, SignInManager<Usuarios> signInManager) =>
 {
     var formulario = await http.Request.ReadFormAsync();
@@ -100,7 +101,7 @@ app.MapPost("/auth/login", async (HttpContext http, UserManager<Usuarios> userMa
     return Results.LocalRedirect("/inicio");
 });
 
-// Cierre de sesi�n
+// Cierre de sesión
 app.MapPost("/CerrarSesion", async (SignInManager<Usuarios> signInManager) =>
 {
     await signInManager.SignOutAsync();
@@ -118,4 +119,51 @@ app.MapPost("/auth/visitante", async (SignInManager<Usuarios> signInManager, Htt
 // Hub de notificaciones
 app.MapHub<NotificacionesHub>("/notificacionesHub");
 
-app.Run();
+// Notificaciones automáticas de llegada
+Task? tareaNotificaciones = null;
+
+app.Lifetime.ApplicationStarted.Register(() =>
+{
+    tareaNotificaciones = ProcesarNotificacionesLlegada(app.Services, app.Lifetime.ApplicationStopping);
+});
+
+try
+{
+    await app.RunAsync();
+}
+finally
+{
+    if (tareaNotificaciones != null)
+        await tareaNotificaciones;
+}
+
+static async Task ProcesarNotificacionesLlegada(IServiceProvider servicios, CancellationToken cancellationToken)
+{
+    using var temporizador = new PeriodicTimer(TimeSpan.FromMinutes(1));
+
+    try
+    {
+        do
+        {
+            if (cancellationToken.IsCancellationRequested)
+                break;
+
+            try
+            {
+                using var scope = servicios.CreateScope();
+
+                var notificacionesService = scope.ServiceProvider.GetRequiredService<NotificacionesService>();
+
+                await notificacionesService.EnviarNotificacionesLlegada();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error al procesar las notificaciones de llegada: {ex.Message}");
+            }
+
+        } while (await temporizador.WaitForNextTickAsync(cancellationToken));
+    }
+    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+    {
+    }
+}

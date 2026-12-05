@@ -1,0 +1,455 @@
+﻿using AP1_ProyectoFinal_Arthea.Context;
+using AP1_ProyectoFinal_Arthea.Models;
+using Aplicada1.Core;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
+using System.Security.Claims;
+
+namespace AP1_ProyectoFinal_Arthea.Services;
+
+public class ReembolsosService(
+    IDbContextFactory<Contexto> contextFactory,
+    UserManager<Usuarios> userManager,
+    NotificacionesService notificacionesService,
+    AuthenticationStateProvider authenticationStateProvider
+) : IServiceResult<Reembolsos, int>
+{
+    public async Task<Result> Guardar(Reembolsos reembolso)
+    {
+        if (reembolso.ReembolsoId == 0)
+            return Result.Success(await Insertar(reembolso));
+
+        return Result.Success(await Modificar(reembolso));
+    }
+
+    private async Task<string?> ObtenerUsuarioActual()
+    {
+        var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
+
+        if (autenticacion.User.Identity?.IsAuthenticated != true || !autenticacion.User.IsInRole("Cliente"))
+            return null;
+
+        return autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
+    }
+
+    private async Task<bool> Existe(int reembolsoId)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        return await contexto.Reembolsos.AnyAsync(r => r.ReembolsoId == reembolsoId);
+    }
+
+    private bool ValidarSolicitud(Reembolsos reembolso)
+    {
+        if (reembolso.PedidoId <= 0 ||
+            string.IsNullOrWhiteSpace(reembolso.Motivo) ||
+            string.IsNullOrWhiteSpace(reembolso.Descripcion) ||
+            reembolso.Motivo.Length > 100 ||
+            reembolso.Descripcion.Length > 1000 ||
+            !reembolso.ReembolsosDetalle.Any() ||
+            reembolso.Evidencias.Count > 3)
+            return false;
+
+        if (reembolso.Motivo != "Artículo no recibido" &&
+            reembolso.Motivo != "Artículo dañado" &&
+            reembolso.Motivo != "Artículo diferente al solicitado" &&
+            reembolso.Motivo != "Servicio incompleto" &&
+            reembolso.Motivo != "Otro")
+            return false;
+
+        if (reembolso.Motivo != "Artículo no recibido" && !reembolso.Evidencias.Any())
+            return false;
+
+        foreach (var evidencia in reembolso.Evidencias)
+        {
+            if (!ValidarEvidencia(evidencia.Imagen))
+                return false;
+        }
+
+        return reembolso.ReembolsosDetalle.Select(d => d.DetalleId).Distinct().Count() == reembolso.ReembolsosDetalle.Count;
+    }
+
+    private async Task<bool> Insertar(Reembolsos reembolso)
+    {
+        var usuarioId = await ObtenerUsuarioActual();
+
+        if (string.IsNullOrWhiteSpace(usuarioId) || !ValidarSolicitud(reembolso))
+            return false;
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        await using var transaccion = await contexto.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
+        var cliente = await contexto.Clientes.Include(c => c.Usuario)
+            .FirstOrDefaultAsync(c => c.UsuarioId == usuarioId);
+
+        if (cliente?.Usuario == null || !cliente.Usuario.Estado)
+            return false;
+
+        if (!await userManager.IsInRoleAsync(cliente.Usuario, "Cliente"))
+            return false;
+
+        var detallesIds = reembolso.ReembolsosDetalle.Select(d => d.DetalleId).ToList();
+
+        var detalles = await ConsultaElegibles(contexto, usuarioId)
+            .Where(d => d.PedidoId == reembolso.PedidoId && detallesIds.Contains(d.DetalleId))
+            .ToListAsync();
+
+        if (detalles.Count != detallesIds.Count)
+            return false;
+
+        var solicitud = new Reembolsos
+        {
+            PedidoId = reembolso.PedidoId,
+            ClienteId = cliente.ClienteId,
+            Fecha = DateTime.Now,
+            Motivo = reembolso.Motivo.Trim(),
+            Descripcion = reembolso.Descripcion.Trim(),
+            Estado = "Pendiente"
+        };
+
+        foreach (var detalle in detalles)
+        {
+            var monto = Math.Round(Convert.ToDecimal(detalle.Precio) * detalle.Cantidad, 2);
+
+            if (monto <= 0)
+                return false;
+
+            solicitud.ReembolsosDetalle.Add(new ReembolsosDetalle
+            {
+                DetalleId = detalle.DetalleId,
+                MontoSolicitado = monto,
+                Estado = "Pendiente"
+            });
+        }
+
+        solicitud.MontoSolicitado = solicitud.ReembolsosDetalle.Sum(d => d.MontoSolicitado);
+
+        foreach (var evidencia in reembolso.Evidencias)
+        {
+            solicitud.Evidencias.Add(new ReembolsosEvidencias
+            {
+                Imagen = evidencia.Imagen
+            });
+        }
+
+        contexto.Reembolsos.Add(solicitud);
+
+        if (await contexto.SaveChangesAsync() <= 0)
+            return false;
+
+        await transaccion.CommitAsync();
+
+        reembolso.ReembolsoId = solicitud.ReembolsoId;
+        reembolso.ClienteId = solicitud.ClienteId;
+        reembolso.MontoSolicitado = solicitud.MontoSolicitado;
+
+        await NotificarSolicitud(solicitud, usuarioId);
+
+        return true;
+    }
+
+    private async Task<bool> Modificar(Reembolsos reembolso)
+    {
+        var usuarioId = await ObtenerUsuarioActual();
+
+        if (string.IsNullOrWhiteSpace(usuarioId) || !ValidarSolicitud(reembolso))
+            return false;
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        await using var transaccion = await contexto.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
+        var solicitud = await contexto.Reembolsos
+            .Include(r => r.Cliente).ThenInclude(c => c!.Usuario)
+            .Include(r => r.ReembolsosDetalle)
+            .Include(r => r.Evidencias)
+            .FirstOrDefaultAsync(r => r.ReembolsoId == reembolso.ReembolsoId &&
+                                      r.Cliente != null &&
+                                      r.Cliente.UsuarioId == usuarioId);
+
+        if (solicitud == null || solicitud.Estado != "Pendiente" ||
+            solicitud.Cliente?.Usuario?.Estado != true ||
+            solicitud.PedidoId != reembolso.PedidoId)
+            return false;
+
+        var detallesIds = reembolso.ReembolsosDetalle.Select(d => d.DetalleId).ToList();
+
+        var detalles = await ConsultaElegibles(contexto, usuarioId, solicitud.ReembolsoId)
+            .Where(d => d.PedidoId == solicitud.PedidoId && detallesIds.Contains(d.DetalleId))
+            .ToListAsync();
+
+        if (detalles.Count != detallesIds.Count)
+            return false;
+
+        solicitud.Motivo = reembolso.Motivo.Trim();
+        solicitud.Descripcion = reembolso.Descripcion.Trim();
+
+        contexto.ReembolsosDetalles.RemoveRange(solicitud.ReembolsosDetalle);
+        contexto.ReembolsosEvidencias.RemoveRange(solicitud.Evidencias);
+
+        solicitud.ReembolsosDetalle.Clear();
+        solicitud.Evidencias.Clear();
+
+        foreach (var detalle in detalles)
+        {
+            var monto = Math.Round(Convert.ToDecimal(detalle.Precio) * detalle.Cantidad, 2);
+
+            if (monto <= 0)
+                return false;
+
+            solicitud.ReembolsosDetalle.Add(new ReembolsosDetalle
+            {
+                DetalleId = detalle.DetalleId,
+                MontoSolicitado = monto,
+                Estado = "Pendiente"
+            });
+        }
+
+        foreach (var evidencia in reembolso.Evidencias)
+        {
+            solicitud.Evidencias.Add(new ReembolsosEvidencias
+            {
+                Imagen = evidencia.Imagen
+            });
+        }
+
+        solicitud.MontoSolicitado = solicitud.ReembolsosDetalle.Sum(d => d.MontoSolicitado);
+
+        await contexto.SaveChangesAsync();
+        await transaccion.CommitAsync();
+
+        reembolso.MontoSolicitado = solicitud.MontoSolicitado;
+
+        return true;
+    }
+
+    public async Task<Result> Eliminar(int reembolsoId)
+    {
+        var usuarioId = await ObtenerUsuarioActual();
+
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            return Result.Success(false);
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        await using var transaccion = await contexto.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
+        var solicitud = await contexto.Reembolsos
+            .Include(r => r.Cliente).ThenInclude(c => c!.Usuario)
+            .Include(r => r.ReembolsosDetalle)
+            .Include(r => r.Evidencias)
+            .FirstOrDefaultAsync(r => r.ReembolsoId == reembolsoId &&
+                                      r.Cliente != null &&
+                                      r.Cliente.UsuarioId == usuarioId);
+
+        if (solicitud == null || solicitud.Estado != "Pendiente" ||
+            solicitud.Cliente?.Usuario?.Estado != true)
+            return Result.Success(false);
+
+        contexto.ReembolsosDetalles.RemoveRange(solicitud.ReembolsosDetalle);
+        contexto.ReembolsosEvidencias.RemoveRange(solicitud.Evidencias);
+        contexto.Reembolsos.Remove(solicitud);
+
+        var eliminado = await contexto.SaveChangesAsync() > 0;
+
+        if (eliminado)
+            await transaccion.CommitAsync();
+
+        return Result.Success(eliminado);
+    }
+
+    private IQueryable<PedidosDetalle> ConsultaElegibles(Contexto contexto, string usuarioId, int reembolsoId = 0)
+    {
+        var hoy = DateTime.Today;
+
+        return contexto.PedidosDetalles.Where(d =>
+            d.Pedido != null &&
+            d.Pedido.UsuarioId == usuarioId &&
+            d.Pedido.FechaConfirmacion != null &&
+            d.Pedido.EstadoPago == "Pagado" &&
+            d.Pedido.Estado != "Cancelado" &&
+            d.Pedido.Estado != "Reembolsado" &&
+            (d.Estado == "Entregado" || d.Estado == "Completado") &&
+            d.FechaPrevistaLlegada.HasValue &&
+            d.FechaLimiteReembolso.HasValue &&
+            d.FechaPrevistaLlegada.Value.Date <= hoy &&
+            d.FechaLimiteReembolso.Value.Date >= hoy &&
+            !contexto.ReembolsosDetalles.Any(r => r.DetalleId == d.DetalleId && r.ReembolsoId != reembolsoId));
+    }
+
+    public async Task<List<PedidosDetalle>> GetDetallesElegibles(string usuarioId, int reembolsoId = 0)
+    {
+        var usuarioActual = await ObtenerUsuarioActual();
+
+        if (string.IsNullOrWhiteSpace(usuarioActual) || usuarioActual != usuarioId)
+            return new();
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        if (reembolsoId > 0 && !await contexto.Reembolsos.AnyAsync(r =>
+            r.ReembolsoId == reembolsoId &&
+            r.Estado == "Pendiente" &&
+            r.Cliente != null &&
+            r.Cliente.UsuarioId == usuarioId))
+            return new();
+
+        return await ConsultaElegibles(contexto, usuarioId, reembolsoId)
+            .Include(d => d.Pedido)
+            .Include(d => d.Obra)
+            .Include(d => d.Servicio)
+            .AsNoTracking()
+            .OrderByDescending(d => d.PedidoId)
+            .ThenBy(d => d.DetalleId)
+            .ToListAsync();
+    }
+
+    public async Task<Result<Reembolsos?>> Buscar(int reembolsoId)
+    {
+        var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
+        var usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        var consulta = ConsultaReembolsos(contexto).Where(r => r.ReembolsoId == reembolsoId);
+
+        if (autenticacion.User.IsInRole("Administrador"))
+            return await consulta.FirstOrDefaultAsync();
+
+        if (autenticacion.User.IsInRole("Cliente") && !string.IsNullOrWhiteSpace(usuarioId))
+            return await consulta.FirstOrDefaultAsync(r => r.Cliente != null && r.Cliente.UsuarioId == usuarioId);
+
+        return (Reembolsos?)null;
+    }
+
+    public async Task<Result<Reembolsos?>> Buscar(int reembolsoId, string usuarioId)
+    {
+        var usuarioActual = await ObtenerUsuarioActual();
+
+        if (string.IsNullOrWhiteSpace(usuarioActual) || usuarioActual != usuarioId)
+            return (Reembolsos?)null;
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        return await ConsultaReembolsos(contexto)
+            .FirstOrDefaultAsync(r => r.ReembolsoId == reembolsoId &&
+                                      r.Cliente != null &&
+                                      r.Cliente.UsuarioId == usuarioId);
+    }
+
+    public async Task<Result<List<Reembolsos>>> GetList(Expression<Func<Reembolsos, bool>> criterio)
+    {
+        var autenticacion = await authenticationStateProvider.GetAuthenticationStateAsync();
+        var usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        var consulta = ConsultaReembolsos(contexto).Where(criterio);
+
+        if (!autenticacion.User.IsInRole("Administrador"))
+        {
+            if (!autenticacion.User.IsInRole("Cliente") || string.IsNullOrWhiteSpace(usuarioId))
+                return new List<Reembolsos>();
+
+            consulta = consulta.Where(r => r.Cliente != null && r.Cliente.UsuarioId == usuarioId);
+        }
+
+        return await consulta.OrderByDescending(r => r.Fecha)
+            .ThenByDescending(r => r.ReembolsoId)
+            .ToListAsync();
+    }
+
+    public async Task<List<Reembolsos>> GetReembolsosCliente(string usuarioId)
+    {
+        var usuarioActual = await ObtenerUsuarioActual();
+
+        if (string.IsNullOrWhiteSpace(usuarioActual) || usuarioActual != usuarioId)
+            return new();
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        return await contexto.Reembolsos
+            .Include(r => r.Pedido)
+            .Include(r => r.Cliente)
+            .Where(r => r.Cliente != null && r.Cliente.UsuarioId == usuarioId)
+            .AsNoTracking()
+            .OrderByDescending(r => r.Fecha)
+            .ThenByDescending(r => r.ReembolsoId)
+            .ToListAsync();
+    }
+
+    private IQueryable<Reembolsos> ConsultaReembolsos(Contexto contexto)
+    {
+        return contexto.Reembolsos
+            .Include(r => r.Pedido).ThenInclude(p => p!.Factura)
+            .Include(r => r.Cliente).ThenInclude(c => c!.Usuario)
+            .Include(r => r.ReembolsosDetalle).ThenInclude(d => d.Detalle).ThenInclude(d => d!.Obra)
+            .Include(r => r.ReembolsosDetalle).ThenInclude(d => d.Detalle).ThenInclude(d => d!.Servicio)
+            .Include(r => r.Evidencias)
+            .AsSplitQuery()
+            .AsNoTracking();
+    }
+
+    private bool ValidarEvidencia(string imagen)
+    {
+        if (string.IsNullOrWhiteSpace(imagen) || imagen.Length > 2800000)
+            return false;
+
+        var separador = imagen.IndexOf(',');
+
+        if (separador <= 0)
+            return false;
+
+        var encabezado = imagen.Substring(0, separador);
+
+        if (encabezado != "data:image/jpeg;base64" &&
+            encabezado != "data:image/png;base64" &&
+            encabezado != "data:image/webp;base64")
+            return false;
+
+        try
+        {
+            var bytes = Convert.FromBase64String(imagen.Substring(separador + 1));
+
+            if (bytes.Length < 12 || bytes.Length > 2 * 1024 * 1024)
+                return false;
+
+            if (encabezado == "data:image/jpeg;base64")
+                return bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF;
+
+            if (encabezado == "data:image/png;base64")
+                return bytes.Take(8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
+
+            return bytes.Take(4).SequenceEqual(new byte[] { 82, 73, 70, 70 }) &&
+                   bytes.Skip(8).Take(4).SequenceEqual(new byte[] { 87, 69, 66, 80 });
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    private async Task NotificarSolicitud(Reembolsos reembolso, string usuarioId)
+    {
+        try
+        {
+            await notificacionesService.Enviar(usuarioId,
+                "Solicitud de reembolso registrada",
+                $"Tu solicitud de reembolso #{reembolso.ReembolsoId}, correspondiente al pedido #{reembolso.PedidoId}, ha sido registrada y está pendiente de evaluación.",
+                reembolso.PedidoId);
+
+            var administradores = await userManager.GetUsersInRoleAsync("Administrador");
+
+            foreach (var administrador in administradores.Where(a => a.Estado))
+            {
+                await notificacionesService.Enviar(administrador.Id,
+                    "Nueva solicitud de reembolso",
+                    $"Se ha registrado la solicitud de reembolso #{reembolso.ReembolsoId} del pedido #{reembolso.PedidoId}. Se requiere su evaluación.",
+                    reembolso.PedidoId);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al notificar la solicitud de reembolso: {ex.Message}");
+        }
+    }
+}

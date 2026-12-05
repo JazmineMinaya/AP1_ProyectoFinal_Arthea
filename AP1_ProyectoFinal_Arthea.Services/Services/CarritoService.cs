@@ -320,7 +320,7 @@ public class CarritoService(
 
     private bool ValidarDetalle(PedidosDetalle detalle, Servicios servicio)
     {
-        if (detalle.Cantidad <= 0 || string.IsNullOrWhiteSpace(detalle.Requerimientos))
+        if (detalle.Cantidad != 1 || string.IsNullOrWhiteSpace(detalle.Requerimientos))
             return false;
 
         if (servicio.ModalidadEntrega == "Presencial" && string.IsNullOrWhiteSpace(detalle.DireccionEntrega))

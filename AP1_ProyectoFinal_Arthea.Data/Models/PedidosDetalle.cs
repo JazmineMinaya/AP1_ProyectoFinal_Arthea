@@ -41,7 +41,11 @@ public partial class PedidosDetalle
     public string Estado { get; set; } = "Pendiente";
 
     public DateTime? FechaEntrega { get; set; }
+    public DateTime? FechaPrevistaLlegada { get; set; }
+    public DateTime? FechaLimiteReembolso { get; set; }
     public DateTime? FechaCompletado { get; set; }
+
+    public bool NotificacionesLlegadaEnviadas { get; set; } = false;
 
     public DateTime? FechaRespuesta { get; set; }
 

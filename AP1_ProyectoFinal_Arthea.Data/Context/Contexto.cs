@@ -21,6 +21,9 @@ public class Contexto : IdentityDbContext<Usuarios>
     public DbSet<PortafoliosDetalle> PortafoliosDetalle { get; set; }
     public DbSet<Notificaciones> Notificaciones { get; set; }
     public DbSet<Calificaciones> Calificaciones { get; set; }
+    public DbSet<Reembolsos> Reembolsos { get; set; }
+    public DbSet<ReembolsosDetalle> ReembolsosDetalles { get; set; }
+    public DbSet<ReembolsosEvidencias> ReembolsosEvidencias { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -103,5 +106,51 @@ public class Contexto : IdentityDbContext<Usuarios>
             .WithMany()
             .HasForeignKey(c => c.ArtistaId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Reembolsos
+        modelBuilder.Entity<Reembolsos>()
+            .HasOne(r => r.Pedido)
+            .WithMany()
+            .HasForeignKey(r => r.PedidoId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Reembolsos>()
+            .HasOne(r => r.Cliente)
+            .WithMany()
+            .HasForeignKey(r => r.ClienteId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Reembolsos>()
+            .HasOne(r => r.AdministradorUsuario)
+            .WithMany()
+            .HasForeignKey(r => r.AdministradorUsuarioId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Detalles de reembolso
+        modelBuilder.Entity<ReembolsosDetalle>()
+            .HasOne(d => d.Reembolso)
+            .WithMany(r => r.ReembolsosDetalle)
+            .HasForeignKey(d => d.ReembolsoId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ReembolsosDetalle>()
+            .HasOne(d => d.Detalle)
+            .WithMany()
+            .HasForeignKey(d => d.DetalleId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<ReembolsosDetalle>()
+            .HasIndex(d => new { d.ReembolsoId, d.DetalleId })
+            .IsUnique();
+
+        modelBuilder.Entity<ReembolsosDetalle>()
+            .HasIndex(d => d.DetalleId);
+
+        // Evidencias de reembolso
+        modelBuilder.Entity<ReembolsosEvidencias>()
+            .HasOne(e => e.Reembolso)
+            .WithMany(r => r.Evidencias)
+            .HasForeignKey(e => e.ReembolsoId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

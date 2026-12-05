@@ -1,0 +1,271 @@
+/* Líneas doradas */
+.arthea-reembolsos-create {
+    --arthea-linea: 165px;
+}
+
+    /* Título */
+    .arthea-reembolsos-create .card-title,
+    .arthea-reembolsos-create .detalle-reembolsos h5 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-variant: small-caps;
+        letter-spacing: .6px;
+        color: #493827;
+    }
+
+    /* Contenedor de detalles */
+    .arthea-reembolsos-create .detalle-reembolsos {
+        border: 1px solid #D8C7AF !important;
+        border-radius: 8px;
+        background-color: #F7F1E8;
+    }
+
+    /* Etiquetas del picker */
+    .arthea-reembolsos-create .input-group-text {
+        background-color: #F0E6D9;
+        border-color: #D9CBB9;
+        color: #493827;
+        font-family: Georgia, "Times New Roman", serif;
+    }
+
+    /* Monto del picker */
+    .arthea-reembolsos-create .detalle-reembolsos .input-group > label.form-control {
+        min-width: 100px;
+        display: flex;
+        align-items: center;
+        background-color: #FBF7F0;
+        color: #493827;
+    }
+
+    /* Botón Agregar */
+    .arthea-reembolsos-create .detalle-reembolsos .btn-outline-primary {
+        background-color: #E8D8C0;
+        border: 1px solid #BDA482;
+        color: #493827;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 16px;
+        white-space: nowrap;
+        padding: 8px 16px;
+        flex-shrink: 0;
+    }
+
+        .arthea-reembolsos-create .detalle-reembolsos .btn-outline-primary:hover {
+            background-color: #D7C1A2;
+            border-color: #A68B64;
+            color: #493827;
+        }
+
+    /* Ajustes del picker */
+    .arthea-reembolsos-create .picker-articulos {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 0;
+    }
+
+        .arthea-reembolsos-create .picker-articulos ::deep > .form-select {
+            flex: 2 1 0;
+            width: 0;
+            min-width: 0;
+        }
+
+        .arthea-reembolsos-create .picker-articulos > label.form-control {
+            flex: 1 1 0;
+        }
+
+        .arthea-reembolsos-create .picker-articulos > .input-group-text,
+        .arthea-reembolsos-create .picker-articulos > .btn {
+            flex-shrink: 0;
+        }
+
+    /* Tabla */
+    .arthea-reembolsos-create .table {
+        --bs-table-bg: transparent;
+        --bs-table-color: #493827;
+        --bs-table-border-color: #DCCDBA;
+        --bs-table-hover-bg: #F0E6D9;
+        font-family: Georgia, "Times New Roman", serif;
+        margin-bottom: 0;
+    }
+
+        .arthea-reembolsos-create .table th {
+            font-weight: 600;
+            color: #493827;
+            white-space: nowrap;
+        }
+
+        .arthea-reembolsos-create .table td {
+            vertical-align: middle;
+        }
+
+    /* Botón Remover */
+    .arthea-reembolsos-create .btn-danger {
+        background-color: #A65D50 !important;
+        border-color: #A65D50 !important;
+        color: white !important;
+        font-family: Georgia, "Times New Roman", serif;
+    }
+
+        .arthea-reembolsos-create .btn-danger:hover {
+            background-color: #854438 !important;
+            border-color: #854438 !important;
+        }
+
+    .arthea-reembolsos-create .table .btn-danger {
+        width: 42px;
+        height: 38px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        line-height: 1;
+    }
+
+/* Evidencias */
+.reembolso-evidencias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    margin-top: 16px;
+    margin-bottom: 10px;
+}
+
+.reembolso-evidencia-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.reembolso-evidencia-etiqueta {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    color: #806B54;
+}
+
+/* Contenedor de imagen */
+.reembolso-evidencia {
+    position: relative;
+    width: 115px;
+    height: 115px;
+    border: 2px dashed #C9B59B;
+    border-radius: 8px;
+    background-color: #F5F0E5;
+    overflow: hidden;
+}
+
+    .reembolso-evidencia img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+/* Cargar imagen */
+.reembolso-cargar-imagen {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    margin: 0;
+}
+
+    .reembolso-cargar-imagen i {
+        font-size: 26px;
+        color: #A68B64;
+        font-weight: normal;
+    }
+
+    .reembolso-cargar-imagen:hover {
+        background-color: #EDE4D6;
+    }
+
+    .reembolso-cargar-imagen ::deep input[type="file"] {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+/* Remover imagen */
+.reembolso-remover-imagen {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background-color: #A65D50;
+    color: white;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+    .reembolso-remover-imagen:hover {
+        background-color: #854438;
+    }
+
+/* Texto informativo */
+.reembolso-texto-secundario {
+    display: block;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    color: #967F65;
+    margin-bottom: 8px;
+}
+/* Avisos */
+.reembolso-aviso {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 16px;
+    background-color: #F4EBDD;
+    border: 1px solid #D8C7AF;
+    border-radius: 6px;
+    color: #806B54;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+    .reembolso-aviso i {
+        color: #A68B64;
+        font-size: 17px;
+    }
+
+.reembolso-texto-secundario {
+    color: #967F65;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+/* Pantallas pequeñas */
+@media (max-width: 768px) {
+    .arthea-reembolsos-create .picker-articulos {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+        .arthea-reembolsos-create .picker-articulos ::deep > .form-select,
+        .arthea-reembolsos-create .picker-articulos > label.form-control {
+            flex: 1 1 120px;
+            width: auto;
+        }
+
+        .arthea-reembolsos-create .picker-articulos > .btn {
+            width: 100%;
+        }
+
+    .reembolso-evidencia {
+        width: 120px;
+        height: 120px;
+    }
+}
