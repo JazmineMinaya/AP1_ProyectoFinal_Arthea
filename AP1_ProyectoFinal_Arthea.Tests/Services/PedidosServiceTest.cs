@@ -198,6 +198,7 @@ public class PedidosServiceTests
 
         // 3. Artista marca entregado y Cliente confirma recepción -> Pedido pasa a Completado
         var detalleId = trasPago.PedidosDetalle.First().DetalleId;
+
         var resEntregado = await service.MarcarEntregadoDetalle(detalleId, artistaUsuario.Id, DateTime.Today);
         Assert.True(resEntregado.IsSuccess);
 
