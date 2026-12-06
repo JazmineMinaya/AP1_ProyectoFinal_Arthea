@@ -88,7 +88,7 @@
                         <TemplateColumn Title="Portada" Align="Microsoft.AspNetCore.Components.QuickGrid.Align.Center">
                             @if (!string.IsNullOrWhiteSpace(context.ImagenPortada))
                             {
-                                <img src="@context.ImagenPortada" alt="Portada de @context.Titulo" class="imagen-portada-index" />
+                                <img src="@context.ImagenPortada" alt="Portada de @context.Titulo" class="imagen-portada-index" width="55" height="55" loading="lazy" decoding="async" />
                             }
                             else
                             {

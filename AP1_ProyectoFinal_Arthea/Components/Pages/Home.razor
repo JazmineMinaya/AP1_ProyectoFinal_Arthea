@@ -12,7 +12,7 @@
     @* 1. HERO / PRESENTACIÓN PRINCIPAL *@
     <section class="inicio-hero">
         <div class="hero-contenido">
-            <img src="/imagenes/logo-arthea-normal.png" alt="Logo Arthea" class="hero-logo" />
+            <img src="/imagenes/logo-arthea-normal.png" alt="Logo Arthea" class="hero-logo" width="170" />
             <span class="hero-etiqueta">Galería &amp; Mercado de Arte</span>
             <h1 class="hero-titulo">El Encuentro de la Tradición y el Arte Contemporáneo</h1>
             <p class="hero-subtitulo">
@@ -75,7 +75,7 @@
                         {
                             <div class="pieza-card" @key="obra.ObraId">
                                 <div class="pieza-imagen">
-                                    <img src="@ObtenerImagen(obra.ImagenUrl)" alt="@obra.Titulo" />
+                                    <img src="@ObtenerImagen(obra.ImagenUrl)" alt="@obra.Titulo" width="300" height="220" loading="lazy" decoding="async" />
                                     <span class="pieza-badge">@(obra.Estado == "Disponible" && obra.Cantidad > 0 ? "Disponible" : "No disponible")</span>
                                 </div>
                                 <div class="pieza-cuerpo">
@@ -101,7 +101,7 @@
                             <div class="pieza-card artista-destacado-card" @key="artista.ArtistaId">
                                 <div class="artista-cabecera-marco">
                                     <div class="artista-avatar-wrap">
-                                        <img src="@ObtenerImagen(artista.FotoPerfil)" alt="@ObtenerNombreArtista(artista)" />
+                                        <img src="@ObtenerImagen(artista.FotoPerfil)" alt="@ObtenerNombreArtista(artista)" width="120" height="120" loading="lazy" decoding="async" /><img src="@ObtenerImagen(artista.FotoPerfil)" alt="@ObtenerNombreArtista(artista)" />
                                     </div>
                                 </div>
                                 <div class="pieza-cuerpo">
@@ -129,7 +129,7 @@
                         {
                             <div class="pieza-card" @key="servicio.ServicioId">
                                 <div class="pieza-imagen">
-                                    <img src="@ObtenerImagen(servicio.Imagen1)" alt="@servicio.Nombre" />
+                                    <img src="@ObtenerImagen(servicio.Imagen1)" alt="@servicio.Nombre" width="300" height="220" loading="lazy" decoding="async" />
                                     <span class="pieza-badge">@(servicio.Estado ? "Disponible" : "No disponible")</span>
                                 </div>
                                 <div class="pieza-cuerpo">
@@ -173,7 +173,7 @@
                 {
                     <div class="pieza-card" @key="obra.ObraId">
                         <div class="pieza-imagen">
-                            <img src="@ObtenerImagen(obra.ImagenUrl)" alt="@obra.Titulo" />
+                            <img src="@ObtenerImagen(obra.ImagenUrl)" alt="@obra.Titulo" width="300" height="220" loading="lazy" decoding="async" />
                             <span class="pieza-badge">@(obra.Estado == "Disponible" && obra.Cantidad > 0 ? "Disponible" : "No disponible")</span>
                         </div>
                         <div class="pieza-cuerpo">
@@ -216,7 +216,7 @@
                     <div class="pieza-card artista-destacado-card" @key="artista.ArtistaId">
                         <div class="artista-cabecera-marco">
                             <div class="artista-avatar-wrap">
-                                <img src="@ObtenerImagen(artista.FotoPerfil)" alt="@ObtenerNombreArtista(artista)" />
+                                <img src="@ObtenerImagen(artista.FotoPerfil)" alt="@ObtenerNombreArtista(artista)" width="120" height="120" loading="lazy" decoding="async" />
                             </div>
                         </div>
                         <div class="pieza-cuerpo">
@@ -261,7 +261,7 @@
                 {
                     <div class="pieza-card" @key="servicio.ServicioId">
                         <div class="pieza-imagen">
-                            <img src="@ObtenerImagen(servicio.Imagen1)" alt="@servicio.Nombre" />
+                            <img src="@ObtenerImagen(servicio.Imagen1)" alt="@servicio.Nombre" width="300" height="220" loading="lazy" decoding="async" />
                             <span class="pieza-badge">@(servicio.Estado ? "Disponible" : "No disponible")</span>
                         </div>
                         <div class="pieza-cuerpo">
@@ -287,7 +287,7 @@
                 <button type="button" class="modal-cerrar" aria-label="Cerrar" @onclick="CerrarModales"><i class="bi bi-x-lg"></i></button>
                 <div class="modal-grid">
                     <div class="modal-foto">
-                        <img src="@ObtenerImagen(obraSeleccionada.ImagenUrl)" alt="@obraSeleccionada.Titulo" />
+                        <img src="@ObtenerImagen(obraSeleccionada.ImagenUrl)" alt="@obraSeleccionada.Titulo" width="350" height="280" decoding="async" />
                     </div>
                     <div class="modal-info">
                         <h3>@obraSeleccionada.Titulo</h3>
@@ -312,7 +312,7 @@
                 <button type="button" class="modal-cerrar" aria-label="Cerrar" @onclick="CerrarModales"><i class="bi bi-x-lg"></i></button>
                 <div class="modal-grid">
                     <div class="modal-foto">
-                        <img src="@ObtenerImagen(artistaSeleccionado.FotoPerfil)" alt="@ObtenerNombreArtista(artistaSeleccionado)" />
+                            <img src="@ObtenerImagen(artistaSeleccionado.FotoPerfil)" alt="@ObtenerNombreArtista(artistaSeleccionado)" width="350" height="280" decoding="async" />
                     </div>
                     <div class="modal-info">
                         <h3>@ObtenerNombreArtista(artistaSeleccionado)</h3>
@@ -335,7 +335,7 @@
                 <button type="button" class="modal-cerrar" aria-label="Cerrar" @onclick="CerrarModales"><i class="bi bi-x-lg"></i></button>
                 <div class="modal-grid">
                     <div class="modal-foto">
-                        <img src="@ObtenerImagen(servicioSeleccionado.Imagen1)" alt="@servicioSeleccionado.Nombre" />
+                            <img src="@ObtenerImagen(servicioSeleccionado.Imagen1)" alt="@servicioSeleccionado.Nombre" width="350" height="280" decoding="async" />
                     </div>
                     <div class="modal-info">
                         <h3>@servicioSeleccionado.Nombre</h3>

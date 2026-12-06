@@ -1,5 +1,4 @@
 ﻿@rendermode InteractiveServer
-@inject UserManager<Usuarios> userManager
 @inject IDbContextFactory<Contexto> contextFactory
 
 <div class="arthea-navmenu">
@@ -18,13 +17,13 @@
 
         @* Logotipo *@
         <div class="text-center my-3">
-            <img src="/imagenes/logo-arthea.png" alt="Logo Arthea" class="logo-arthea" />
+            <img src="/imagenes/logo-arthea.png" alt="Logo Arthea" class="logo-arthea" width="185" height="180" />
         </div>
 
         @* Perfil del usuario *@
         <div class="perfil-usuario">
             <div class="marco-usuario">
-                <img src="@FotoUsuario" alt="Usuario" class="foto-usuario" />
+                <img src="@FotoUsuario" alt="Usuario" class="foto-usuario" width="57" height="57" loading="eager" fetchpriority="high" />
             </div>
             <h6 class="nombre-usuario">@NombreUsuario</h6>
         </div>
@@ -90,9 +89,15 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private string? menuAbierto = null;
-    private string NombreUsuario = string.Empty;
-    private string FotoUsuario = "/imagenes/usuario.jpeg";
-    private string? ultimoUsuarioId;
+
+    [PersistentState]
+    public string NombreUsuario { get; set; } = string.Empty;
+
+    [PersistentState]
+    public string FotoUsuario { get; set; } = "/imagenes/usuario.jpeg";
+
+    [PersistentState]
+    public string? ultimoUsuarioId { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -113,25 +118,26 @@
         if (string.IsNullOrWhiteSpace(userId) || userId == ultimoUsuarioId)
             return;
 
-        NombreUsuario = string.Empty;
-        FotoUsuario = "/imagenes/usuario.jpeg";
-
-        var usuario = await userManager.GetUserAsync(estado.User);
-
-        if (usuario == null)
-            return;
-
-        NombreUsuario = $"{usuario.Nombres} {usuario.Apellidos}";
-
         await using var contexto = await contextFactory.CreateDbContextAsync();
 
-        var foto = await contexto.Set<Clientes>().AsNoTracking()
-            .Where(c => c.UsuarioId == usuario.Id)
-            .Select(c => c.FotoPerfil)
+        var perfil = await contexto.Users.AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => new
+            {
+                u.Nombres,
+                u.Apellidos,
+                Foto = contexto.Set<Clientes>()
+                    .Where(c => c.UsuarioId == u.Id)
+                    .Select(c => c.FotoPerfil)
+                    .FirstOrDefault()
+            })
             .FirstOrDefaultAsync();
 
-        FotoUsuario = !string.IsNullOrWhiteSpace(foto) ? foto : "/imagenes/usuario.jpeg";
+        if (perfil is null)
+            return;
 
+        NombreUsuario = $"{perfil.Nombres} {perfil.Apellidos}".Trim();
+        FotoUsuario = !string.IsNullOrWhiteSpace(perfil.Foto) ? perfil.Foto : "/imagenes/usuario.jpeg";
         ultimoUsuarioId = userId;
     }
 
