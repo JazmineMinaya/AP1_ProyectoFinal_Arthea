@@ -25,6 +25,7 @@
             bottom: -1px;
             left: 16px;
             width: 260px;
+            max-width: 80%;
             height: 2px;
             background-color: #A68B64;
         }
@@ -55,8 +56,10 @@
     font-size: 16px;
 }
 
+/* Controles */
 .arthea-reportes-index .form-control,
 .arthea-reportes-index ::deep .form-control,
+.arthea-reportes-index ::deep .form-select,
 .arthea-reportes-index ::deep input[type="date"] {
     background-color: #FFFCF8;
     border: 1px solid #D9CBB9;
@@ -74,6 +77,7 @@
 
     .arthea-reportes-index .form-control:focus,
     .arthea-reportes-index ::deep .form-control:focus,
+    .arthea-reportes-index ::deep .form-select:focus,
     .arthea-reportes-index ::deep input[type="date"]:focus {
         border-color: #9C8060;
         box-shadow: 0 0 0 0.2rem rgba(156, 128, 96, 0.15);
@@ -129,6 +133,7 @@
     font-weight: normal;
     color: #493827;
     margin: 0 0 4px;
+    overflow-wrap: anywhere;
 }
 
 .kpi-detalle {
@@ -145,6 +150,7 @@
     padding: 18px;
     box-shadow: 0 3px 10px rgba(73, 56, 39, 0.06);
     height: 100%;
+    min-width: 0;
 }
 
 .grafico-titulo {
@@ -165,10 +171,252 @@
     font-family: Georgia, "Times New Roman", serif;
 }
 
+/* Panel de ganancias mensuales */
+.ganancias-panel {
+    background-color: #F7F1E8;
+    border: 1px solid #D8C7AF;
+    border-radius: 7px;
+    padding: 20px;
+    box-shadow: 0 4px 14px rgba(73, 56, 39, 0.07);
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+.ganancias-encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #D8C7AF;
+}
+
+.ganancias-titulo {
+    font-family: Georgia, "Times New Roman", serif;
+    font-variant: small-caps;
+    font-weight: normal;
+    font-size: 23px;
+    letter-spacing: 0.5px;
+    color: #493827;
+    margin-bottom: 4px;
+}
+
+.ganancias-filtros {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+    .ganancias-filtros > div:first-child {
+        min-width: 140px;
+    }
+
+    .ganancias-filtros > div:nth-child(2) {
+        min-width: 90px;
+    }
+
+    .ganancias-filtros .col-form-label {
+        font-size: 14px;
+        padding-top: 0;
+        padding-bottom: 5px;
+    }
+
+    .ganancias-filtros ::deep .form-select {
+        min-height: 38px;
+    }
+
+    .ganancias-filtros .btn {
+        min-height: 38px;
+        white-space: nowrap;
+    }
+
+.ganancias-panel .kpi-valor {
+    font-size: 25px;
+}
+
+/* Ganancias netas */
+.ganancias-total {
+    background-color: #493827;
+    background-image: radial-gradient(rgba(234, 219, 196, 0.045) 0.7px, transparent 0.7px);
+    background-size: 9px 9px;
+    border: 1px solid #A68B64;
+    border-radius: 7px;
+    padding: 24px 28px;
+    color: #FBF7F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    box-shadow: 0 5px 14px rgba(73, 56, 39, 0.14);
+}
+
+.ganancias-total-etiqueta {
+    display: block;
+    color: #EADBC4;
+    font-size: 16px;
+    font-variant: small-caps;
+    letter-spacing: 0.6px;
+    margin-bottom: 6px;
+}
+
+.ganancias-total h3 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 36px;
+    font-weight: normal;
+    color: #FBF7F0;
+    margin-bottom: 4px;
+    overflow-wrap: anywhere;
+}
+
+.ganancias-total small {
+    color: #D8C7AF;
+    font-size: 13px;
+    font-style: italic;
+    text-transform: capitalize;
+}
+
+.ganancias-total > i {
+    font-size: 48px;
+    color: #C9A56C;
+    opacity: 0.85;
+}
+
+/* Importes económicos */
+.importe-ingreso {
+    color: #3D5A3C !important;
+}
+
+.importe-cargo {
+    color: #9A5147 !important;
+}
+
+/* Avisos económicos */
+.ganancias-aviso {
+    background-color: #F0E6D9;
+    border: 1px solid #D8C7AF;
+    border-left: 3px solid #A68B64;
+    border-radius: 5px;
+    padding: 12px 15px;
+    color: #80694B;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+    .ganancias-aviso i {
+        color: #A68B64;
+        margin-right: 5px;
+    }
+
+/* Tabla de movimientos económicos */
+.ganancias-tabla {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    color: #493827;
+    --bs-table-color: #493827;
+    --bs-table-bg: transparent;
+    --bs-table-border-color: #E2D4C0;
+    --bs-table-hover-bg: #F7F1E8;
+    --bs-table-hover-color: #493827;
+}
+
+    .ganancias-tabla thead th {
+        background-color: #F0E6D9;
+        color: #493827;
+        border-bottom: 1px solid #D8C7AF;
+        font-weight: normal;
+        font-variant: small-caps;
+        font-size: 15px;
+        padding: 12px;
+        white-space: nowrap;
+    }
+
+    .ganancias-tabla tbody td {
+        vertical-align: middle;
+        padding: 12px;
+        border-bottom: 1px solid #E8DCCC;
+    }
+
+        .ganancias-tabla tbody td:first-child,
+        .ganancias-tabla tbody td:nth-child(2),
+        .ganancias-tabla tbody td:last-child {
+            white-space: nowrap;
+        }
+
+        .ganancias-tabla tbody td:last-child {
+            font-weight: 600;
+        }
+
+    .ganancias-tabla tfoot td {
+        background-color: #F0E6D9;
+        border-top: 1px solid #D8C7AF;
+        color: #493827;
+        padding: 13px 12px;
+    }
+
 /* Footer */
 .arthea-reportes-index .card-footer {
     background-color: #F0E6D9;
     border-top: 1px solid #D8C7AF;
     color: #493827;
     font-family: Georgia, "Times New Roman", serif;
+}
+
+/* Diseño adaptable */
+@media (max-width: 992px) {
+    .ganancias-encabezado {
+        align-items: flex-start;
+    }
+
+    .ganancias-panel .kpi-valor {
+        font-size: 24px;
+    }
+
+    .ganancias-total h3 {
+        font-size: 32px;
+    }
+}
+
+@media (max-width: 576px) {
+    .ganancias-panel {
+        padding: 14px;
+    }
+
+    .ganancias-encabezado {
+        flex-direction: column;
+    }
+
+    .ganancias-filtros {
+        width: 100%;
+    }
+
+        .ganancias-filtros > div {
+            flex: 1;
+        }
+
+        .ganancias-filtros .btn {
+            width: 100%;
+        }
+
+    .ganancias-total {
+        padding: 20px;
+    }
+
+        .ganancias-total h3 {
+            font-size: 27px;
+        }
+
+        .ganancias-total > i {
+            font-size: 32px;
+        }
+
+    .grafico-panel {
+        padding: 14px;
+    }
+
+    .kpi-valor {
+        font-size: 24px;
+    }
 }

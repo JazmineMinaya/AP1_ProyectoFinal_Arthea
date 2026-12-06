@@ -35,7 +35,6 @@ public class PortafoliosService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
 
-        // Evitar que EF intente reinsertar entidades de navegación existentes
         portafolio.Artista = null;
         foreach (var detalle in portafolio.PortafoliosDetalle)
         {
@@ -63,7 +62,6 @@ public class PortafoliosService(
         existente.Descripcion = portafolio.Descripcion;
         existente.ImagenPortada = portafolio.ImagenPortada;
 
-        // Reemplazar detalles anteriores por los actuales
         contexto.PortafoliosDetalle.RemoveRange(existente.PortafoliosDetalle);
 
         foreach (var item in portafolio.PortafoliosDetalle)
