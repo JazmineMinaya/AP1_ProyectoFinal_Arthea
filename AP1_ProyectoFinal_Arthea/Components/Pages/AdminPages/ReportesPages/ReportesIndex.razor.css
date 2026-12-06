@@ -162,27 +162,48 @@
         color: #FBF7F0;
     }
 
-/* Indicadores */
+/* Distribución de indicadores */
 .indicadores-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-    column-gap: 26px;
-    row-gap: 22px;
+    gap: 18px;
     margin: 15px 0 25px;
 }
 
+/* Tarjetas de indicadores */
 .indicador {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     min-width: 0;
-    padding: 15px 0 17px;
-    border-bottom: 1px solid #D8C7AF;
+    min-height: 145px;
+    padding: 25px 19px 19px;
+    background: linear-gradient(145deg, #FFFCF8 0%, #FBF7F0 100%);
+    border: 1px solid #D8C7AF;
+    border-radius: 7px;
+    box-shadow: 0 3px 10px rgba(73, 56, 39, 0.045);
+    box-sizing: border-box;
 }
+
+    /* Detalle decorativo de las tarjetas */
+    .indicador::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 19px;
+        width: 36px;
+        height: 2px;
+        background-color: #A68B64;
+        border-radius: 0 0 2px 2px;
+    }
 
 .indicador-etiqueta {
     display: block;
     color: #80694B;
     font-size: 13px;
     line-height: 1.4;
-    margin-bottom: 9px;
+    margin-bottom: 12px;
 }
 
 .indicador h3 {
@@ -191,14 +212,14 @@
     font-size: 32px;
     line-height: 1.2;
     color: #493827;
-    margin: 0 0 7px;
+    margin: 0 0 8px;
     overflow-wrap: anywhere;
     font-variant-numeric: lining-nums tabular-nums;
 }
 
 .indicador small {
     display: block;
-    color: #A68B64;
+    color: #967F65;
     font-size: 12px;
     font-style: italic;
     line-height: 1.5;
@@ -244,7 +265,9 @@
 
 /* Gráficos circulares */
 .grafico-circular {
+    position: relative;
     text-align: center;
+    background: radial-gradient(ellipse at center, #F8F1E7 0%, #FFFCF8 65%);
 }
 
     .grafico-circular .grafico-titulo {
@@ -254,24 +277,50 @@
     .grafico-circular ::deep .apexcharts-canvas {
         margin-left: auto;
         margin-right: auto;
+        max-width: 100%;
+    }
+
+    .grafico-circular ::deep .apexcharts-pie {
+        filter: drop-shadow(0 5px 5px rgba(73, 56, 39, 0.09));
     }
 
     .grafico-circular ::deep .apexcharts-pie-area {
         stroke: #FFFCF8;
-        stroke-width: 2px;
+        stroke-width: 3px;
+        stroke-linejoin: round;
+        transition: filter 0.2s ease;
     }
 
+        .grafico-circular ::deep .apexcharts-pie-area:hover {
+            filter: brightness(1.08);
+        }
+
+    .grafico-circular ::deep .apexcharts-datalabel-value {
+        fill: #493827 !important;
+        font-family: Georgia, "Times New Roman", serif !important;
+        font-size: 32px !important;
+        font-weight: normal !important;
+    }
+
+    .grafico-circular ::deep .apexcharts-datalabel-label {
+        fill: #80694B !important;
+        font-family: Georgia, "Times New Roman", serif !important;
+        font-size: 13px !important;
+        font-weight: normal !important;
+    }
+
+/* Resumen de gráficos circulares */
 .grafico-resumen {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-    margin: 0 0 16px;
+    gap: 5px;
+    margin: 5px 0 20px;
 }
 
     .grafico-resumen strong {
         color: #493827;
-        font-size: 25px;
+        font-size: 27px;
         font-weight: normal;
         line-height: 1.3;
         max-width: 100%;
@@ -289,30 +338,41 @@
     font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* Leyendas */
+/* Leyendas de gráficos */
 .grafico-leyenda {
     display: flex;
     justify-content: center;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px 18px;
+    gap: 10px;
     font-size: 12px;
     color: #80694B;
+    margin-top: 3px;
 }
 
-    .grafico-leyenda > span,
-    .distribucion-fila > span {
+    .grafico-leyenda > span {
         display: inline-flex;
         align-items: center;
-        gap: 7px;
+        gap: 8px;
+        padding: 9px 13px;
+        background-color: #F7F1E8;
+        border: 1px solid #E2D4C0;
+        border-radius: 5px;
     }
+
+.distribucion-fila > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+}
 
 .leyenda-punto {
     display: inline-block;
-    width: 8px;
-    height: 8px;
-    min-width: 8px;
+    width: 10px;
+    height: 10px;
+    min-width: 10px;
     border-radius: 50%;
+    box-shadow: 0 0 0 3px rgba(166, 139, 100, 0.10);
 }
 
 .punto-marron {
@@ -323,11 +383,16 @@
     background-color: #A68B64;
 }
 
+/* Leyenda de distribución de ventas */
 .distribucion-leyenda {
     width: 100%;
-    max-width: 280px;
+    max-width: 320px;
     margin: 0 auto;
     text-align: left;
+    background-color: #FBF7F0;
+    border: 1px solid #E2D4C0;
+    border-radius: 6px;
+    padding: 3px 15px;
 }
 
 .distribucion-fila {
@@ -335,7 +400,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 15px;
-    padding: 9px 0;
+    padding: 12px 0;
     border-bottom: 1px solid #E2D4C0;
     color: #80694B;
     font-size: 13px;
@@ -347,7 +412,9 @@
 
     .distribucion-fila strong {
         color: #493827;
+        font-size: 15px;
         font-weight: normal;
+        font-variant-numeric: tabular-nums;
     }
 
 /* Personalización ApexCharts */
@@ -372,6 +439,33 @@
 
 .grafico-bloque ::deep .apexcharts-canvas {
     max-width: 100%;
+}
+
+/* Información emergente de los gráficos */
+.arthea-reportes-index ::deep .apexcharts-tooltip {
+    background-color: #FFFCF8 !important;
+    color: #493827 !important;
+    border: 1px solid #D8C7AF !important;
+    border-radius: 5px;
+    box-shadow: 0 5px 15px rgba(73, 56, 39, 0.12);
+    font-family: Georgia, "Times New Roman", serif !important;
+}
+
+.arthea-reportes-index ::deep .apexcharts-tooltip-title {
+    background-color: #F0E6D9 !important;
+    color: #493827 !important;
+    border-bottom: 1px solid #D8C7AF !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+}
+
+.arthea-reportes-index ::deep .apexcharts-tooltip-text {
+    font-family: Georgia, "Times New Roman", serif !important;
+}
+
+.arthea-reportes-index ::deep .apexcharts-xaxistooltip {
+    background-color: #F7F1E8;
+    border-color: #D8C7AF;
+    color: #493827;
 }
 
 /* Contenedores de clasificaciones */
@@ -576,23 +670,42 @@
         overflow-wrap: anywhere;
     }
 
-/* Indicadores económicos */
+/* Tarjetas de indicadores económicos */
 .indicadores-economicos {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
     margin-top: 20px;
     margin-bottom: 28px;
 }
 
-    .indicadores-economicos .indicador h3 {
-        font-size: clamp(20px, 2vw, 27px);
+    .indicadores-economicos .indicador {
+        min-height: 140px;
+        padding: 24px 22px 20px;
     }
 
+        .indicadores-economicos .indicador::before {
+            left: 22px;
+        }
+
+        .indicadores-economicos .indicador h3 {
+            font-size: clamp(20px, 2vw, 27px);
+        }
+
+/* Colores de importes */
 .importe-ingreso {
     color: #52664B !important;
 }
 
 .importe-cargo {
     color: #995D50 !important;
+}
+
+.indicador:has(.importe-ingreso)::before {
+    background-color: #879078;
+}
+
+.indicador:has(.importe-cargo)::before {
+    background-color: #A66E5D;
 }
 
 /* Información económica histórica */
@@ -687,8 +800,16 @@
 
     .indicadores-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        column-gap: 20px;
+        gap: 16px;
     }
+
+    .indicador {
+        padding: 23px 17px 17px;
+    }
+
+        .indicador::before {
+            left: 17px;
+        }
 
     .grafico-bloque,
     .ranking-bloque {
@@ -757,20 +878,43 @@
     }
 
     .indicadores-grid {
-        gap: 15px;
+        gap: 12px;
     }
 
-    .indicador h3 {
-        font-size: 27px;
+    .indicador {
+        min-height: 130px;
+        padding: 20px 13px 15px;
     }
 
-    .indicadores-economicos .indicador h3 {
-        font-size: 20px;
-    }
+        .indicador::before {
+            left: 13px;
+            width: 28px;
+        }
+
+        .indicador h3 {
+            font-size: 27px;
+        }
 
     .indicador-etiqueta {
         font-size: 12px;
     }
+
+    .indicador small {
+        font-size: 11px;
+    }
+
+    .indicadores-economicos .indicador {
+        min-height: 130px;
+        padding: 20px 13px 15px;
+    }
+
+        .indicadores-economicos .indicador::before {
+            left: 13px;
+        }
+
+        .indicadores-economicos .indicador h3 {
+            font-size: 20px;
+        }
 
     .grafico-bloque,
     .ranking-bloque {
@@ -781,6 +925,27 @@
     .grafico-titulo {
         font-size: 16px;
         margin-bottom: 16px;
+    }
+
+    .grafico-leyenda {
+        gap: 7px;
+    }
+
+        .grafico-leyenda > span {
+            padding: 8px 10px;
+            font-size: 11px;
+        }
+
+    .grafico-resumen strong {
+        font-size: 24px;
+    }
+
+    .resumen-monetario strong {
+        font-size: 22px;
+    }
+
+    .distribucion-leyenda {
+        padding: 3px 12px;
     }
 
     .economia-resumen {
@@ -818,5 +983,11 @@
 
     .arthea-reportes-index .reportes-footer {
         padding: 15px 18px;
+    }
+}
+
+@media (max-width: 360px) {
+    .indicadores-grid {
+        grid-template-columns: 1fr;
     }
 }
