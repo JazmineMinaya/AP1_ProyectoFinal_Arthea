@@ -126,11 +126,31 @@ public class FacturasServiceTests
     }
 
     [Fact]
-    public async Task Eliminar_DebeLanzarNotImplementedException()
+    public async Task Eliminar_FacturaExistente_DebeConservarFactura()
     {
         await using var factory = new SqliteContextFactory();
         var service = new FacturasService(factory);
+        var pedido = await CrearPedidoConDetalleAsync(factory);
 
-        await Assert.ThrowsAsync<NotImplementedException>(() => service.Eliminar(1));
+        var factura = new Facturas
+        {
+            PedidoId = pedido.PedidoId,
+            NumeroFactura = "FAC-2026-0003",
+            Fecha = DateTime.Now,
+            Estado = "Pagada",
+            Total = 8500
+        };
+
+        await service.Guardar(factura);
+
+        Assert.True(factura.FacturaId > 0);
+
+        await service.Eliminar(factura.FacturaId);
+
+        var conservada = await service.Buscar(factura.FacturaId);
+
+        Assert.NotNull(conservada.Value);
+        Assert.Equal("FAC-2026-0003", conservada.Value!.NumeroFactura);
+        Assert.Equal(8500, conservada.Value.Total);
     }
 }
