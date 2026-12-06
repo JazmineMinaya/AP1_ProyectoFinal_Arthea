@@ -10,20 +10,26 @@ public class NotificacionesAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
     UrlEncoder encoder,
-    IDataProtectionProvider protectionProvider) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    IDataProtectionProvider protectionProvider
+) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var encabezado = Request.Headers.Authorization.ToString();
+        var token = encabezado.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+            ? encabezado.Substring(7).Trim()
+            : Request.Query["access_token"].ToString();
 
-        if (!encabezado.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrWhiteSpace(token))
             return Task.FromResult(AuthenticateResult.NoResult());
 
         try
         {
-            var token = encabezado.Substring(7);
             var protector = protectionProvider.CreateProtector("Arthea.Notificaciones").ToTimeLimitedDataProtector();
             var usuarioId = protector.Unprotect(token);
+
+            if (string.IsNullOrWhiteSpace(usuarioId))
+                return Task.FromResult(AuthenticateResult.Fail("Usuario inválido"));
 
             var claims = new[] { new Claim(ClaimTypes.NameIdentifier, usuarioId) };
             var identidad = new ClaimsIdentity(claims, Scheme.Name);

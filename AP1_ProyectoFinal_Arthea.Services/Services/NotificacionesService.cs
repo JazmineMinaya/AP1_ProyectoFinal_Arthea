@@ -66,9 +66,13 @@ public class NotificacionesService(
         if (notificacionInicial == null)
             return false;
 
+        if (notificacionInicial.Leida == notificacion.Leida)
+            return true;
+
         notificacionInicial.Leida = notificacion.Leida;
 
         await contexto.SaveChangesAsync();
+        await ActualizarTiempoReal(notificacionInicial.UsuarioId);
 
         return true;
     }
@@ -99,20 +103,30 @@ public class NotificacionesService(
 
     public async Task Enviar(string? usuarioId, string titulo, string mensaje, int? pedidoId = null)
     {
-        if (string.IsNullOrWhiteSpace(usuarioId))
+        if (string.IsNullOrWhiteSpace(usuarioId) || string.IsNullOrWhiteSpace(titulo) || string.IsNullOrWhiteSpace(mensaje))
             return;
 
         var notificacion = new Notificaciones
         {
             UsuarioId = usuarioId,
-            Titulo = titulo,
-            Mensaje = mensaje,
+            Titulo = LimitarTexto(titulo, 100),
+            Mensaje = LimitarTexto(mensaje, 500),
             Fecha = DateTime.Now,
             Leida = false,
             PedidoId = pedidoId
         };
 
         await Guardar(notificacion);
+    }
+
+    private string LimitarTexto(string texto, int longitud)
+    {
+        texto = texto.Trim();
+
+        if (texto.Length <= longitud)
+            return texto;
+
+        return texto.Substring(0, longitud - 3) + "...";
     }
 
     public async Task<Result> EnviarNotificacionesLlegada()
@@ -216,14 +230,19 @@ public class NotificacionesService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
 
-        var notificacion = await contexto.Notificaciones.FirstOrDefaultAsync(n => n.NotificacionId == notificacionId && n.UsuarioId == usuarioId);
+        var notificacion = await contexto.Notificaciones
+            .FirstOrDefaultAsync(n => n.NotificacionId == notificacionId && n.UsuarioId == usuarioId);
 
         if (notificacion == null)
             return false;
 
+        if (notificacion.Leida)
+            return true;
+
         notificacion.Leida = true;
 
         await contexto.SaveChangesAsync();
+        await ActualizarTiempoReal(usuarioId);
 
         return true;
     }
@@ -236,12 +255,16 @@ public class NotificacionesService(
             .Where(n => n.UsuarioId == usuarioId && !n.Leida)
             .ToListAsync();
 
+        if (!notificaciones.Any())
+            return;
+
         foreach (var notificacion in notificaciones)
         {
             notificacion.Leida = true;
         }
 
         await contexto.SaveChangesAsync();
+        await ActualizarTiempoReal(usuarioId);
     }
 
     private async Task ActualizarTiempoReal(string usuarioId)
@@ -254,5 +277,23 @@ public class NotificacionesService(
         {
             Console.WriteLine($"Error al actualizar las notificaciones: {ex.Message}");
         }
+    }
+
+    public async Task<string> ObtenerNombreUsuario(string? usuarioId)
+    {
+        if (string.IsNullOrWhiteSpace(usuarioId))
+            return "Usuario no identificado";
+
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        var usuario = await contexto.Users.AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == usuarioId);
+
+        if (usuario == null)
+            return "Usuario no identificado";
+
+        var nombre = $"{usuario.Nombres} {usuario.Apellidos}".Trim();
+
+        return string.IsNullOrWhiteSpace(nombre) ? "Usuario no identificado" : nombre;
     }
 }

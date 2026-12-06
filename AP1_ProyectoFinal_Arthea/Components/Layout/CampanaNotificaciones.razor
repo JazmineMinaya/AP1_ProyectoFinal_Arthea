@@ -3,6 +3,8 @@
 @using Microsoft.AspNetCore.DataProtection
 @using System.Security.Claims
 
+@implements IAsyncDisposable
+
 @inject NotificacionesService notificacionesService
 @inject NavigationManager navigationManager
 @inject IDataProtectionProvider protectionProvider
@@ -86,9 +88,14 @@
     private HubConnection? hubConnection;
     private List<Notificaciones> ListadoNotificaciones { get; set; } = new();
 
+    private readonly CancellationTokenSource cancelacion = new();
+    private readonly SemaphoreSlim bloqueoCarga = new(1, 1);
+
+    private Task? tareaConexion;
     private string? UsuarioId;
     private int CantidadNoLeidas;
     private bool mostrarPanel;
+    private bool disposed;
 
     protected override async Task OnInitializedAsync()
     {
@@ -108,48 +115,86 @@
         await CargarNotificaciones();
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || string.IsNullOrWhiteSpace(UsuarioId))
-            return;
+        if (firstRender && !string.IsNullOrWhiteSpace(UsuarioId))
+        {
+            tareaConexion = ConectarSignalR();
+        }
 
-        await ConectarSignalR();
+        return Task.CompletedTask;
     }
 
     private async Task ConectarSignalR()
     {
-        if (string.IsNullOrWhiteSpace(UsuarioId))
+        if (disposed || string.IsNullOrWhiteSpace(UsuarioId))
             return;
 
-        try
-        {
-            hubConnection = new HubConnectionBuilder()
-                .WithUrl(navigationManager.ToAbsoluteUri("/notificacionesHub"), options =>
-                {
-                    options.AccessTokenProvider = GenerarToken;
-                })
-                .WithAutomaticReconnect()
-                .Build();
-
-            hubConnection.On("RecibirNotificacion", RecibirNotificacion);
-
-            hubConnection.Reconnected += async connectionId =>
+        hubConnection = new HubConnectionBuilder()
+            .WithUrl(navigationManager.ToAbsoluteUri("notificacionesHub"), options =>
             {
-                await RecibirNotificacion();
-            };
+                options.AccessTokenProvider = GenerarToken;
+            })
+            .WithAutomaticReconnect()
+            .Build();
 
-            await hubConnection.StartAsync();
-            await RecibirNotificacion();
-        }
-        catch (Exception ex)
+        hubConnection.On("RecibirNotificacion", RecibirNotificacion);
+
+        hubConnection.Reconnected += async connectionId =>
         {
-            Console.WriteLine($"Error de SignalR: {ex.Message}");
+            await RecibirNotificacion();
+        };
+
+        hubConnection.Closed += async error =>
+        {
+            if (!disposed && !cancelacion.IsCancellationRequested)
+            {
+                await IniciarConexion();
+            }
+        };
+
+        await IniciarConexion();
+    }
+
+    private async Task IniciarConexion()
+    {
+        while (!disposed && !cancelacion.IsCancellationRequested && hubConnection is not null)
+        {
+            if (hubConnection.State != HubConnectionState.Disconnected)
+                return;
+
+            try
+            {
+                await hubConnection.StartAsync(cancelacion.Token);
+
+                Console.WriteLine("SignalR: conexión de notificaciones establecida.");
+
+                await RecibirNotificacion();
+                return;
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error de SignalR: {ex.Message}");
+            }
+
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(5), cancelacion.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
         }
     }
 
     private async Task<string?> GenerarToken()
     {
-        if (AuthenticationStateTask is null)
+        if (AuthenticationStateTask is null || disposed)
             return null;
 
         var estado = await AuthenticationStateTask;
@@ -165,20 +210,40 @@
 
     private async Task RecibirNotificacion()
     {
+        if (disposed)
+            return;
+
         await InvokeAsync(async () =>
         {
+            if (disposed)
+                return;
+
             await CargarNotificaciones();
-            StateHasChanged();
+
+            if (!disposed)
+                StateHasChanged();
         });
     }
 
     private async Task CargarNotificaciones()
     {
-        if (string.IsNullOrWhiteSpace(UsuarioId))
+        if (disposed || string.IsNullOrWhiteSpace(UsuarioId))
             return;
 
-        ListadoNotificaciones = await notificacionesService.GetList(UsuarioId);
-        CantidadNoLeidas = ListadoNotificaciones.Count(n => !n.Leida);
+        await bloqueoCarga.WaitAsync();
+
+        try
+        {
+            if (disposed)
+                return;
+
+            ListadoNotificaciones = await notificacionesService.GetList(UsuarioId);
+            CantidadNoLeidas = ListadoNotificaciones.Count(n => !n.Leida);
+        }
+        finally
+        {
+            bloqueoCarga.Release();
+        }
     }
 
     private async Task AlternarPanel()
@@ -216,11 +281,32 @@
 
     public async Task DesconectarSignalR()
     {
+        if (disposed)
+            return;
+
+        disposed = true;
+        cancelacion.Cancel();
+
+        if (tareaConexion is not null)
+        {
+            try
+            {
+                await tareaConexion;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
         if (hubConnection is not null)
         {
-            await hubConnection.StopAsync();
             await hubConnection.DisposeAsync();
             hubConnection = null;
         }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await DesconectarSignalR();
     }
 }
