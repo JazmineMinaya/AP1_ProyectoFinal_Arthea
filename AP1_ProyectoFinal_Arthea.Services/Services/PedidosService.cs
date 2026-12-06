@@ -176,14 +176,22 @@ public class PedidosService(
 
             foreach (var detalle in servicios)
             {
-                await NotificarArtista(detalle, "Nueva solicitud de servicio",
-                    $"Has recibido una nueva solicitud de servicio en el pedido #{detalle.PedidoId}. Tienes 24 horas para responder.");
+                await NotificarSolicitudServicio(detalle);
+            }
+
+            if (servicios.Any())
+            {
+                var pedidoServiciosId = servicios.First().PedidoId;
+
+                await Notificar(pedido.UsuarioId,
+                    "Solicitud de servicios enviada",
+                    $"Las solicitudes de servicios del pedido #{pedidoServiciosId} han sido enviadas. Los artistas disponen de 24 horas para responder.",
+                    pedidoServiciosId);
             }
 
             if (obras.Any())
             {
-                await Notificar(pedido.UsuarioId, "Pedido pendiente de pago",
-                    $"El pedido #{pedido.PedidoId} está disponible para realizar el pago.", pedido.PedidoId);
+                await NotificarPedidoPendientePago(pedido);
             }
         }
 
@@ -493,8 +501,8 @@ public class PedidosService(
             detalle.FechaRespuesta = null;
             detalle.MotivoRechazo = null;
             detalle.FechaEntrega = null;
-detalle.FechaPrevistaLlegada = null;
-detalle.FechaLimiteReembolso = null;
+            detalle.FechaPrevistaLlegada = null;
+            detalle.FechaLimiteReembolso = null;
             detalle.FechaCompletado = null;
         }
 
@@ -506,14 +514,22 @@ detalle.FechaLimiteReembolso = null;
 
             foreach (var detalle in servicios)
             {
-                await NotificarArtista(detalle, "Nueva solicitud de servicio",
-                    $"Has recibido una nueva solicitud de servicio en el pedido #{detalle.PedidoId}. Tienes 24 horas para responder.");
+                await NotificarSolicitudServicio(detalle);
+            }
+
+            if (servicios.Any())
+            {
+                var pedidoServiciosId = servicios.First().PedidoId;
+
+                await Notificar(pedido.UsuarioId,
+                    "Solicitud de servicios enviada",
+                    $"Las solicitudes de servicios del pedido #{pedidoServiciosId} han sido enviadas. Los artistas disponen de 24 horas para responder.",
+                    pedidoServiciosId);
             }
 
             if (obras.Any())
             {
-                await Notificar(pedido.UsuarioId, "Pedido pendiente de pago",
-                    $"El pedido #{pedido.PedidoId} está disponible para realizar el pago.", pedido.PedidoId);
+                await NotificarPedidoPendientePago(pedido);
             }
         }
 
@@ -549,8 +565,18 @@ detalle.FechaLimiteReembolso = null;
 
         if (aprobado)
         {
-            await Notificar(detalle.Pedido.UsuarioId, "Solicitud aprobada",
-                $"Un servicio del pedido #{detalle.PedidoId} ha sido aprobado.", detalle.PedidoId);
+            var informacion = await ObtenerInformacionDetalle(detalle);
+            var responsable = await notificacionesService.ObtenerNombreUsuario(usuarioId);
+
+            await Notificar(detalle.Pedido.UsuarioId,
+                "Solicitud aprobada",
+                $"Tu solicitud del servicio «{informacion.Articulo}» del artista {informacion.Artista} ha sido aprobada.",
+                detalle.PedidoId);
+
+            await NotificarAdministradores(
+                "Solicitud aprobada",
+                $"{responsable} ha aprobado la solicitud del servicio «{informacion.Articulo}» del artista {informacion.Artista}, realizada por el cliente {informacion.Cliente}. Pedido #{detalle.PedidoId}.",
+                detalle.PedidoId);
 
             await FinalizarAprobaciones(detalle.PedidoId);
         }
@@ -590,8 +616,18 @@ detalle.FechaLimiteReembolso = null;
 
         if (rechazado)
         {
-            await Notificar(detalle.Pedido.UsuarioId, "Solicitud rechazada",
-                $"Un servicio del pedido #{detalle.PedidoId} ha sido rechazado. Motivo: {detalle.MotivoRechazo}", detalle.PedidoId);
+            var informacion = await ObtenerInformacionDetalle(detalle);
+            var responsable = await notificacionesService.ObtenerNombreUsuario(usuarioId);
+
+            await Notificar(detalle.Pedido.UsuarioId,
+                "Solicitud rechazada",
+                $"Tu solicitud del servicio «{informacion.Articulo}» del artista {informacion.Artista} ha sido rechazada. Motivo: {detalle.MotivoRechazo}",
+                detalle.PedidoId);
+
+            await NotificarAdministradores(
+                "Solicitud rechazada",
+                $"{responsable} ha rechazado la solicitud de {informacion.Cliente} para el servicio «{informacion.Articulo}» del artista {informacion.Artista}. Pedido #{detalle.PedidoId}. Motivo: {detalle.MotivoRechazo}",
+                detalle.PedidoId);
 
             await FinalizarAprobaciones(detalle.PedidoId);
         }
@@ -650,15 +686,37 @@ detalle.FechaLimiteReembolso = null;
 
         if (actualizado)
         {
+            var cliente = await notificacionesService.ObtenerNombreUsuario(pedido.UsuarioId);
+
+            foreach (var detalle in servicios.Where(d => d.Estado == "Vencido"))
+            {
+                var informacion = await ObtenerInformacionDetalle(detalle);
+
+                await NotificarArtista(detalle,
+                    "Solicitud vencida",
+                    $"La solicitud de {informacion.Cliente} para tu servicio «{informacion.Articulo}» del pedido #{pedido.PedidoId} ha vencido.");
+
+                await NotificarAdministradores(
+                    "Solicitud vencida",
+                    $"La solicitud del cliente {informacion.Cliente} para el servicio «{informacion.Articulo}» del artista {informacion.Artista} ha vencido sin respuesta. Pedido #{pedido.PedidoId}.",
+                    pedido.PedidoId);
+            }
+
             if (pedido.Estado == "PendientePago")
             {
-                await Notificar(pedido.UsuarioId, "Pedido disponible para pago",
-                    $"El pedido #{pedido.PedidoId} está disponible para realizar el pago.", pedido.PedidoId);
+                await NotificarPedidoPendientePago(pedido);
             }
             else if (pedido.Estado == "Cancelado")
             {
-                await Notificar(pedido.UsuarioId, "Pedido cancelado",
-                    $"El pedido #{pedido.PedidoId} fue cancelado porque ningún servicio quedó aprobado.", pedido.PedidoId);
+                await Notificar(pedido.UsuarioId,
+                    "Pedido cancelado",
+                    $"Tu pedido #{pedido.PedidoId} fue cancelado porque ningún servicio quedó aprobado.",
+                    pedido.PedidoId);
+
+                await NotificarAdministradores(
+                    "Pedido cancelado",
+                    $"El pedido #{pedido.PedidoId} del cliente {cliente} fue cancelado porque ningún servicio quedó aprobado.",
+                    pedido.PedidoId);
             }
         }
 
@@ -761,13 +819,30 @@ detalle.FechaLimiteReembolso = null;
         {
             await transaccion.CommitAsync();
 
-            await Notificar(pedido.UsuarioId, "Pago confirmado",
-                $"El pago del pedido #{pedido.PedidoId} se ha registrado correctamente.", pedido.PedidoId);
+            var cliente = await notificacionesService.ObtenerNombreUsuario(pedido.UsuarioId);
+
+            await Notificar(pedido.UsuarioId,
+                "Pago confirmado",
+                $"El pago de tu pedido #{pedido.PedidoId} por RD$ {pedido.Total:N2} se ha registrado correctamente.",
+                pedido.PedidoId);
+
+            await NotificarAdministradores(
+                "Pago confirmado",
+                $"El cliente {cliente} ha realizado el pago del pedido #{pedido.PedidoId} por RD$ {pedido.Total:N2}.",
+                pedido.PedidoId);
 
             foreach (var detalle in detallesAprobados)
             {
-                await NotificarArtista(detalle, "Nuevo pago recibido",
-                    $"Se ha confirmado el pago de un artículo del pedido #{pedido.PedidoId}. Tu ingreso correspondiente es de RD$ {detalle.IngresoArtista:N2}, después de aplicar la comisión del {detalle.PorcentajeComision:0.##}% de Arthea. Ya puedes proceder con su entrega.");
+                var informacion = await ObtenerInformacionDetalle(detalle);
+
+                await NotificarArtista(detalle,
+                    "Nuevo pago recibido",
+                    $"{cliente} ha realizado el pago de «{informacion.Articulo}» del pedido #{pedido.PedidoId}. Tu ingreso es de RD$ {detalle.IngresoArtista:N2}, después de aplicar la comisión de Arthea. Ya puedes proceder con su entrega.");
+
+                await NotificarAdministradores(
+                    "Venta registrada",
+                    $"El cliente {cliente} ha adquirido «{informacion.Articulo}» del artista {informacion.Artista}. Pedido #{pedido.PedidoId}. Subtotal: RD$ {detalle.Subtotal:N2}. Comisión de Arthea: RD$ {detalle.MontoComision:N2}.",
+                    pedido.PedidoId);
             }
         }
 
@@ -806,8 +881,18 @@ detalle.FechaLimiteReembolso = null;
         {
             await transaccion.CommitAsync();
 
-            await Notificar(detalle.Pedido.UsuarioId, "Entrega registrada",
-                $"Se ha registrado la entrega de un artículo del pedido #{detalle.PedidoId}. La fecha prevista de llegada es el {detalle.FechaPrevistaLlegada.Value:dd/MM/yyyy}.", detalle.PedidoId);
+            var informacion = await ObtenerInformacionDetalle(detalle);
+            var responsable = await notificacionesService.ObtenerNombreUsuario(usuarioId);
+
+            await Notificar(detalle.Pedido.UsuarioId,
+                "Entrega registrada",
+                $"Se ha registrado la entrega de «{informacion.Articulo}» del artista {informacion.Artista}. Fecha prevista de llegada: {detalle.FechaPrevistaLlegada.Value:dd/MM/yyyy}. Pedido #{detalle.PedidoId}.",
+                detalle.PedidoId);
+
+            await NotificarAdministradores(
+                "Entrega registrada",
+                $"{responsable} ha registrado la entrega de «{informacion.Articulo}» del artista {informacion.Artista} al cliente {informacion.Cliente}. Fecha prevista de llegada: {detalle.FechaPrevistaLlegada.Value:dd/MM/yyyy}. Pedido #{detalle.PedidoId}.",
+                detalle.PedidoId);
         }
 
         return Result.Success(entregado);
@@ -848,8 +933,16 @@ detalle.FechaLimiteReembolso = null;
         {
             await transaccion.CommitAsync();
 
-            await NotificarArtista(detalle, "Recepción confirmada",
-                $"El comprador ha confirmado la recepción de un artículo del pedido #{detalle.PedidoId}.");
+            var informacion = await ObtenerInformacionDetalle(detalle);
+
+            await NotificarArtista(detalle,
+                "Recepción confirmada",
+                $"{informacion.Cliente} ha confirmado la recepción de «{informacion.Articulo}», correspondiente al pedido #{detalle.PedidoId}.");
+
+            await NotificarAdministradores(
+                "Recepción confirmada",
+                $"El cliente {informacion.Cliente} ha confirmado la recepción de «{informacion.Articulo}» del artista {informacion.Artista}. Pedido #{detalle.PedidoId}.",
+                detalle.PedidoId);
         }
 
         return Result.Success(completado);
@@ -969,8 +1062,17 @@ detalle.FechaLimiteReembolso = null;
 
         if (cancelado)
         {
-            await Notificar(pedido.UsuarioId, "Pedido cancelado",
-                $"El pedido #{pedido.PedidoId} ha sido cancelado. Motivo: {pedido.MotivoCancelacion}", pedido.PedidoId);
+            var cliente = await notificacionesService.ObtenerNombreUsuario(pedido.UsuarioId);
+
+            await Notificar(pedido.UsuarioId,
+                "Pedido cancelado",
+                $"Tu pedido #{pedido.PedidoId} ha sido cancelado. Motivo: {pedido.MotivoCancelacion}",
+                pedido.PedidoId);
+
+            await NotificarAdministradores(
+                "Pedido cancelado",
+                $"El pedido #{pedido.PedidoId} del cliente {cliente} ha sido cancelado. Motivo: {pedido.MotivoCancelacion}",
+                pedido.PedidoId);
         }
 
         return Result.Success(cancelado);
@@ -993,8 +1095,17 @@ detalle.FechaLimiteReembolso = null;
 
         if (reembolsado)
         {
-            await Notificar(pedido.UsuarioId, "Reembolso confirmado",
-                $"Se ha registrado el reembolso del pedido #{pedido.PedidoId}.", pedido.PedidoId);
+            var cliente = await notificacionesService.ObtenerNombreUsuario(pedido.UsuarioId);
+
+            await Notificar(pedido.UsuarioId,
+                "Reembolso confirmado",
+                $"Se ha registrado el reembolso de tu pedido #{pedido.PedidoId} por RD$ {pedido.MontoReembolsado:N2}.",
+                pedido.PedidoId);
+
+            await NotificarAdministradores(
+                "Reembolso confirmado",
+                $"Se ha registrado un reembolso de RD$ {pedido.MontoReembolsado:N2} al cliente {cliente}, correspondiente al pedido #{pedido.PedidoId}.",
+                pedido.PedidoId);
         }
 
         return Result.Success(reembolsado);
@@ -1152,12 +1263,29 @@ detalle.FechaLimiteReembolso = null;
         {
             Console.WriteLine($"Error al enviar notificación: {ex.Message}");
         }
+    }
 
+    private async Task NotificarArtista(PedidosDetalle detalle, string titulo, string mensaje)
+    {
+        try
+        {
+            var usuarioId = await ObtenerUsuarioArtista(detalle);
+
+            await Notificar(usuarioId, titulo, mensaje, detalle.PedidoId);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al notificar al artista: {ex.Message}");
+        }
+    }
+
+    private async Task NotificarAdministradores(string titulo, string mensaje, int pedidoId)
+    {
         try
         {
             var administradores = await userManager.GetUsersInRoleAsync("Administrador");
 
-            foreach (var administrador in administradores.Where(a => a.Estado && a.Id != usuarioId))
+            foreach (var administrador in administradores.Where(a => a.Estado))
             {
                 try
                 {
@@ -1172,19 +1300,6 @@ detalle.FechaLimiteReembolso = null;
         catch (Exception ex)
         {
             Console.WriteLine($"Error al obtener los administradores: {ex.Message}");
-        }
-    }
-
-    private async Task NotificarArtista(PedidosDetalle detalle, string titulo, string mensaje)
-    {
-        try
-        {
-            var usuarioId = await ObtenerUsuarioArtista(detalle);
-            await Notificar(usuarioId, titulo, mensaje, detalle.PedidoId);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error al notificar al artista: {ex.Message}");
         }
     }
 
@@ -1209,5 +1324,65 @@ detalle.FechaLimiteReembolso = null;
     public bool DentroDelPlazoReembolso(DateTime fechaLlegada, DateTime fechaLimite)
     {
         return DateTime.Today >= fechaLlegada.Date && DateTime.Today <= fechaLimite.Date;
+    }
+
+    private async Task<(string Cliente, string Artista, string Articulo)> ObtenerInformacionDetalle(PedidosDetalle detalle)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        var pedido = await contexto.Pedidos.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.PedidoId == detalle.PedidoId);
+
+        var cliente = await notificacionesService.ObtenerNombreUsuario(pedido?.UsuarioId);
+        var artistaId = await ObtenerUsuarioArtista(detalle);
+        var artista = await notificacionesService.ObtenerNombreUsuario(artistaId);
+
+        string articulo = "Artículo";
+
+        if (detalle.ObraId.HasValue)
+        {
+            articulo = await contexto.Obras.AsNoTracking()
+                .Where(o => o.ObraId == detalle.ObraId)
+                .Select(o => o.Titulo)
+                .FirstOrDefaultAsync() ?? "Obra de arte";
+        }
+        else if (detalle.ServicioId.HasValue)
+        {
+            articulo = await contexto.Servicios.AsNoTracking()
+                .Where(s => s.ServicioId == detalle.ServicioId)
+                .Select(s => s.Nombre)
+                .FirstOrDefaultAsync() ?? "Servicio artístico";
+        }
+
+        return (cliente, artista, articulo);
+    }
+
+    private async Task NotificarSolicitudServicio(PedidosDetalle detalle)
+    {
+        var informacion = await ObtenerInformacionDetalle(detalle);
+
+        await NotificarArtista(detalle,
+            "Nueva solicitud de servicio",
+            $"{informacion.Cliente} ha solicitado tu servicio «{informacion.Articulo}» en el pedido #{detalle.PedidoId}. Tienes 24 horas para responder.");
+
+        await NotificarAdministradores(
+            "Nueva solicitud de servicio",
+            $"El cliente {informacion.Cliente} ha solicitado el servicio «{informacion.Articulo}» del artista {informacion.Artista}, correspondiente al pedido #{detalle.PedidoId}.",
+            detalle.PedidoId);
+    }
+
+    private async Task NotificarPedidoPendientePago(Pedidos pedido)
+    {
+        var cliente = await notificacionesService.ObtenerNombreUsuario(pedido.UsuarioId);
+
+        await Notificar(pedido.UsuarioId,
+            "Pedido pendiente de pago",
+            $"Tu pedido #{pedido.PedidoId} está disponible para realizar el pago por RD$ {pedido.Total:N2}.",
+            pedido.PedidoId);
+
+        await NotificarAdministradores(
+            "Pedido pendiente de pago",
+            $"El pedido #{pedido.PedidoId} del cliente {cliente} está pendiente de pago por un total de RD$ {pedido.Total:N2}.",
+            pedido.PedidoId);
     }
 }

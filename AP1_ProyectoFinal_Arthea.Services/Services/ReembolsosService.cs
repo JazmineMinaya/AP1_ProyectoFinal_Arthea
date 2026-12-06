@@ -464,20 +464,17 @@ public class ReembolsosService(
     {
         try
         {
+            var cliente = await notificacionesService.ObtenerNombreUsuario(usuarioId);
+
             await notificacionesService.Enviar(usuarioId,
                 "Solicitud de reembolso registrada",
-                $"Tu solicitud de reembolso #{reembolso.ReembolsoId}, correspondiente al pedido #{reembolso.PedidoId}, ha sido registrada y está pendiente de evaluación.",
+                $"Tu solicitud de reembolso #{reembolso.ReembolsoId}, correspondiente al pedido #{reembolso.PedidoId}, ha sido registrada por RD$ {reembolso.MontoSolicitado:N2} y está pendiente de evaluación.",
                 reembolso.PedidoId);
 
-            var administradores = await userManager.GetUsersInRoleAsync("Administrador");
-
-            foreach (var administrador in administradores.Where(a => a.Estado))
-            {
-                await notificacionesService.Enviar(administrador.Id,
-                    "Nueva solicitud de reembolso",
-                    $"Se ha registrado la solicitud de reembolso #{reembolso.ReembolsoId} del pedido #{reembolso.PedidoId}. Se requiere su evaluación.",
-                    reembolso.PedidoId);
-            }
+            await NotificarAdministradores(
+                "Nueva solicitud de reembolso",
+                $"El cliente {cliente} ha solicitado un reembolso de RD$ {reembolso.MontoSolicitado:N2}. Solicitud #{reembolso.ReembolsoId}, pedido #{reembolso.PedidoId}. Motivo: {reembolso.Motivo}.",
+                reembolso.PedidoId);
         }
         catch (Exception ex)
         {
@@ -532,9 +529,13 @@ public class ReembolsosService(
         await contexto.SaveChangesAsync();
         await transaccion.CommitAsync();
 
+        var nombreCliente = await notificacionesService.ObtenerNombreUsuario(solicitud.Cliente?.UsuarioId);
+        var nombreAdministrador = await notificacionesService.ObtenerNombreUsuario(administradorId);
+
         await NotificarEvaluacion(solicitud.Cliente?.UsuarioId,
             "Solicitud de reembolso en revisión",
             $"Tu solicitud de reembolso #{solicitud.ReembolsoId} está siendo evaluada por la administración.",
+            $"El administrador {nombreAdministrador} ha iniciado la evaluación de la solicitud de reembolso #{solicitud.ReembolsoId} del cliente {nombreCliente}. Pedido #{solicitud.PedidoId}.",
             solicitud.PedidoId);
 
         return true;
@@ -605,15 +606,22 @@ public class ReembolsosService(
 
         await transaccion.CommitAsync();
 
+        var nombreCliente = await notificacionesService.ObtenerNombreUsuario(solicitud.Cliente?.UsuarioId);
+        var nombreAdministrador = await notificacionesService.ObtenerNombreUsuario(administradorId);
+
         var titulo = solicitud.Estado == "Aprobado"
             ? "Solicitud de reembolso aprobada"
             : "Solicitud de reembolso rechazada";
 
         var mensaje = solicitud.Estado == "Aprobado"
-            ? $"Tu solicitud de reembolso #{solicitud.ReembolsoId} ha sido aprobada por un monto de RD$ {solicitud.MontoAprobado:N2}. La devolución está pendiente de ejecución."
-            : $"Tu solicitud de reembolso #{solicitud.ReembolsoId} ha sido rechazada. Consulta las observaciones de la administración en Mis Reembolsos.";
+            ? $"Tu solicitud de reembolso #{solicitud.ReembolsoId} ha sido aprobada por RD$ {solicitud.MontoAprobado:N2}. La devolución está pendiente de ejecución."
+            : $"Tu solicitud de reembolso #{solicitud.ReembolsoId} ha sido rechazada. Motivo: {solicitud.ObservacionesAdministrador}";
 
-        await NotificarEvaluacion(solicitud.Cliente?.UsuarioId, titulo, mensaje, solicitud.PedidoId);
+        var mensajeAdministrador = solicitud.Estado == "Aprobado"
+            ? $"El administrador {nombreAdministrador} ha aprobado un reembolso de RD$ {solicitud.MontoAprobado:N2} al cliente {nombreCliente}. Solicitud #{solicitud.ReembolsoId}, pedido #{solicitud.PedidoId}. Pendiente de ejecución."
+            : $"El administrador {nombreAdministrador} ha rechazado la solicitud de reembolso #{solicitud.ReembolsoId} del cliente {nombreCliente}. Pedido #{solicitud.PedidoId}. Motivo: {solicitud.ObservacionesAdministrador}";
+
+        await NotificarEvaluacion(solicitud.Cliente?.UsuarioId, titulo, mensaje, mensajeAdministrador, solicitud.PedidoId);
 
         return true;
     }
@@ -782,9 +790,13 @@ public class ReembolsosService(
 
         await transaccion.CommitAsync();
 
+        var nombreCliente = await notificacionesService.ObtenerNombreUsuario(solicitud.Cliente?.UsuarioId);
+        var nombreAdministrador = await notificacionesService.ObtenerNombreUsuario(administradorId);
+
         await NotificarEvaluacion(solicitud.Cliente?.UsuarioId,
             "Reembolso realizado",
-            $"Se ha registrado la devolución de RD$ {solicitud.MontoAprobado:N2}, correspondiente a la solicitud de reembolso #{solicitud.ReembolsoId} del pedido #{solicitud.PedidoId}.",
+            $"Se ha registrado la devolución de RD$ {solicitud.MontoAprobado:N2}, correspondiente a tu solicitud de reembolso #{solicitud.ReembolsoId} del pedido #{solicitud.PedidoId}.",
+            $"El administrador {nombreAdministrador} ha registrado un reembolso de RD$ {solicitud.MontoAprobado:N2} al cliente {nombreCliente}. Solicitud #{solicitud.ReembolsoId}, pedido #{solicitud.PedidoId}.",
             solicitud.PedidoId);
 
         await NotificarCargosArtistas(movimientos, solicitud.ReembolsoId, solicitud.PedidoId);
@@ -798,22 +810,32 @@ public class ReembolsosService(
         {
             await using var contexto = await contextFactory.CreateDbContextAsync();
 
+            var pedido = await contexto.Pedidos.AsNoTracking()
+                .FirstOrDefaultAsync(p => p.PedidoId == pedidoId);
+
+            var nombreCliente = await notificacionesService.ObtenerNombreUsuario(pedido?.UsuarioId);
+
             foreach (var grupo in movimientos.GroupBy(m => m.ArtistaId))
             {
                 try
                 {
-                    var artista = await contexto.Artistas
-                        .AsNoTracking()
+                    var artista = await contexto.Artistas.AsNoTracking()
                         .FirstOrDefaultAsync(a => a.ArtistaId == grupo.Key);
 
                     if (artista == null || string.IsNullOrWhiteSpace(artista.UsuarioId))
                         continue;
 
+                    var nombreArtista = await notificacionesService.ObtenerNombreUsuario(artista.UsuarioId);
                     var monto = grupo.Sum(m => m.Monto);
 
                     await notificacionesService.Enviar(artista.UsuarioId,
                         "Cargo por reembolso",
-                        $"Se ha registrado un cargo de RD$ {monto:N2} correspondiente al reembolso #{reembolsoId} del pedido #{pedidoId}. El importe será reflejado en tus ingresos netos.",
+                        $"Se ha registrado un cargo de RD$ {monto:N2} correspondiente al reembolso #{reembolsoId} del cliente {nombreCliente}, pedido #{pedidoId}. El importe será reflejado en tus ingresos netos.",
+                        pedidoId);
+
+                    await NotificarAdministradores(
+                        "Cargo por reembolso",
+                        $"Se ha aplicado un cargo de RD$ {monto:N2} al artista {nombreArtista}, correspondiente al reembolso #{reembolsoId} del cliente {nombreCliente}. Pedido #{pedidoId}.",
                         pedidoId);
                 }
                 catch (Exception ex)
@@ -828,23 +850,44 @@ public class ReembolsosService(
         }
     }
 
-    private async Task NotificarEvaluacion(string? usuarioId, string titulo, string mensaje, int pedidoId)
+    private async Task NotificarEvaluacion(string? usuarioId, string titulo, string mensaje, string mensajeAdministrador, int pedidoId)
     {
         try
         {
             if (!string.IsNullOrWhiteSpace(usuarioId))
-                await notificacionesService.Enviar(usuarioId, titulo, mensaje, pedidoId);
-
-            var administradores = await userManager.GetUsersInRoleAsync("Administrador");
-
-            foreach (var administrador in administradores.Where(a => a.Estado))
             {
-                await notificacionesService.Enviar(administrador.Id, titulo, mensaje, pedidoId);
+                await notificacionesService.Enviar(usuarioId, titulo, mensaje, pedidoId);
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error al notificar la evaluación del reembolso: {ex.Message}");
+            Console.WriteLine($"Error al notificar al cliente: {ex.Message}");
+        }
+
+        await NotificarAdministradores(titulo, mensajeAdministrador, pedidoId);
+    }
+
+    private async Task NotificarAdministradores(string titulo, string mensaje, int pedidoId)
+    {
+        try
+        {
+            var administradores = await userManager.GetUsersInRoleAsync("Administrador");
+
+            foreach (var administrador in administradores.Where(a => a.Estado))
+            {
+                try
+                {
+                    await notificacionesService.Enviar(administrador.Id, titulo, mensaje, pedidoId);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error al notificar al administrador: {ex.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al obtener los administradores: {ex.Message}");
         }
     }
 
