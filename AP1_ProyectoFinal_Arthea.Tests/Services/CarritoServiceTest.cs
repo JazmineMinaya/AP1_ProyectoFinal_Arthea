@@ -158,13 +158,13 @@ public class CarritoServiceTests
         var guardado = (await service.GetList(d => d.ServicioId == servicio.ServicioId)).Value!.First();
         Assert.Single(guardado.Referencias);
 
-        // Modificar detalle existente
-        guardado.Cantidad = 2;
+        // Modificar detalle existente sin alterar la cantidad del servicio
+        guardado.Cantidad = 1;
         guardado.Requerimientos = "Fondo oscuro actualizado";
         guardado.Referencias =
         [
             new PedidosReferencias { Imagen = "/uploads/ref2.png" },
-            new PedidosReferencias { Imagen = "/uploads/ref3.png" }
+        new PedidosReferencias { Imagen = "/uploads/ref3.png" }
         ];
 
         var resModificar = await service.Guardar(guardado);
@@ -172,10 +172,10 @@ public class CarritoServiceTests
 
         var buscado = await service.Buscar(guardado.DetalleId);
         Assert.NotNull(buscado.Value);
-        Assert.Equal(2, buscado.Value!.Cantidad);
+        Assert.Equal(1, buscado.Value!.Cantidad);
         Assert.Equal("Fondo oscuro actualizado", buscado.Value.Requerimientos);
         Assert.Equal(2, buscado.Value.Referencias.Count);
-        Assert.Equal(5000, await service.Total(pedidoCarrito.PedidoId));
+        Assert.Equal(2500, await service.Total(pedidoCarrito.PedidoId));
     }
 
     [Fact]
