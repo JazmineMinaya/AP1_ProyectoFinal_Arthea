@@ -4,48 +4,44 @@
 @inject ObrasService obrasService
 @inject ArtistasService artistasService
 @inject ServiciosService serviciosService
+@inject PortafoliosService portafoliosService
+@inject CalificacionesService calificacionesService
+@inject ToastService toastService
 
-<PageTitle>Inicio – Arthea</PageTitle>
+<PageTitle>Inicio</PageTitle>
 
 <div class="container arthea-inicio">
 
-    @* 1. HERO / PRESENTACIÓN PRINCIPAL *@
+    @* Presentación principal *@
     <section class="inicio-hero">
         <div class="hero-contenido">
             <img src="/imagenes/logo-arthea-normal.png" alt="Logo Arthea" class="hero-logo" width="170" />
             <span class="hero-etiqueta">Galería &amp; Mercado de Arte</span>
             <h1 class="hero-titulo">El Encuentro de la Tradición y el Arte Contemporáneo</h1>
-            <p class="hero-subtitulo">
-                Explora obras originales, artistas destacados y servicios creativos en un solo lugar.
-            </p>
+            <p class="hero-subtitulo">Explora obras originales, artistas destacados y servicios creativos en un solo lugar.</p>
 
             <div class="hero-buscador">
-                <input type="text"
-                       class="form-control"
-                       placeholder="Buscar obras, técnicas, categorías, artistas o servicios..."
-                       @bind="TerminoBusqueda"
-                       @bind:event="oninput"
-                       @onkeydown="ManejarTeclaBusqueda" />
+                <input type="text" class="form-control" placeholder="Buscar obras, técnicas, categorías, artistas, portafolios o servicios..." @bind="TerminoBusqueda" @bind:event="oninput" @onkeydown="ManejarTeclaBusqueda" />
                 <button type="button" class="btn-primario" @onclick="ExplorarEnPagina">
                     <i class="bi bi-search"></i> Explorar
                 </button>
+
                 @if (mostrandoResultados)
                 {
-                    <button type="button" class="btn-secundario" @onclick="LimpiarExploracion">
-                        Limpiar
-                    </button>
+                    <button type="button" class="btn-secundario" @onclick="LimpiarExploracion">Limpiar</button>
                 }
             </div>
 
             <div class="hero-acciones">
-                <a href="/inicio#seccion-obras" class="btn-secundario">Obras Destacadas</a>
+                <a href="/inicio#seccion-obras" class="btn-secundario">Obras</a>
                 <a href="/inicio#seccion-artistas" class="btn-secundario">Artistas</a>
+                <a href="/inicio#seccion-portafolios" class="btn-secundario">Portafolios</a>
                 <a href="/inicio#seccion-servicios" class="btn-secundario">Servicios</a>
             </div>
         </div>
     </section>
 
-    @* RESULTADOS DE EXPLORAR (EN LA MISMA PÁGINA) *@
+    @* Resultados de búsqueda *@
     @if (mostrandoResultados)
     {
         <section id="seccion-resultados" class="inicio-seccion">
@@ -54,16 +50,12 @@
                     <span class="seccion-kicker">Resultados en Inicio</span>
                     <h2>Coincidencias para "@TerminoActivo"</h2>
                 </div>
-                <button type="button" class="btn-secundario" @onclick="LimpiarExploracion">
-                    Cerrar resultados
-                </button>
+                <button type="button" class="btn-secundario" @onclick="LimpiarExploracion">Cerrar resultados</button>
             </div>
 
-            @if (!ObrasFiltradas.Any() && !ArtistasFiltrados.Any() && !ServiciosFiltrados.Any())
+            @if (!ObrasFiltradas.Any() && !ArtistasFiltrados.Any() && !PortafoliosFiltrados.Any() && !ServiciosFiltrados.Any())
             {
-                <div class="inicio-mensaje">
-                    No se encontraron obras, artistas ni servicios que coincidan con "@TerminoActivo".
-                </div>
+                <div class="inicio-mensaje">No se encontraron coincidencias para "@TerminoActivo".</div>
             }
             else
             {
@@ -73,21 +65,7 @@
                     <div class="inicio-grid mb-4">
                         @foreach (var obra in ObrasFiltradas)
                         {
-                            <div class="pieza-card" @key="obra.ObraId">
-                                <div class="pieza-imagen">
-                                    <img src="@ObtenerImagen(obra.ImagenUrl)" alt="@obra.Titulo" width="300" height="220" loading="lazy" decoding="async" />
-                                    <span class="pieza-badge">@(obra.Estado == "Disponible" && obra.Cantidad > 0 ? "Disponible" : "No disponible")</span>
-                                </div>
-                                <div class="pieza-cuerpo">
-                                    <span class="pieza-meta">@obra.Categoria · @obra.Tecnica</span>
-                                    <h5>@obra.Titulo</h5>
-                                    <p class="pieza-artista">Por @ObtenerNombreArtista(obra.Artista)</p>
-                                    <p class="pieza-precio">@obra.Precio.ToString("C", CulturaRD)</p>
-                                    <button type="button" class="btn-detalle" @onclick="() => AbrirModalObra(obra)">
-                                        Ver detalles <i class="bi bi-arrow-up-right"></i>
-                                    </button>
-                                </div>
-                            </div>
+                            @TarjetaObra(obra)
                         }
                     </div>
                 }
@@ -98,25 +76,18 @@
                     <div class="inicio-grid mb-4">
                         @foreach (var artista in ArtistasFiltrados)
                         {
-                            <div class="pieza-card artista-destacado-card" @key="artista.ArtistaId">
-                                <div class="artista-cabecera-marco">
-                                    <div class="artista-avatar-wrap">
-                                        <img src="@ObtenerImagen(artista.FotoPerfil)" alt="@ObtenerNombreArtista(artista)" width="120" height="120" loading="lazy" decoding="async" /><img src="@ObtenerImagen(artista.FotoPerfil)" alt="@ObtenerNombreArtista(artista)" />
-                                    </div>
-                                </div>
-                                <div class="pieza-cuerpo">
-                                    <h5>@ObtenerNombreArtista(artista)</h5>
-                                    <span class="pieza-meta">@artista.Disciplina</span>
-                                    <p class="artista-bio-resumen">
-                                        @(string.IsNullOrWhiteSpace(artista.Biografia)
-                                            ? "Creador integrante de la comunidad artística de Arthea."
-                                            : (artista.Biografia.Length > 105 ? artista.Biografia[..105] + "..." : artista.Biografia))
-                                    </p>
-                                    <button type="button" class="btn-detalle" @onclick="() => AbrirModalArtista(artista)">
-                                        Ver perfil <i class="bi bi-arrow-up-right"></i>
-                                    </button>
-                                </div>
-                            </div>
+                            @TarjetaArtista(artista)
+                        }
+                    </div>
+                }
+
+                @if (PortafoliosFiltrados.Any())
+                {
+                    <h5 class="subseccion-titulo">Portafolios (@PortafoliosFiltrados.Count)</h5>
+                    <div class="inicio-grid mb-4">
+                        @foreach (var portafolio in PortafoliosFiltrados)
+                        {
+                            @TarjetaPortafolio(portafolio)
                         }
                     </div>
                 }
@@ -127,21 +98,7 @@
                     <div class="inicio-grid">
                         @foreach (var servicio in ServiciosFiltrados)
                         {
-                            <div class="pieza-card" @key="servicio.ServicioId">
-                                <div class="pieza-imagen">
-                                    <img src="@ObtenerImagen(servicio.Imagen1)" alt="@servicio.Nombre" width="300" height="220" loading="lazy" decoding="async" />
-                                    <span class="pieza-badge">@(servicio.Estado ? "Disponible" : "No disponible")</span>
-                                </div>
-                                <div class="pieza-cuerpo">
-                                    <span class="pieza-meta">@servicio.Categoria</span>
-                                    <h5>@servicio.Nombre</h5>
-                                    <p class="pieza-artista">Por @ObtenerNombreArtista(servicio.Artista)</p>
-                                    <p class="pieza-precio">@servicio.Precio.ToString("C", CulturaRD)</p>
-                                    <button type="button" class="btn-detalle" @onclick="() => AbrirModalServicio(servicio)">
-                                        Ver detalles <i class="bi bi-arrow-up-right"></i>
-                                    </button>
-                                </div>
-                            </div>
+                            @TarjetaServicio(servicio)
                         }
                     </div>
                 }
@@ -149,7 +106,7 @@
         </section>
     }
 
-    @* 2. OBRAS DESTACADAS (SCROLL) *@
+    @* Obras destacadas *@
     <section id="seccion-obras" class="inicio-seccion">
         <div class="seccion-encabezado">
             <div>
@@ -171,27 +128,13 @@
             <div class="inicio-grid">
                 @foreach (var obra in ObrasDestacadas)
                 {
-                    <div class="pieza-card" @key="obra.ObraId">
-                        <div class="pieza-imagen">
-                            <img src="@ObtenerImagen(obra.ImagenUrl)" alt="@obra.Titulo" width="300" height="220" loading="lazy" decoding="async" />
-                            <span class="pieza-badge">@(obra.Estado == "Disponible" && obra.Cantidad > 0 ? "Disponible" : "No disponible")</span>
-                        </div>
-                        <div class="pieza-cuerpo">
-                            <span class="pieza-meta">@obra.Categoria · @obra.Tecnica</span>
-                            <h5>@obra.Titulo</h5>
-                            <p class="pieza-artista">Por @ObtenerNombreArtista(obra.Artista)</p>
-                            <p class="pieza-precio">@obra.Precio.ToString("C", CulturaRD)</p>
-                            <button type="button" class="btn-detalle" @onclick="() => AbrirModalObra(obra)">
-                                Ver detalles <i class="bi bi-arrow-up-right"></i>
-                            </button>
-                        </div>
-                    </div>
+                    @TarjetaObra(obra)
                 }
             </div>
         }
     </section>
 
-    @* 3. ARTISTAS DESTACADOS (SCROLL) *@
+    @* Artistas destacados *@
     <section id="seccion-artistas" class="inicio-seccion">
         <div class="seccion-encabezado">
             <div>
@@ -213,31 +156,41 @@
             <div class="inicio-grid">
                 @foreach (var artista in ArtistasDestacados)
                 {
-                    <div class="pieza-card artista-destacado-card" @key="artista.ArtistaId">
-                        <div class="artista-cabecera-marco">
-                            <div class="artista-avatar-wrap">
-                                <img src="@ObtenerImagen(artista.FotoPerfil)" alt="@ObtenerNombreArtista(artista)" width="120" height="120" loading="lazy" decoding="async" />
-                            </div>
-                        </div>
-                        <div class="pieza-cuerpo">
-                            <h5>@ObtenerNombreArtista(artista)</h5>
-                            <span class="pieza-meta">@artista.Disciplina</span>
-                            <p class="artista-bio-resumen">
-                                @(string.IsNullOrWhiteSpace(artista.Biografia)
-                                    ? "Creador integrante de la comunidad artística de Arthea"
-                                    : (artista.Biografia.Length > 105 ? artista.Biografia[..105] + "..." : artista.Biografia))
-                            </p>
-                            <button type="button" class="btn-detalle" @onclick="() => AbrirModalArtista(artista)">
-                                Ver perfil <i class="bi bi-arrow-up-right"></i>
-                            </button>
-                        </div>
-                    </div>
+                    @TarjetaArtista(artista)
                 }
             </div>
         }
     </section>
 
-    @* 4. SERVICIOS ARTÍSTICOS (SCROLL) *@
+    @* Portafolios destacados *@
+    <section id="seccion-portafolios" class="inicio-seccion">
+        <div class="seccion-encabezado">
+            <div>
+                <span class="seccion-kicker">Colecciones &amp; Expresiones</span>
+                <h2>Portafolios Destacados</h2>
+            </div>
+        </div>
+
+        @if (cargando)
+        {
+            <div class="inicio-mensaje">Cargando portafolios...</div>
+        }
+        else if (!PortafoliosDestacados.Any())
+        {
+            <div class="inicio-mensaje">No hay portafolios registrados</div>
+        }
+        else
+        {
+            <div class="inicio-grid">
+                @foreach (var portafolio in PortafoliosDestacados)
+                {
+                    @TarjetaPortafolio(portafolio)
+                }
+            </div>
+        }
+    </section>
+
+    @* Servicios destacados *@
     <section id="seccion-servicios" class="inicio-seccion">
         <div class="seccion-encabezado">
             <div>
@@ -259,43 +212,36 @@
             <div class="inicio-grid">
                 @foreach (var servicio in ServiciosDestacados)
                 {
-                    <div class="pieza-card" @key="servicio.ServicioId">
-                        <div class="pieza-imagen">
-                            <img src="@ObtenerImagen(servicio.Imagen1)" alt="@servicio.Nombre" width="300" height="220" loading="lazy" decoding="async" />
-                            <span class="pieza-badge">@(servicio.Estado ? "Disponible" : "No disponible")</span>
-                        </div>
-                        <div class="pieza-cuerpo">
-                            <span class="pieza-meta">@servicio.Categoria</span>
-                            <h5>@servicio.Nombre</h5>
-                            <p class="pieza-artista">Por @ObtenerNombreArtista(servicio.Artista)</p>
-                            <p class="pieza-precio">@servicio.Precio.ToString("C", CulturaRD)</p>
-                            <button type="button" class="btn-detalle" @onclick="() => AbrirModalServicio(servicio)">
-                                Ver detalles <i class="bi bi-arrow-up-right"></i>
-                            </button>
-                        </div>
-                    </div>
+                    @TarjetaServicio(servicio)
                 }
             </div>
         }
     </section>
 
-    @* MODAL DETALLE DE OBRA *@
+    @* Modal de obras *@
     @if (obraSeleccionada is not null)
     {
         <div class="inicio-modal-fondo" @onclick="CerrarModales">
-            <div class="inicio-modal" role="dialog" aria-modal="true" @onclick:stopPropagation="true">
+            <div class="inicio-modal" role="dialog" aria-modal="true" aria-label="Detalles de la obra" @onclick:stopPropagation="true">
                 <button type="button" class="modal-cerrar" aria-label="Cerrar" @onclick="CerrarModales"><i class="bi bi-x-lg"></i></button>
+
                 <div class="modal-grid">
                     <div class="modal-foto">
                         <img src="@ObtenerImagen(obraSeleccionada.ImagenUrl)" alt="@obraSeleccionada.Titulo" width="350" height="280" decoding="async" />
                     </div>
+
                     <div class="modal-info">
                         <h3>@obraSeleccionada.Titulo</h3>
                         <p class="modal-sub">@obraSeleccionada.Categoria · @obraSeleccionada.Tecnica</p>
+
+                        @MostrarValoracion(PromediosObras, obraSeleccionada.ObraId)
+
                         <h6>Artista</h6>
                         <p>@ObtenerNombreArtista(obraSeleccionada.Artista)</p>
+
                         <h6>Descripción</h6>
                         <p>@obraSeleccionada.Descripcion</p>
+
                         <h6>Disponibilidad y Precio</h6>
                         <p class="modal-precio">@obraSeleccionada.Precio.ToString("C", CulturaRD) · <small>@(obraSeleccionada.Estado == "Disponible" && obraSeleccionada.Cantidad > 0 ? "Disponible" : "No disponible") (@obraSeleccionada.Cantidad)</small></p>
                     </div>
@@ -304,21 +250,27 @@
         </div>
     }
 
-    @* MODAL DETALLE DE ARTISTA *@
+    @* Modal de artistas *@
     @if (artistaSeleccionado is not null)
     {
         <div class="inicio-modal-fondo" @onclick="CerrarModales">
-            <div class="inicio-modal" role="dialog" aria-modal="true" @onclick:stopPropagation="true">
+            <div class="inicio-modal" role="dialog" aria-modal="true" aria-label="Detalles del artista" @onclick:stopPropagation="true">
                 <button type="button" class="modal-cerrar" aria-label="Cerrar" @onclick="CerrarModales"><i class="bi bi-x-lg"></i></button>
+
                 <div class="modal-grid">
                     <div class="modal-foto">
-                            <img src="@ObtenerImagen(artistaSeleccionado.FotoPerfil)" alt="@ObtenerNombreArtista(artistaSeleccionado)" width="350" height="280" decoding="async" />
+                        <img src="@ObtenerImagen(artistaSeleccionado.FotoPerfil)" alt="@ObtenerNombreArtista(artistaSeleccionado)" width="350" height="280" decoding="async" />
                     </div>
+
                     <div class="modal-info">
                         <h3>@ObtenerNombreArtista(artistaSeleccionado)</h3>
                         <p class="modal-sub">@artistaSeleccionado.Disciplina</p>
+
+                        @MostrarValoracion(PromediosArtistas, artistaSeleccionado.ArtistaId)
+
                         <h6>Biografía</h6>
                         <p>@(string.IsNullOrWhiteSpace(artistaSeleccionado.Biografia) ? "Sin biografía registrada." : artistaSeleccionado.Biografia)</p>
+
                         <h6>Teléfono</h6>
                         <p><i class="bi bi-telephone"></i> @artistaSeleccionado.Telefono</p>
                     </div>
@@ -327,23 +279,93 @@
         </div>
     }
 
-    @* MODAL DETALLE DE SERVICIO *@
+    @* Modal de portafolios *@
+    @if (portafolioSeleccionado is not null)
+    {
+        <div class="inicio-modal-fondo" @onclick="CerrarModales">
+            <div class="inicio-modal" role="dialog" aria-modal="true" aria-label="Detalles del portafolio" @onclick:stopPropagation="true">
+                <button type="button" class="modal-cerrar" aria-label="Cerrar" @onclick="CerrarModales"><i class="bi bi-x-lg"></i></button>
+
+                <div class="modal-grid">
+                    <div class="modal-galeria">
+                        <div class="modal-foto">
+                            @if (obrasDelPortafolio.Any())
+                            {
+                                <img src="@ObtenerImagen(obrasDelPortafolio[indiceImagen].ImagenUrl)" alt="@obrasDelPortafolio[indiceImagen].Titulo" width="350" height="280" decoding="async" />
+                            }
+                            else
+                            {
+                                <img src="@ObtenerImagen(portafolioSeleccionado.ImagenPortada)" alt="@portafolioSeleccionado.Titulo" width="350" height="280" decoding="async" />
+                            }
+
+                            @if (obrasDelPortafolio.Count > 1)
+                            {
+                                <button type="button" class="galeria-anterior" title="Obra anterior" @onclick="ImagenAnteriorPortafolio"><i class="bi bi-chevron-left"></i></button>
+                                <button type="button" class="galeria-siguiente" title="Obra siguiente" @onclick="ImagenSiguientePortafolio"><i class="bi bi-chevron-right"></i></button>
+                            }
+                        </div>
+
+                        @if (obrasDelPortafolio.Any())
+                        {
+                            <div class="galeria-contador">@obrasDelPortafolio[indiceImagen].Titulo (@(indiceImagen + 1) de @obrasDelPortafolio.Count)</div>
+                        }
+
+                        @if (obrasDelPortafolio.Count > 1)
+                        {
+                            <div class="galeria-indicadores">
+                                @for (int i = 0; i < obrasDelPortafolio.Count; i++)
+                                {
+                                    var posicion = i;
+                                    <button type="button" class="galeria-punto @(indiceImagen == posicion ? "activo" : "")" title="Obra @(posicion + 1)" @onclick="() => CambiarImagenPortafolio(posicion)"></button>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="modal-info">
+                        <h3>@portafolioSeleccionado.Titulo</h3>
+                        <p class="modal-sub">@portafolioSeleccionado.PortafoliosDetalle.Count obras en colección</p>
+
+                        @MostrarValoracion(PromediosPortafolios, portafolioSeleccionado.PortafolioId)
+
+                        <h6>Artista</h6>
+                        <p>@ObtenerNombreArtista(portafolioSeleccionado.Artista)</p>
+
+                        <h6>Descripción</h6>
+                        <p>@portafolioSeleccionado.Descripcion</p>
+
+                        <h6>Fecha de creación</h6>
+                        <p>@portafolioSeleccionado.FechaCreacion.ToString("dd/MM/yyyy")</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @* Modal de servicios *@
     @if (servicioSeleccionado is not null)
     {
         <div class="inicio-modal-fondo" @onclick="CerrarModales">
-            <div class="inicio-modal" role="dialog" aria-modal="true" @onclick:stopPropagation="true">
+            <div class="inicio-modal" role="dialog" aria-modal="true" aria-label="Detalles del servicio" @onclick:stopPropagation="true">
                 <button type="button" class="modal-cerrar" aria-label="Cerrar" @onclick="CerrarModales"><i class="bi bi-x-lg"></i></button>
+
                 <div class="modal-grid">
                     <div class="modal-foto">
-                            <img src="@ObtenerImagen(servicioSeleccionado.Imagen1)" alt="@servicioSeleccionado.Nombre" width="350" height="280" decoding="async" />
+                        <img src="@ObtenerImagen(servicioSeleccionado.Imagen1)" alt="@servicioSeleccionado.Nombre" width="350" height="280" decoding="async" />
                     </div>
+
                     <div class="modal-info">
                         <h3>@servicioSeleccionado.Nombre</h3>
                         <p class="modal-sub">@servicioSeleccionado.Categoria</p>
+
+                        @MostrarValoracion(PromediosServicios, servicioSeleccionado.ServicioId)
+
                         <h6>Artista</h6>
                         <p>@ObtenerNombreArtista(servicioSeleccionado.Artista)</p>
+
                         <h6>Descripción</h6>
                         <p>@servicioSeleccionado.Descripcion</p>
+
                         <h6>Disponibilidad y Precio</h6>
                         <p class="modal-precio">@servicioSeleccionado.Precio.ToString("C", CulturaRD) · <small>@(servicioSeleccionado.Estado ? "Disponible" : "No disponible")</small></p>
                     </div>
@@ -355,48 +377,65 @@
 
 @code {
     private bool cargando = true;
-    private bool mostrandoResultados = false;
+    private bool mostrandoResultados;
     private string TerminoBusqueda { get; set; } = string.Empty;
     private string TerminoActivo { get; set; } = string.Empty;
-    private long versionImagen = DateTime.UtcNow.Ticks;
+    private long versionImagen = DateTime.Now.Ticks;
 
     private List<Obras> TodasLasObras { get; set; } = new();
     private List<Artistas> TodosLosArtistas { get; set; } = new();
+    private List<Portafolios> TodosLosPortafolios { get; set; } = new();
     private List<Servicios> TodosLosServicios { get; set; } = new();
 
     private List<Obras> ObrasDestacadas { get; set; } = new();
     private List<Artistas> ArtistasDestacados { get; set; } = new();
+    private List<Portafolios> PortafoliosDestacados { get; set; } = new();
     private List<Servicios> ServiciosDestacados { get; set; } = new();
 
     private List<Obras> ObrasFiltradas { get; set; } = new();
     private List<Artistas> ArtistasFiltrados { get; set; } = new();
+    private List<Portafolios> PortafoliosFiltrados { get; set; } = new();
     private List<Servicios> ServiciosFiltrados { get; set; } = new();
+
+    private Dictionary<int, ResumenValoracion> PromediosObras = new();
+    private Dictionary<int, ResumenValoracion> PromediosArtistas = new();
+    private Dictionary<int, ResumenValoracion> PromediosPortafolios = new();
+    private Dictionary<int, ResumenValoracion> PromediosServicios = new();
 
     private Obras? obraSeleccionada;
     private Artistas? artistaSeleccionado;
+    private Portafolios? portafolioSeleccionado;
     private Servicios? servicioSeleccionado;
 
-    private static readonly System.Globalization.CultureInfo CulturaRD =
-        System.Globalization.CultureInfo.GetCultureInfo("es-DO");
+    private List<Obras> obrasDelPortafolio = new();
+    private int indiceImagen;
+
+    private static readonly System.Globalization.CultureInfo CulturaRD = System.Globalization.CultureInfo.GetCultureInfo("es-DO");
 
     protected override async Task OnInitializedAsync()
     {
         cargando = true;
+
         try
         {
             var resObras = await obrasService.GetList(o => o.ObraId > 0);
             TodasLasObras = resObras.Value ?? new();
-            ObrasDestacadas = TodasLasObras.Take(3).ToList();
 
             var resArtistas = await artistasService.GetList(a => a.ArtistaId > 0);
             TodosLosArtistas = resArtistas.Value ?? new();
-            ArtistasDestacados = TodosLosArtistas.Take(3).ToList();
+
+            var resPortafolios = await portafoliosService.GetList(p => p.PortafolioId > 0);
+            TodosLosPortafolios = resPortafolios.Value ?? new();
 
             var resServicios = await serviciosService.GetList(s => s.ServicioId > 0 && s.Estado);
             TodosLosServicios = resServicios.Value ?? new();
-            ServiciosDestacados = TodosLosServicios.Take(3).ToList();
 
-            versionImagen = DateTime.UtcNow.Ticks;
+            ActualizarDestacados();
+            await CargarValoraciones();
+        }
+        catch
+        {
+            toastService.ShowError("No fue posible cargar todos los registros de Inicio");
         }
         finally
         {
@@ -404,9 +443,135 @@
         }
     }
 
+    // Tarjetas
+
+    private RenderFragment TarjetaObra(Obras obra)
+    {
+        return @<div class="pieza-card" @key="obra.ObraId">
+            <div class="pieza-imagen">
+                <img src="@ObtenerImagen(obra.ImagenUrl)" alt="@obra.Titulo" width="300" height="220" loading="lazy" decoding="async" />
+                <span class="pieza-badge">@(obra.Estado == "Disponible" && obra.Cantidad > 0 ? "Disponible" : "No disponible")</span>
+            </div>
+
+            <div class="pieza-cuerpo">
+                <span class="pieza-meta">@obra.Categoria · @obra.Tecnica</span>
+                <h5>@obra.Titulo</h5>
+                <p class="pieza-artista">Por @ObtenerNombreArtista(obra.Artista)</p>
+
+                @MostrarValoracion(PromediosObras, obra.ObraId, true)
+
+                <p class="pieza-precio">@obra.Precio.ToString("C", CulturaRD)</p>
+                <button type="button" class="btn-detalle" @onclick="() => AbrirModalObra(obra)">Ver detalles <i class="bi bi-arrow-up-right"></i></button>
+            </div>
+        </div>;
+    }
+
+    private RenderFragment TarjetaArtista(Artistas artista)
+    {
+        return @<div class="pieza-card artista-destacado-card" @key="artista.ArtistaId">
+            <div class="artista-cabecera-marco">
+                <div class="artista-avatar-wrap">
+                    <img src="@ObtenerImagen(artista.FotoPerfil)" alt="@ObtenerNombreArtista(artista)" width="120" height="120" loading="lazy" decoding="async" />
+                </div>
+            </div>
+
+            <div class="pieza-cuerpo">
+                <h5>@ObtenerNombreArtista(artista)</h5>
+                <span class="pieza-meta">@artista.Disciplina</span>
+
+                @MostrarValoracion(PromediosArtistas, artista.ArtistaId, true)
+
+                <p class="artista-bio-resumen">@(string.IsNullOrWhiteSpace(artista.Biografia) ? "Creador integrante de la comunidad artística de Arthea." : artista.Biografia.Length > 105 ? artista.Biografia[..105] + "..." : artista.Biografia)</p>
+                <button type="button" class="btn-detalle" @onclick="() => AbrirModalArtista(artista)">Ver perfil <i class="bi bi-arrow-up-right"></i></button>
+            </div>
+        </div>;
+    }
+
+    private RenderFragment TarjetaPortafolio(Portafolios portafolio)
+    {
+        return @<div class="pieza-card" @key="portafolio.PortafolioId">
+            <div class="pieza-imagen">
+                <img src="@ObtenerImagen(portafolio.ImagenPortada)" alt="@portafolio.Titulo" width="300" height="220" loading="lazy" decoding="async" />
+            </div>
+
+            <div class="pieza-cuerpo">
+                <span class="pieza-meta">@portafolio.PortafoliosDetalle.Count obras en colección</span>
+                <h5>@portafolio.Titulo</h5>
+                <p class="pieza-artista">Por @ObtenerNombreArtista(portafolio.Artista)</p>
+
+                @MostrarValoracion(PromediosPortafolios, portafolio.PortafolioId, true)
+
+                <button type="button" class="btn-detalle" @onclick="() => AbrirModalPortafolio(portafolio)">Ver detalles <i class="bi bi-arrow-up-right"></i></button>
+            </div>
+        </div>;
+    }
+
+    private RenderFragment TarjetaServicio(Servicios servicio)
+    {
+        return @<div class="pieza-card" @key="servicio.ServicioId">
+            <div class="pieza-imagen">
+                <img src="@ObtenerImagen(servicio.Imagen1)" alt="@servicio.Nombre" width="300" height="220" loading="lazy" decoding="async" />
+                <span class="pieza-badge">@(servicio.Estado ? "Disponible" : "No disponible")</span>
+            </div>
+
+            <div class="pieza-cuerpo">
+                <span class="pieza-meta">@servicio.Categoria</span>
+                <h5>@servicio.Nombre</h5>
+                <p class="pieza-artista">Por @ObtenerNombreArtista(servicio.Artista)</p>
+
+                @MostrarValoracion(PromediosServicios, servicio.ServicioId, true)
+
+                <p class="pieza-precio">@servicio.Precio.ToString("C", CulturaRD)</p>
+                <button type="button" class="btn-detalle" @onclick="() => AbrirModalServicio(servicio)">Ver detalles <i class="bi bi-arrow-up-right"></i></button>
+            </div>
+        </div>;
+    }
+
+    // Clasificación de destacados
+
+    private async Task CargarValoraciones()
+    {
+        PromediosObras = await calificacionesService.ObtenerPromediosObras();
+        PromediosArtistas = await calificacionesService.ObtenerPromediosArtistas();
+        PromediosPortafolios = await calificacionesService.ObtenerPromediosPortafolios();
+        PromediosServicios = await calificacionesService.ObtenerPromediosServicios();
+
+        ActualizarDestacados();
+    }
+
+    private void ActualizarDestacados()
+    {
+        ObrasDestacadas = TodasLasObras
+            .OrderByDescending(o => PromediosObras.GetValueOrDefault(o.ObraId)?.Promedio ?? 0)
+            .ThenByDescending(o => PromediosObras.GetValueOrDefault(o.ObraId)?.Total ?? 0)
+            .ThenBy(o => o.ObraId)
+            .Take(3).ToList();
+
+        ArtistasDestacados = TodosLosArtistas
+            .OrderByDescending(a => PromediosArtistas.GetValueOrDefault(a.ArtistaId)?.Promedio ?? 0)
+            .ThenByDescending(a => PromediosArtistas.GetValueOrDefault(a.ArtistaId)?.Total ?? 0)
+            .ThenBy(a => a.ArtistaId)
+            .Take(3).ToList();
+
+        PortafoliosDestacados = TodosLosPortafolios
+            .OrderByDescending(p => PromediosPortafolios.GetValueOrDefault(p.PortafolioId)?.Promedio ?? 0)
+            .ThenByDescending(p => PromediosPortafolios.GetValueOrDefault(p.PortafolioId)?.Total ?? 0)
+            .ThenBy(p => p.PortafolioId)
+            .Take(3).ToList();
+
+        ServiciosDestacados = TodosLosServicios
+            .OrderByDescending(s => PromediosServicios.GetValueOrDefault(s.ServicioId)?.Promedio ?? 0)
+            .ThenByDescending(s => PromediosServicios.GetValueOrDefault(s.ServicioId)?.Total ?? 0)
+            .ThenBy(s => s.ServicioId)
+            .Take(3).ToList();
+    }
+
+    // Búsqueda
+
     private void ExplorarEnPagina()
     {
         var consulta = TerminoBusqueda.Trim();
+
         if (string.IsNullOrWhiteSpace(consulta))
         {
             LimpiarExploracion();
@@ -414,53 +579,62 @@
         }
 
         TerminoActivo = consulta;
-        var q = consulta.ToLower();
 
         ObrasFiltradas = TodasLasObras
-            .Where(o =>
-                o.Titulo.ToLower().Contains(q) ||
-                o.Categoria.ToLower().Contains(q) ||
-                o.Tecnica.ToLower().Contains(q) ||
-                ObtenerNombreArtista(o.Artista).ToLower().Contains(q))
+            .Where(o => Coincide(o.Titulo, consulta) ||
+                        Coincide(o.Categoria, consulta) ||
+                        Coincide(o.Tecnica, consulta) ||
+                        Coincide(ObtenerNombreArtista(o.Artista), consulta))
             .ToList();
 
         ArtistasFiltrados = TodosLosArtistas
-            .Where(a =>
-                ObtenerNombreArtista(a).ToLower().Contains(q) ||
-                a.Disciplina.ToLower().Contains(q))
+            .Where(a => Coincide(ObtenerNombreArtista(a), consulta) ||
+                        Coincide(a.Disciplina, consulta))
+            .ToList();
+
+        PortafoliosFiltrados = TodosLosPortafolios
+            .Where(p => Coincide(p.Titulo, consulta) ||
+                        Coincide(p.Descripcion, consulta) ||
+                        Coincide(ObtenerNombreArtista(p.Artista), consulta))
             .ToList();
 
         ServiciosFiltrados = TodosLosServicios
-            .Where(s =>
-                s.Nombre.ToLower().Contains(q) ||
-                s.Categoria.ToLower().Contains(q) ||
-                ObtenerNombreArtista(s.Artista).ToLower().Contains(q))
+            .Where(s => Coincide(s.Nombre, consulta) ||
+                        Coincide(s.Categoria, consulta) ||
+                        Coincide(ObtenerNombreArtista(s.Artista), consulta))
             .ToList();
 
         mostrandoResultados = true;
+    }
+
+    private static bool Coincide(string? texto, string consulta)
+    {
+        return texto?.Contains(consulta, StringComparison.OrdinalIgnoreCase) == true;
     }
 
     private void LimpiarExploracion()
     {
         TerminoBusqueda = string.Empty;
         TerminoActivo = string.Empty;
+
         ObrasFiltradas.Clear();
         ArtistasFiltrados.Clear();
+        PortafoliosFiltrados.Clear();
         ServiciosFiltrados.Clear();
+
         mostrandoResultados = false;
     }
 
     private void ManejarTeclaBusqueda(KeyboardEventArgs e)
     {
         if (e.Key == "Enter")
-        {
             ExplorarEnPagina();
-        }
     }
 
     private static string ObtenerNombreArtista(Artistas? artista)
     {
         var nombre = $"{artista?.Usuario?.Nombres} {artista?.Usuario?.Apellidos}".Trim();
+
         return string.IsNullOrWhiteSpace(nombre) ? "Artista" : nombre;
     }
 
@@ -469,13 +643,12 @@
         if (string.IsNullOrWhiteSpace(ruta))
             return "/imagenes/artista-default.png";
 
-        var normalizada = ruta.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-                          ruta.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-            ? ruta
-            : "/" + ruta.TrimStart('/');
+        var normalizada = ruta.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || ruta.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? ruta : "/" + ruta.TrimStart('/');
 
         return normalizada + (normalizada.Contains('?') ? "&" : "?") + "v=" + versionImagen;
     }
+
+    // Modales
 
     private void AbrirModalObra(Obras obra)
     {
@@ -489,6 +662,19 @@
         artistaSeleccionado = artista;
     }
 
+    private void AbrirModalPortafolio(Portafolios portafolio)
+    {
+        CerrarModales();
+        portafolioSeleccionado = portafolio;
+
+        obrasDelPortafolio = portafolio.PortafoliosDetalle
+            .Where(d => d.Obra is not null)
+            .Select(d => d.Obra!)
+            .ToList();
+
+        indiceImagen = 0;
+    }
+
     private void AbrirModalServicio(Servicios servicio)
     {
         CerrarModales();
@@ -499,6 +685,63 @@
     {
         obraSeleccionada = null;
         artistaSeleccionado = null;
+        portafolioSeleccionado = null;
         servicioSeleccionado = null;
+
+        obrasDelPortafolio.Clear();
+        indiceImagen = 0;
+    }
+
+    // Galería de portafolios
+
+    private void ImagenAnteriorPortafolio()
+    {
+        if (obrasDelPortafolio.Count > 1)
+            indiceImagen = (indiceImagen - 1 + obrasDelPortafolio.Count) % obrasDelPortafolio.Count;
+    }
+
+    private void ImagenSiguientePortafolio()
+    {
+        if (obrasDelPortafolio.Count > 1)
+            indiceImagen = (indiceImagen + 1) % obrasDelPortafolio.Count;
+    }
+
+    private void CambiarImagenPortafolio(int posicion)
+    {
+        if (posicion >= 0 && posicion < obrasDelPortafolio.Count)
+            indiceImagen = posicion;
+    }
+
+    // Calificaciones
+
+    private RenderFragment MostrarValoracion(Dictionary<int, ResumenValoracion> promedios, int id, bool tarjeta = false)
+    {
+        var valoracion = promedios.GetValueOrDefault(id);
+
+        return @<div class="inicio-valoracion">
+            @if (valoracion is not null && valoracion.Total > 0)
+            {
+                <span class="valoracion-estrellas" aria-hidden="true">
+                    @for (int i = 1; i <= (tarjeta ? 1 : 5); i++)
+                    {
+                        <i class="bi @(tarjeta || valoracion.Promedio >= i ? "bi-star-fill" : valoracion.Promedio >= i - 0.5 ? "bi-star-half" : "bi-star")"></i>
+                    }
+                </span>
+
+                <span class="valoracion-promedio">@valoracion.Promedio.ToString("N1")</span>
+                <span class="valoracion-cantidad">(@valoracion.Total)</span>
+            }
+            else
+            {
+                <span class="valoracion-estrellas">
+                    @for (int i = 1; i <= (tarjeta ? 1 : 5); i++)
+                    {
+                        <i class="bi bi-star"></i>
+                    }
+                </span>
+
+                <span class="valoracion-cantidad">Sin calificaciones</span>
+            }
+        </div>;
     }
 }
