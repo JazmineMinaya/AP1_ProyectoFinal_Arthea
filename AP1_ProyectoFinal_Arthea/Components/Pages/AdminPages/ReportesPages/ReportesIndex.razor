@@ -8,103 +8,329 @@
 @inject ArtistasService artistasService
 @inject ServiciosService serviciosService
 @inject PortafoliosService portafoliosService
+@inject CalificacionesService calificacionesService
 @inject UserManager<Usuarios> userManager
 @inject ToastService toastService
 @inject IDbContextFactory<Contexto> contextFactory
 
-<PageTitle>@(EsSoloArtista ? "Reportes - Panel Artista" : "Reportes – Panel de Administrador")</PageTitle>
+<PageTitle>Reportes - Arthea</PageTitle>
 
 <div class="container arthea-reportes-index">
     <div class="card shadow-lg">
 
         @* Encabezado *@
-        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="card-header reportes-encabezado">
             <div>
-                <h5 class="card-title mb-0">@(EsSoloArtista ? "Panel de Reportes - Artista" : "Panel de Reportes – Administrador")</h5>
-                <small class="reportes-subtitulo">
-                    @(EsSoloArtista ? "Resumen estadístico y económico de tu actividad artística" : "Resumen estadístico y económico de Arthea")
-                </small>
+                <span class="reportes-distintivo">Arthea / Estadísticas</span>
+                <h5 class="card-title">@(EsSoloArtista ? "Mis Reportes" : "Panel de Reportes")</h5>
+                <small class="reportes-subtitulo">Actividad artística y rendimiento económico</small>
             </div>
-            <button type="button" class="btn btn-outline-secondary" @onclick="Reestablecer" title="Restablecer filtros">
+
+            <button type="button" class="btn btn-outline-secondary" @onclick="Reestablecer">
                 <i class="bi bi-arrow-counterclockwise"></i> Restablecer
             </button>
         </div>
 
         <div class="card-body">
 
-            @* Filtros por rango de fechas *@
-            <div class="row align-items-end mb-4 g-3">
-                <div class="col-md-3">
-                    <label class="col-form-label"><strong>Desde</strong></label>
-                    <InputDate class="form-control" @bind-Value="FechaDesde" />
-                </div>
-
-                <div class="col-md-3">
-                    <label class="col-form-label"><strong>Hasta</strong></label>
-                    <InputDate class="form-control" @bind-Value="FechaHasta" />
-                </div>
-
-                <div class="col-md-3">
-                    <button type="button" class="btn btn-primary w-100" @onclick="AplicarFiltro">
-                        <i class="bi bi-funnel"></i> Aplicar Rango
-                    </button>
-                </div>
-            </div>
-
             @if (!cargando)
             {
-                @* Tarjetas KPI *@
-                <div class="row g-3 mb-4">
-                    <div class="col-sm-6 col-lg-3">
-                        <div class="kpi-card">
-                            <span class="kpi-etiqueta">Obras Registradas</span>
-                            <h3 class="kpi-valor">@ObrasFiltradas.Count</h3>
-                            <span class="kpi-detalle">Suma de precios: @ObrasFiltradas.Sum(o => o.Precio).ToString("C", CulturaRD)</span>
-                        </div>
-                    </div>
+                @* Estadísticas generales *@
+                <section class="reportes-seccion">
 
-                    <div class="col-sm-6 col-lg-3">
-                        @if (EsSoloArtista)
-                        {
-                            <div class="kpi-card">
-                                <span class="kpi-etiqueta">Mis Portafolios</span>
-                                <h3 class="kpi-valor">@PortafoliosFiltrados.Count</h3>
-                                <span class="kpi-detalle">@PortafoliosFiltrados.Sum(p => p.PortafoliosDetalle?.Count ?? 0) obras agrupadas</span>
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="kpi-card">
-                                <span class="kpi-etiqueta">Artistas Activos</span>
-                                <h3 class="kpi-valor">@ArtistasFiltrados.Count</h3>
-                                <span class="kpi-detalle">Perfiles habilitados</span>
-                            </div>
-                        }
-                    </div>
-
-                    <div class="col-sm-6 col-lg-3">
-                        <div class="kpi-card">
-                            <span class="kpi-etiqueta">Servicios Activos</span>
-                            <h3 class="kpi-valor">@ServiciosFiltrados.Count</h3>
-                            <span class="kpi-detalle">Suma de precios: @ServiciosFiltrados.Sum(s => s.Precio).ToString("C", CulturaRD)</span>
-                        </div>
-                    </div>
-
-                    <div class="col-sm-6 col-lg-3">
-                        <div class="kpi-card">
-                            <span class="kpi-etiqueta">Obras Disponibles</span>
-                            <h3 class="kpi-valor">@ObrasFiltradas.Count(o => o.Estado == "Disponible" && o.Cantidad > 0)</h3>
-                            <span class="kpi-detalle">Listas para catálogo</span>
-                        </div>
-                    </div>
-                </div>
-
-                @* Ganancias mensuales *@
-                <div class="ganancias-panel mb-4">
-                    <div class="ganancias-encabezado">
+                    <div class="seccion-encabezado">
                         <div>
-                            <h5 class="ganancias-titulo">@(EsSoloArtista ? "Mis Ganancias del Mes" : "Ganancias del Mes")</h5>
-                            <small class="reportes-subtitulo">Resumen de ingresos, comisiones y reembolsos registrados</small>
+                            <span class="seccion-numero">01 / Actividad</span>
+                            <h5 class="seccion-titulo">Panorama General</h5>
+                        </div>
+                    </div>
+
+                    <div class="row align-items-end g-3 mb-4">
+                        <div class="col-md-3">
+                            <label class="col-form-label"><strong>Desde</strong></label>
+                            <InputDate class="form-control" @bind-Value="FechaDesde" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="col-form-label"><strong>Hasta</strong></label>
+                            <InputDate class="form-control" @bind-Value="FechaHasta" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <button type="button" class="btn btn-primary w-100" @onclick="AplicarFiltro">
+                                <i class="bi bi-funnel"></i> Aplicar Rango
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="indicadores-grid">
+
+                        <div class="indicador">
+                            <span class="indicador-etiqueta">Obras Registradas</span>
+                            <h3>@ObrasFiltradas.Count</h3>
+                            <small>Publicaciones artísticas</small>
+                        </div>
+
+                        @if (EsAdministrador)
+                        {
+                            <div class="indicador">
+                                <span class="indicador-etiqueta">Artistas Activos</span>
+                                <h3>@ArtistasFiltrados.Count</h3>
+                                <small>Perfiles habilitados</small>
+                            </div>
+                        }
+
+                        <div class="indicador">
+                            <span class="indicador-etiqueta">@(EsSoloArtista ? "Mis Portafolios" : "Portafolios Registrados")</span>
+                            <h3>@PortafoliosFiltrados.Count</h3>
+                            <small>@PortafoliosFiltrados.Sum(p => p.PortafoliosDetalle?.Count ?? 0) obras agrupadas</small>
+                        </div>
+
+                        <div class="indicador">
+                            <span class="indicador-etiqueta">Servicios Activos</span>
+                            <h3>@ServiciosFiltrados.Count</h3>
+                            <small>Servicios habilitados</small>
+                        </div>
+
+                        <div class="indicador">
+                            <span class="indicador-etiqueta">Obras Disponibles</span>
+                            <h3>@ObrasFiltradas.Count(o => o.Estado == "Disponible" && o.Cantidad > 0)</h3>
+                            <small>Disponibles en catálogo</small>
+                        </div>
+
+                        <div class="indicador">
+                            <span class="indicador-etiqueta">Obras No Disponibles</span>
+                            <h3>@ObrasFiltradas.Count(o => o.Estado != "Disponible" || o.Cantidad <= 0)</h3>
+                            <small>Fuera de disponibilidad</small>
+                        </div>
+
+                        <div class="indicador">
+                            <span class="indicador-etiqueta">Valoración General</span>
+
+                            @if (TotalValoraciones > 0)
+                            {
+                                <h3>@PromedioGeneral.ToString("N1", CulturaRD)<span class="indicador-estrella"> ★</span></h3>
+                                <small>@TotalValoraciones valoraciones recibidas</small>
+                            }
+                            else
+                            {
+                                <h3>—</h3>
+                                <small>Sin valoraciones registradas</small>
+                            }
+                        </div>
+
+                    </div>
+
+                    @* Distribución de obras *@
+                    <div class="row g-4 mt-3">
+
+                        <div class="col-lg-7">
+                            <div class="grafico-bloque">
+                                <h6 class="grafico-titulo">Obras por Categoría</h6>
+
+                                @if (DatosCategoria.Any())
+                                {
+                                    <ApexChart @key="@($"categorias-{versionGraficos}")" TItem="DatoCategoria" Options="OpcionesBarras" Height="300">
+                                        <ApexPointSeries TItem="DatoCategoria" Items="DatosCategoria" Name="Obras" SeriesType="SeriesType.Bar" XValue="@(d => d.Etiqueta)" YAggregate="@(e => e.Sum(d => d.Cantidad))" />
+                                    </ApexChart>
+                                }
+                                else
+                                {
+                                    <div class="reportes-vacio">No existen obras en el rango seleccionado.</div>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="col-lg-5">
+                            <div class="grafico-bloque grafico-circular">
+                                <h6 class="grafico-titulo">Disponibilidad de Obras</h6>
+
+                                @if (DatosEstado.Any())
+                                {
+                                    <ApexChart @key="@($"estados-{versionGraficos}")" TItem="DatoCategoria" Options="OpcionesDona" Height="270">
+                                        <ApexPointSeries TItem="DatoCategoria" Items="DatosEstado" Name="Obras" SeriesType="SeriesType.Donut" XValue="@(d => d.Etiqueta)" YAggregate="@(e => e.Sum(d => d.Cantidad))" />
+                                    </ApexChart>
+
+                                    <div class="grafico-resumen">
+                                        <strong>@ObrasFiltradas.Count</strong>
+                                        <span>Obras registradas</span>
+                                    </div>
+
+                                    <div class="grafico-leyenda">
+                                        @foreach (var dato in DatosEstado)
+                                        {
+                                            <span>
+                                                <i class="leyenda-punto @(dato.Etiqueta == "Disponible" ? "punto-marron" : "punto-dorado")"></i>
+                                                @dato.Etiqueta: @dato.Cantidad
+                                            </span>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="reportes-vacio">Sin información de disponibilidad.</div>
+                                }
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                @* Valoraciones *@
+                <section class="reportes-seccion">
+
+                    <div class="seccion-encabezado">
+                        <div>
+                            <span class="seccion-numero">02 / Reconocimiento</span>
+                            <h5 class="seccion-titulo">Valoraciones y Distinciones</h5>
+                            <small class="reportes-subtitulo">Reconocimiento de la comunidad artística</small>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+
+                        @* Portafolios mejor valorados *@
+                        <div class="col-lg-6">
+                            <div class="ranking-bloque">
+                                <h6 class="grafico-titulo">Portafolios Mejor Valorados</h6>
+
+                                @if (RankingPortafolios.Any())
+                                {
+                                    @for (int i = 0; i < RankingPortafolios.Count; i++)
+                                    {
+                                        var dato = RankingPortafolios[i];
+
+                                        <div class="ranking-fila">
+                                            <span class="ranking-posicion">@((i + 1).ToString("D2"))</span>
+
+                                            <div class="ranking-informacion">
+                                                <strong>@dato.Nombre</strong>
+                                                <small>@dato.Total valoraciones</small>
+                                            </div>
+
+                                            <span class="ranking-puntuacion">
+                                                <i class="bi bi-star-fill"></i> @dato.Promedio.ToString("N1", CulturaRD)
+                                            </span>
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <div class="reportes-vacio">Aún no existen portafolios valorados.</div>
+                                }
+                            </div>
+                        </div>
+
+                        @* Obras mejor valoradas *@
+                        <div class="col-lg-6">
+                            <div class="ranking-bloque">
+                                <h6 class="grafico-titulo">Obras Mejor Valoradas</h6>
+
+                                @if (RankingObras.Any())
+                                {
+                                    @for (int i = 0; i < RankingObras.Count; i++)
+                                    {
+                                        var dato = RankingObras[i];
+
+                                        <div class="ranking-fila">
+                                            <span class="ranking-posicion">@((i + 1).ToString("D2"))</span>
+
+                                            <div class="ranking-informacion">
+                                                <strong>@dato.Nombre</strong>
+                                                <small>@dato.Total valoraciones</small>
+                                            </div>
+
+                                            <span class="ranking-puntuacion">
+                                                <i class="bi bi-star-fill"></i> @dato.Promedio.ToString("N1", CulturaRD)
+                                            </span>
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <div class="reportes-vacio">Aún no existen obras valoradas.</div>
+                                }
+                            </div>
+                        </div>
+
+                        @* Servicios mejor valorados *@
+                        <div class="col-lg-6">
+                            <div class="ranking-bloque">
+                                <h6 class="grafico-titulo">Servicios Mejor Valorados</h6>
+
+                                @if (RankingServicios.Any())
+                                {
+                                    @for (int i = 0; i < RankingServicios.Count; i++)
+                                    {
+                                        var dato = RankingServicios[i];
+
+                                        <div class="ranking-fila">
+                                            <span class="ranking-posicion">@((i + 1).ToString("D2"))</span>
+
+                                            <div class="ranking-informacion">
+                                                <strong>@dato.Nombre</strong>
+                                                <small>@dato.Total valoraciones</small>
+                                            </div>
+
+                                            <span class="ranking-puntuacion">
+                                                <i class="bi bi-star-fill"></i> @dato.Promedio.ToString("N1", CulturaRD)
+                                            </span>
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <div class="reportes-vacio">Aún no existen servicios valorados.</div>
+                                }
+                            </div>
+                        </div>
+
+                        @* Artistas mejor valorados *@
+                        @if (EsAdministrador)
+                        {
+                            <div class="col-lg-6">
+                                <div class="ranking-bloque">
+                                    <h6 class="grafico-titulo">Artistas Mejor Valorados</h6>
+
+                                    @if (RankingArtistas.Any())
+                                    {
+                                        @for (int i = 0; i < RankingArtistas.Count; i++)
+                                        {
+                                            var dato = RankingArtistas[i];
+
+                                            <div class="ranking-fila">
+                                                <span class="ranking-posicion">@((i + 1).ToString("D2"))</span>
+
+                                                <div class="ranking-informacion">
+                                                    <strong>@dato.Nombre</strong>
+                                                    <small>@dato.Total valoraciones</small>
+                                                </div>
+
+                                                <span class="ranking-puntuacion">
+                                                    <i class="bi bi-star-fill"></i> @dato.Promedio.ToString("N1", CulturaRD)
+                                                </span>
+                                            </div>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <div class="reportes-vacio">Aún no existen artistas valorados.</div>
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                    </div>
+                </section>
+
+                @* Estadísticas económicas *@
+                <section class="reportes-seccion">
+
+                    <div class="seccion-encabezado">
+                        <div>
+                            <span class="seccion-numero">03 / Economía</span>
+                            <h5 class="seccion-titulo">@(EsSoloArtista ? "Mis Ganancias" : "Rendimiento Económico")</h5>
+                            <small class="reportes-subtitulo">Ingresos, ventas, comisiones y devoluciones</small>
                         </div>
 
                         <div class="ganancias-filtros">
@@ -136,270 +362,296 @@
 
                     @if (GananciasDisponibles)
                     {
-                        <div class="row g-3 mb-3">
-                            <div class="col-sm-6 col-lg-3">
-                                <div class="kpi-card">
-                                    <span class="kpi-etiqueta">Ventas Brutas</span>
-                                    <h3 class="kpi-valor">@VentasBrutasMes.ToString("C", CulturaRD)</h3>
-                                    <span class="kpi-detalle">Importe original de ventas</span>
+                        @* Resumen principal *@
+                        <div class="economia-resumen">
+
+                            <div class="economia-principal">
+                                <span class="economia-periodo">@CulturaRD.DateTimeFormat.GetMonthName(MesConsultado) de @AnioConsultado</span>
+                                <span class="economia-etiqueta">Ventas Netas del Período</span>
+                                <h2>@VentasNetasMes.ToString("C", CulturaRD)</h2>
+                                <small>Ventas registradas menos devoluciones ejecutadas</small>
+                            </div>
+
+                            <div class="economia-secundario">
+                                <div>
+                                    <span>Ventas Brutas</span>
+                                    <strong>@VentasBrutasMes.ToString("C", CulturaRD)</strong>
+                                </div>
+
+                                <div>
+                                    <span>Reembolsos Realizados</span>
+                                    <strong>@ReembolsosMes.ToString("C", CulturaRD)</strong>
                                 </div>
                             </div>
 
-                            <div class="col-sm-6 col-lg-3">
-                                <div class="kpi-card">
-                                    <span class="kpi-etiqueta">Reembolsos Realizados</span>
-                                    <h3 class="kpi-valor importe-cargo">@ReembolsosMes.ToString("C", CulturaRD)</h3>
-                                    <span class="kpi-detalle">Devoluciones ejecutadas</span>
-                                </div>
-                            </div>
-
-                            <div class="col-sm-6 col-lg-3">
-                                <div class="kpi-card">
-                                    <span class="kpi-etiqueta">Ventas Netas</span>
-                                    <h3 class="kpi-valor">@VentasNetasMes.ToString("C", CulturaRD)</h3>
-                                    <span class="kpi-detalle">Ventas menos devoluciones</span>
-                                </div>
-                            </div>
-
-                            <div class="col-sm-6 col-lg-3">
-                                <div class="kpi-card">
-                                    <span class="kpi-etiqueta">@(EsSoloArtista ? "Comisiones Descontadas" : "Comisiones Generadas")</span>
-                                    <h3 class="kpi-valor">@ComisionesMes.ToString("C", CulturaRD)</h3>
-                                    <span class="kpi-detalle">Comisiones registradas</span>
-                                </div>
-                            </div>
-
-                            <div class="col-sm-6 col-lg-3">
-                                <div class="kpi-card">
-                                    <span class="kpi-etiqueta">@(EsSoloArtista ? "Ingresos Originales" : "Ingresos de Artistas")</span>
-                                    <h3 class="kpi-valor">@IngresosArtistasMes.ToString("C", CulturaRD)</h3>
-                                    <span class="kpi-detalle">Antes de cargos por reembolsos</span>
-                                </div>
-                            </div>
-
-                            <div class="col-sm-6 col-lg-3">
-                                <div class="kpi-card">
-                                    <span class="kpi-etiqueta">@(EsSoloArtista ? "Cargos por Reembolsos" : "Comisiones Devueltas")</span>
-                                    <h3 class="kpi-valor importe-cargo">@CargosMes.ToString("C", CulturaRD)</h3>
-                                    <span class="kpi-detalle">Importe correspondiente al rol</span>
-                                </div>
-                            </div>
-
-                            <div class="col-sm-6 col-lg-3">
-                                <div class="kpi-card">
-                                    <span class="kpi-etiqueta">Ventas de Obras</span>
-                                    <h3 class="kpi-valor">@VentasObrasMes.ToString("C", CulturaRD)</h3>
-                                    <span class="kpi-detalle">Importe bruto de obras</span>
-                                </div>
-                            </div>
-
-                            <div class="col-sm-6 col-lg-3">
-                                <div class="kpi-card">
-                                    <span class="kpi-etiqueta">Ventas de Servicios</span>
-                                    <h3 class="kpi-valor">@VentasServiciosMes.ToString("C", CulturaRD)</h3>
-                                    <span class="kpi-detalle">Importe bruto de servicios</span>
-                                </div>
-                            </div>
                         </div>
 
-                        @* Ganancias netas *@
-                        <div class="ganancias-total mb-3">
-                            <div>
-                                <span class="ganancias-total-etiqueta">@(EsSoloArtista ? "Ingresos Netos del Mes" : "Comisiones Netas del Mes")</span>
-                                <h3>@GananciasNetasMes.ToString("C", CulturaRD)</h3>
-                                <small>@CulturaRD.DateTimeFormat.GetMonthName(MesConsultado) de @AnioConsultado</small>
+                        @* Indicadores económicos *@
+                        <div class="indicadores-grid indicadores-economicos">
+
+                            <div class="indicador">
+                                <span class="indicador-etiqueta">@(EsSoloArtista ? "Comisiones Descontadas" : "Comisiones Generadas")</span>
+                                <h3>@ComisionesMes.ToString("C", CulturaRD)</h3>
+                                <small>Comisiones registradas</small>
                             </div>
 
-                            <i class="bi bi-wallet2"></i>
+                            <div class="indicador">
+                                <span class="indicador-etiqueta">@(EsSoloArtista ? "Ingresos Originales" : "Ingresos de Artistas")</span>
+                                <h3>@IngresosArtistasMes.ToString("C", CulturaRD)</h3>
+                                <small>Antes de devoluciones</small>
+                            </div>
+
+                            <div class="indicador">
+                                <span class="indicador-etiqueta">@(EsSoloArtista ? "Cargos por Reembolsos" : "Comisiones Devueltas")</span>
+                                <h3 class="importe-cargo">@CargosMes.ToString("C", CulturaRD)</h3>
+                                <small>Importes devueltos</small>
+                            </div>
+
+                            <div class="indicador">
+                                <span class="indicador-etiqueta">Ganancias Netas Registradas</span>
+                                <h3 class="@(GananciasNetasMes < 0 ? "importe-cargo" : "importe-ingreso")">@GananciasNetasMes.ToString("C", CulturaRD)</h3>
+                                <small>Ingresos menos cargos</small>
+                            </div>
+
+                            <div class="indicador">
+                                <span class="indicador-etiqueta">Ventas de Obras</span>
+                                <h3>@VentasObrasMes.ToString("C", CulturaRD)</h3>
+                                <small>Importe bruto</small>
+                            </div>
+
+                            <div class="indicador">
+                                <span class="indicador-etiqueta">Ventas de Servicios</span>
+                                <h3>@VentasServiciosMes.ToString("C", CulturaRD)</h3>
+                                <small>Importe bruto</small>
+                            </div>
+
                         </div>
 
                         @if (RegistrosIncompletosMes > 0)
                         {
-                            <div class="ganancias-aviso mb-3">
-                                <i class="bi bi-info-circle"></i>
-                                Existen @RegistrosIncompletosMes registros históricos sin distribución económica completa. Las ganancias reflejan únicamente los importes registrados.
+                            <div class="reportes-nota">
+                                Existen @RegistrosIncompletosMes registros históricos sin distribución económica completa. Las ganancias y comisiones reflejan únicamente los importes registrados.
                             </div>
                         }
 
-                        @* Gráficas económicas *@
-                        <div class="row g-4">
-                            <div class="col-lg-8">
-                                <div class="grafico-panel">
+                        @* Evolución anual y distribución *@
+                        <div class="row g-4 mt-3">
+
+                            <div class="col-lg-7">
+                                <div class="grafico-bloque">
                                     <h6 class="grafico-titulo">Evolución Anual de Ganancias — @AnioConsultado</h6>
 
-                                    <ApexChart @key="versionGanancias" TItem="DatoEconomico" Options="OpcionesGanancias" Height="320">
-                                        <ApexPointSeries TItem="DatoEconomico" Items="DatosGanancias" Name="Ingresos originales" SeriesType="SeriesType.Bar" XValue="@(d => d.Etiqueta)" YAggregate="@(e => e.Sum(d => d.Ingreso))" />
-                                        <ApexPointSeries TItem="DatoEconomico" Items="DatosGanancias" Name="Ingresos netos" SeriesType="SeriesType.Bar" XValue="@(d => d.Etiqueta)" YAggregate="@(e => e.Sum(d => d.Neto))" />
-                                    </ApexChart>
-                                </div>
-                            </div>
-
-                            <div class="col-lg-4">
-                                <div class="grafico-panel">
-                                    <h6 class="grafico-titulo">Ventas por Tipo de Artículo</h6>
-
-                                    @if (DatosVentasTipo.Any())
+                                    @if (DatosGanancias.Any(d => d.Ingreso != 0m || d.Neto != 0m))
                                     {
-                                        <ApexChart @key="versionGanancias" TItem="DatoEconomico" Options="OpcionesVentasTipo" Height="320">
-                                            <ApexPointSeries TItem="DatoEconomico" Items="DatosVentasTipo" Name="Ventas" SeriesType="SeriesType.Donut" XValue="@(d => d.Etiqueta)" YAggregate="@(e => e.Sum(d => d.Ingreso))" />
+                                        <ApexChart @key="@($"ganancias-{versionGanancias}")" TItem="DatoEconomico" Options="OpcionesGanancias" Height="320">
+                                            <ApexPointSeries TItem="DatoEconomico" Items="DatosGanancias" Name="Ingresos originales" SeriesType="SeriesType.Line" XValue="@(d => d.Etiqueta)" YAggregate="@(e => e.Sum(d => d.Ingreso))" />
+                                            <ApexPointSeries TItem="DatoEconomico" Items="DatosGanancias" Name="Ingresos netos" SeriesType="SeriesType.Line" XValue="@(d => d.Etiqueta)" YAggregate="@(e => e.Sum(d => d.Neto))" />
                                         </ApexChart>
                                     }
                                     else
                                     {
-                                        <div class="reportes-vacio">Sin ventas durante el mes seleccionado</div>
+                                        <div class="grafico-sin-ganancias">
+                                            <span class="sin-ganancias-linea"></span>
+                                            <h3>@(0m.ToString("C", CulturaRD))</h3>
+                                            <span>Sin ganancias registradas durante @AnioConsultado</span>
+                                            <small>La evolución aparecerá cuando existan ingresos o cargos registrados.</small>
+                                        </div>
                                     }
                                 </div>
                             </div>
-                        </div>
 
-                        @* Movimientos económicos *@
-                        <div class="grafico-panel mt-4">
-                            <h6 class="grafico-titulo">Movimientos Económicos del Mes</h6>
+                            <div class="col-lg-5">
+                                <div class="grafico-bloque grafico-circular">
+                                    <h6 class="grafico-titulo">Distribución de Ventas</h6>
 
-                            <div class="table-responsive">
-                                <table class="table table-hover ganancias-tabla mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Fecha</th>
-                                            <th>Pedido</th>
-                                            <th>Artículo</th>
-                                            <th>Concepto</th>
-                                            <th class="text-end">Importe</th>
-                                        </tr>
-                                    </thead>
+                                    @if (DatosVentasTipo.Any())
+                                    {
+                                        <ApexChart @key="@($"ventas-tipo-{versionGanancias}")" TItem="DatoEconomico" Options="OpcionesVentasTipo" Height="240">
+                                            <ApexPointSeries TItem="DatoEconomico" Items="DatosVentasTipo" Name="Ventas" SeriesType="SeriesType.Donut" XValue="@(d => d.Etiqueta)" YAggregate="@(e => e.Sum(d => d.Ingreso))" />
+                                        </ApexChart>
 
-                                    <tbody>
-                                        @foreach (var movimiento in MovimientosMes)
-                                        {
-                                            <tr>
-                                                <td>@movimiento.Fecha.ToString("dd/MM/yyyy")</td>
-                                                <td>#@movimiento.PedidoId</td>
-                                                <td>@movimiento.Articulo</td>
-                                                <td>@movimiento.Concepto</td>
-                                                <td class="text-end @(movimiento.Monto < 0 ? "importe-cargo" : "importe-ingreso")">
-                                                    @(movimiento.Monto > 0 ? "+" : "")@movimiento.Monto.ToString("C", CulturaRD)
-                                                </td>
-                                            </tr>
-                                        }
+                                        <div class="grafico-resumen resumen-monetario">
+                                            <strong>@VentasBrutasMes.ToString("C", CulturaRD)</strong>
+                                            <span>Ventas brutas del mes</span>
+                                        </div>
 
-                                        @if (!MovimientosMes.Any())
-                                        {
-                                            <tr>
-                                                <td colspan="5" class="text-center py-4">No hay movimientos económicos registrados</td>
-                                            </tr>
-                                        }
-                                    </tbody>
+                                        <div class="distribucion-leyenda">
+                                            @foreach (var dato in DatosVentasTipo)
+                                            {
+                                                <div class="distribucion-fila">
+                                                    <span>
+                                                        <i class="leyenda-punto @(dato.Etiqueta == "Obras" ? "punto-marron" : "punto-dorado")"></i>
+                                                        @dato.Etiqueta
+                                                    </span>
 
-                                    <tfoot>
-                                        <tr>
-                                            <td colspan="4"><strong>Total Neto Registrado</strong></td>
-                                            <td class="text-end"><strong>@GananciasNetasMes.ToString("C", CulturaRD)</strong></td>
-                                        </tr>
-                                    </tfoot>
-                                </table>
+                                                    <strong>@(VentasBrutasMes > 0 ? (dato.Ingreso / VentasBrutasMes).ToString("P1", CulturaRD) : "0%")</strong>
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="reportes-vacio">No se registraron ventas durante este mes.</div>
+                                    }
+                                </div>
                             </div>
+
                         </div>
 
-                        @* Artículos más vendidos *@
-                        <div class="row g-4 mt-1">
+                        @* Clasificación de ventas *@
+                        <div class="row g-4 mt-4">
+
                             <div class="col-lg-6">
-                                <div class="grafico-panel">
+                                <div class="ranking-bloque">
                                     <h6 class="grafico-titulo">Obras Más Vendidas del Mes</h6>
 
                                     @if (DatosObrasVendidas.Any())
                                     {
-                                        <ApexChart @key="versionGanancias" TItem="DatoCategoria" Options="OpcionesRanking" Height="300">
-                                            <ApexPointSeries TItem="DatoCategoria" Items="DatosObrasVendidas" Name="Unidades vendidas" SeriesType="SeriesType.Bar" XValue="@(d => d.Etiqueta)" YAggregate="@(e => e.Sum(d => d.Cantidad))" />
-                                        </ApexChart>
+                                        @for (int i = 0; i < DatosObrasVendidas.Count; i++)
+                                        {
+                                            var dato = DatosObrasVendidas[i];
+
+                                            <div class="ranking-fila">
+                                                <span class="ranking-posicion">@((i + 1).ToString("D2"))</span>
+
+                                                <div class="ranking-informacion">
+                                                    <strong>@dato.Etiqueta</strong>
+
+                                                    <div class="ranking-barra">
+                                                        <span style="width: @PorcentajeBarra(dato.Cantidad, DatosObrasVendidas.Max(d => d.Cantidad))"></span>
+                                                    </div>
+                                                </div>
+
+                                                <span class="ranking-cantidad">@dato.Cantidad</span>
+                                            </div>
+                                        }
                                     }
                                     else
                                     {
-                                        <div class="reportes-vacio">Sin ventas de obras durante el mes</div>
+                                        <div class="reportes-vacio">Sin ventas de obras durante este mes.</div>
                                     }
                                 </div>
                             </div>
 
                             <div class="col-lg-6">
-                                <div class="grafico-panel">
+                                <div class="ranking-bloque">
                                     <h6 class="grafico-titulo">Servicios Más Contratados del Mes</h6>
 
                                     @if (DatosServiciosVendidos.Any())
                                     {
-                                        <ApexChart @key="versionGanancias" TItem="DatoCategoria" Options="OpcionesRanking" Height="300">
-                                            <ApexPointSeries TItem="DatoCategoria" Items="DatosServiciosVendidos" Name="Contrataciones" SeriesType="SeriesType.Bar" XValue="@(d => d.Etiqueta)" YAggregate="@(e => e.Sum(d => d.Cantidad))" />
-                                        </ApexChart>
+                                        @for (int i = 0; i < DatosServiciosVendidos.Count; i++)
+                                        {
+                                            var dato = DatosServiciosVendidos[i];
+
+                                            <div class="ranking-fila">
+                                                <span class="ranking-posicion">@((i + 1).ToString("D2"))</span>
+
+                                                <div class="ranking-informacion">
+                                                    <strong>@dato.Etiqueta</strong>
+
+                                                    <div class="ranking-barra">
+                                                        <span style="width: @PorcentajeBarra(dato.Cantidad, DatosServiciosVendidos.Max(d => d.Cantidad))"></span>
+                                                    </div>
+                                                </div>
+
+                                                <span class="ranking-cantidad">@dato.Cantidad</span>
+                                            </div>
+                                        }
                                     }
                                     else
                                     {
-                                        <div class="reportes-vacio">Sin contrataciones durante el mes</div>
+                                        <div class="reportes-vacio">Sin contrataciones durante este mes.</div>
                                     }
                                 </div>
                             </div>
+
                         </div>
 
-                        @* Artistas destacados *@
                         @if (EsAdministrador)
                         {
-                            <div class="grafico-panel mt-4">
-                                <h6 class="grafico-titulo">Artistas con Mayores Ventas del Mes</h6>
+                            <div class="row g-4 mt-4">
 
-                                @if (DatosArtistasVentas.Any())
-                                {
-                                    <ApexChart @key="versionGanancias" TItem="DatoEconomico" Options="OpcionesRankingEconomico" Height="320">
-                                        <ApexPointSeries TItem="DatoEconomico" Items="DatosArtistasVentas" Name="Ventas brutas" SeriesType="SeriesType.Bar" XValue="@(d => d.Etiqueta)" YAggregate="@(e => e.Sum(d => d.Ingreso))" />
-                                    </ApexChart>
-                                }
-                                else
-                                {
-                                    <div class="reportes-vacio">Sin ventas de artistas durante el mes</div>
-                                }
+                                @* Artistas con mayores ventas *@
+                                <div class="col-lg-6">
+                                    <div class="ranking-bloque">
+                                        <h6 class="grafico-titulo">Artistas con Mayores Ventas del Mes</h6>
+
+                                        @if (DatosArtistasVentas.Any())
+                                        {
+                                            @for (int i = 0; i < DatosArtistasVentas.Count; i++)
+                                            {
+                                                var dato = DatosArtistasVentas[i];
+
+                                                <div class="ranking-fila">
+                                                    <span class="ranking-posicion">@((i + 1).ToString("D2"))</span>
+
+                                                    <div class="ranking-informacion">
+                                                        <strong>@dato.Etiqueta</strong>
+
+                                                        <div class="ranking-barra">
+                                                            <span style="width: @PorcentajeBarra(dato.Ingreso, DatosArtistasVentas.Max(d => d.Ingreso))"></span>
+                                                        </div>
+                                                    </div>
+
+                                                    <span class="ranking-importe">@dato.Ingreso.ToString("C", CulturaRD)</span>
+                                                </div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <div class="reportes-vacio">Sin ventas de artistas durante este mes.</div>
+                                        }
+                                    </div>
+                                </div>
+
+                                @* Artistas del mes *@
+                                <div class="col-lg-6">
+                                    <div class="ranking-bloque">
+                                        <h6 class="grafico-titulo">Artistas del Mes</h6>
+
+                                        @if (RankingArtistasMes.Any())
+                                        {
+                                            @for (int i = 0; i < RankingArtistasMes.Count; i++)
+                                            {
+                                                var dato = RankingArtistasMes[i];
+
+                                                <div class="ranking-fila">
+                                                    <span class="ranking-posicion">@((i + 1).ToString("D2"))</span>
+
+                                                    <div class="ranking-informacion">
+                                                        <strong>@dato.Nombre</strong>
+                                                        <small>@dato.Total valoraciones durante el mes</small>
+                                                    </div>
+
+                                                    <span class="ranking-puntuacion">
+                                                        <i class="bi bi-star-fill"></i> @dato.Promedio.ToString("N1", CulturaRD)
+                                                    </span>
+                                                </div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <div class="reportes-vacio">Sin valoraciones de artistas durante este mes.</div>
+                                        }
+                                    </div>
+                                </div>
+
                             </div>
                         }
                     }
                     else
                     {
-                        <div class="reportes-vacio">Información económica no disponible</div>
+                        <div class="reportes-vacio">Información económica no disponible.</div>
                     }
-                </div>
-
-                @* Gráficas estadísticas *@
-                <div class="row g-4">
-                    <div class="col-lg-7">
-                        <div class="grafico-panel">
-                            <h6 class="grafico-titulo">Obras por Categoría</h6>
-
-                            @if (DatosCategoria.Any())
-                            {
-                                <ApexChart @key="versionGraficos" TItem="DatoCategoria" Title="" Options="OpcionesBarras" Height="320">
-                                    <ApexPointSeries TItem="DatoCategoria" Items="DatosCategoria" Name="Cantidad de Obras" SeriesType="SeriesType.Bar" XValue="@(d => d.Etiqueta)" YAggregate="@(e => e.Sum(d => d.Cantidad))" />
-                                </ApexChart>
-                            }
-                            else
-                            {
-                                <div class="reportes-vacio">Sin datos de categorías en el rango seleccionado</div>
-                            }
-                        </div>
-                    </div>
-
-                    <div class="col-lg-5">
-                        <div class="grafico-panel">
-                            <h6 class="grafico-titulo">Obras por Estado</h6>
-
-                            @if (DatosEstado.Any())
-                            {
-                                <ApexChart @key="versionGraficos" TItem="DatoCategoria" Title="" Options="OpcionesDona" Height="320">
-                                    <ApexPointSeries TItem="DatoCategoria" Items="DatosEstado" Name="Obras" SeriesType="SeriesType.Donut" XValue="@(d => d.Etiqueta)" YAggregate="@(e => e.Sum(d => d.Cantidad))" />
-                                </ApexChart>
-                            }
-                            else
-                            {
-                                <div class="reportes-vacio">Sin datos de estados en el rango seleccionado</div>
-                            }
-                        </div>
-                    </div>
-                </div>
+                </section>
             }
         </div>
+
+        <div class="card-footer reportes-footer">
+            <span>Arthea — Cada expresión, una historia.</span>
+            <span>@DateTime.Now.ToString("dd/MM/yyyy")</span>
+        </div>
+
     </div>
 </div>
 
@@ -436,6 +688,9 @@
     private decimal VentasServiciosMes { get; set; }
     private int RegistrosIncompletosMes { get; set; }
 
+    private double PromedioGeneral { get; set; }
+    private int TotalValoraciones { get; set; }
+
     private List<int> AniosDisponibles { get; set; } = new() { DateTime.Now.Year };
 
     private List<Obras> TodasLasObras { get; set; } = new();
@@ -456,15 +711,23 @@
     private List<DatoEconomico> DatosGanancias { get; set; } = new();
     private List<DatoEconomico> DatosVentasTipo { get; set; } = new();
     private List<DatoEconomico> DatosArtistasVentas { get; set; } = new();
-    private List<MovimientoEconomico> MovimientosMes { get; set; } = new();
+
+    private List<DatoValoracion> RankingObras { get; set; } = new();
+    private List<DatoValoracion> RankingPortafolios { get; set; } = new();
+    private List<DatoValoracion> RankingServicios { get; set; } = new();
+    private List<DatoValoracion> RankingArtistas { get; set; } = new();
+    private List<DatoValoracion> RankingArtistasMes { get; set; } = new();
+
+    private Dictionary<int, ResumenValoracion> PromediosObras { get; set; } = new();
+    private Dictionary<int, ResumenValoracion> PromediosPortafolios { get; set; } = new();
+    private Dictionary<int, ResumenValoracion> PromediosServicios { get; set; } = new();
+    private Dictionary<int, ResumenValoracion> PromediosArtistas { get; set; } = new();
 
     private ApexChartOptions<DatoCategoria> OpcionesBarras { get; set; } = new();
     private ApexChartOptions<DatoCategoria> OpcionesDona { get; set; } = new();
-    private ApexChartOptions<DatoCategoria> OpcionesRanking { get; set; } = new();
 
     private ApexChartOptions<DatoEconomico> OpcionesGanancias { get; set; } = new();
     private ApexChartOptions<DatoEconomico> OpcionesVentasTipo { get; set; } = new();
-    private ApexChartOptions<DatoEconomico> OpcionesRankingEconomico { get; set; } = new();
 
     private static readonly System.Globalization.CultureInfo CulturaRD = System.Globalization.CultureInfo.GetCultureInfo("es-DO");
 
@@ -477,9 +740,12 @@
     {
         await IdentificarArtistaSiAplica();
         await CargarDatosBase();
+        await CargarValoraciones();
         AplicarFiltro();
         await CargarAniosDisponibles();
         await CargarGanancias();
+
+        cargando = false;
     }
 
     private async Task IdentificarArtistaSiAplica()
@@ -505,13 +771,16 @@
         }
     }
 
+    private bool PuedeConsultar()
+    {
+        return EsAdministrador || (EsSoloArtista && ArtistaLogueadoId.HasValue);
+    }
+
     private void ConfigurarOpcionesGraficos()
     {
-        var paletaArthea = new List<string> { "#493827", "#6F563B", "#A68B64", "#80694B", "#8C6218", "#3D5A3C" };
-
         OpcionesBarras = new ApexChartOptions<DatoCategoria>
         {
-            Colors = paletaArthea,
+            Colors = new List<string> { "#493827", "#80694B", "#A68B64", "#BCA484", "#D8C7AF" },
             Chart = new Chart
             {
                 Background = "transparent",
@@ -522,22 +791,12 @@
             {
                 Bar = new PlotOptionsBar
                 {
-                    BorderRadius = 4,
+                    Horizontal = true,
+                    BorderRadius = 3,
                     Distributed = true
                 }
             },
-            Yaxis = new List<YAxis>
-            {
-                new YAxis
-                {
-                    Min = 0,
-                    DecimalsInFloat = 0,
-                    Labels = new YAxisLabels
-                    {
-                        Formatter = "function(value) { return Number.isInteger(value) ? value.toString() : ''; }"
-                    }
-                }
-            },
+            Legend = new Legend { Show = false },
             DataLabels = new DataLabels
             {
                 Enabled = true,
@@ -551,16 +810,18 @@
             Chart = new Chart
             {
                 Background = "transparent",
+                Toolbar = new Toolbar { Show = false },
                 FontFamily = "Georgia, 'Times New Roman', serif"
             },
             DataLabels = new DataLabels { Enabled = false },
+            Legend = new Legend { Show = false },
             PlotOptions = new PlotOptions
             {
                 Pie = new PlotOptionsPie
                 {
                     Donut = new PlotOptionsDonut
                     {
-                        Size = "60%",
+                        Size = "78%",
                         Labels = new DonutLabels
                         {
                             Show = true,
@@ -568,25 +829,20 @@
                             Value = new DonutLabelValue
                             {
                                 Show = true,
-                                FontSize = "32px",
-                                FontWeight = "600"
+                                FontSize = "28px",
+                                FontWeight = "500"
                             },
                             Total = new DonutLabelTotal
                             {
                                 Show = true,
                                 ShowAlways = true,
                                 Label = "Obras",
-                                FontSize = "18px",
-                                Formatter = "function(w) { return w.globals.seriesTotals.reduce(function(a, b) { return a + b; }, 0); }"
+                                FontSize = "16px",
+                                Formatter = "function(w) { return w.globals.seriesTotals.reduce(function(a,b) { return a+b; },0); }"
                             }
                         }
                     }
                 }
-            },
-            Legend = new Legend
-            {
-                Position = LegendPosition.Bottom,
-                Formatter = "function(nombre, opts) { return nombre + ' (' + opts.w.globals.series[opts.seriesIndex] + ')'; }"
             }
         };
 
@@ -599,14 +855,6 @@
                 Toolbar = new Toolbar { Show = false },
                 FontFamily = "Georgia, 'Times New Roman', serif"
             },
-            PlotOptions = new PlotOptions
-            {
-                Bar = new PlotOptionsBar
-                {
-                    BorderRadius = 4,
-                    Distributed = false
-                }
-            },
             DataLabels = new DataLabels { Enabled = false },
             Yaxis = new List<YAxis>
             {
@@ -614,7 +862,7 @@
                 {
                     Labels = new YAxisLabels
                     {
-                        Formatter = "function(value) { return 'RD$ ' + value.toLocaleString('es-DO', { maximumFractionDigits: 2 }); }"
+                        Formatter = "function(value) { return 'RD$ ' + Number(value).toLocaleString('es-DO', { maximumFractionDigits: 0 }); }"
                     }
                 }
             },
@@ -627,118 +875,52 @@
             Chart = new Chart
             {
                 Background = "transparent",
+                Toolbar = new Toolbar { Show = false },
                 FontFamily = "Georgia, 'Times New Roman', serif"
             },
             DataLabels = new DataLabels { Enabled = false },
+            Legend = new Legend { Show = false },
             PlotOptions = new PlotOptions
             {
                 Pie = new PlotOptionsPie
                 {
                     Donut = new PlotOptionsDonut
                     {
-                        Size = "65%",
-                        Labels = new DonutLabels
-                        {
-                            Show = true,
-                            Name = new DonutLabelName { Show = true },
-                            Value = new DonutLabelValue
-                            {
-                                Show = true,
-                                FontSize = "18px",
-                                Formatter = "function(value) { return 'RD$ ' + Number(value).toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }"
-                            },
-                            Total = new DonutLabelTotal
-                            {
-                                Show = true,
-                                ShowAlways = true,
-                                Label = "Ventas",
-                                FontSize = "16px",
-                                Formatter = "function(w) { return 'RD$ ' + w.globals.seriesTotals.reduce(function(a, b) { return a + b; }, 0).toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }"
-                            }
-                        }
+                        Size = "78%",
+                        Labels = new DonutLabels { Show = false }
                     }
                 }
-            },
-            Legend = new Legend { Position = LegendPosition.Bottom }
-        };
-
-        OpcionesRanking = new ApexChartOptions<DatoCategoria>
-        {
-            Colors = new List<string> { "#80694B" },
-            Chart = new Chart
-            {
-                Background = "transparent",
-                Toolbar = new Toolbar { Show = false },
-                FontFamily = "Georgia, 'Times New Roman', serif"
-            },
-            PlotOptions = new PlotOptions
-            {
-                Bar = new PlotOptionsBar
-                {
-                    Horizontal = true,
-                    BorderRadius = 4
-                }
-            },
-            DataLabels = new DataLabels { Enabled = true }
-        };
-
-        OpcionesRankingEconomico = new ApexChartOptions<DatoEconomico>
-        {
-            Colors = new List<string> { "#A68B64" },
-            Chart = new Chart
-            {
-                Background = "transparent",
-                Toolbar = new Toolbar { Show = false },
-                FontFamily = "Georgia, 'Times New Roman', serif"
-            },
-            PlotOptions = new PlotOptions
-            {
-                Bar = new PlotOptionsBar
-                {
-                    Horizontal = true,
-                    BorderRadius = 4
-                }
-            },
-            DataLabels = new DataLabels
-            {
-                Enabled = true,
-                Formatter = "function(value) { return 'RD$ ' + value.toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }"
             }
         };
     }
 
     private async Task CargarDatosBase()
     {
-        cargando = true;
+        if (!PuedeConsultar())
+        {
+            toastService.ShowError("No se pudo identificar el perfil del usuario");
+            return;
+        }
 
         try
         {
-            if (!EsAdministrador && (!EsSoloArtista || !ArtistaLogueadoId.HasValue))
-            {
-                TodasLasObras = new();
-                TodosLosArtistas = new();
-                TodosLosServicios = new();
-                TodosLosPortafolios = new();
-
-                toastService.ShowError("No se pudo identificar el perfil del usuario");
-                return;
-            }
-
             var resObras = await obrasService.GetList(o => EsAdministrador || o.ArtistaId == ArtistaLogueadoId);
             TodasLasObras = resObras.Value ?? new();
 
             var resServicios = await serviciosService.GetList(s => s.ServicioId > 0 && s.Estado && (EsAdministrador || s.ArtistaId == ArtistaLogueadoId));
             TodosLosServicios = resServicios.Value ?? new();
 
-            if (EsSoloArtista)
-            {
-                var resPortafolios = await portafoliosService.GetList(p => p.ArtistaId == ArtistaLogueadoId);
-                TodosLosPortafolios = resPortafolios.Value ?? new();
-            }
+            var resPortafolios = await portafoliosService.GetList(p => EsAdministrador || p.ArtistaId == ArtistaLogueadoId);
+            TodosLosPortafolios = resPortafolios.Value ?? new();
 
             if (EsAdministrador)
             {
                 var resArtistas = await artistasService.GetList(a => a.ArtistaId > 0 && a.Usuario != null && a.Usuario.Estado);
+                TodosLosArtistas = resArtistas.Value ?? new();
+            }
+            else
+            {
+                var resArtistas = await artistasService.GetList(a => a.ArtistaId == ArtistaLogueadoId);
                 TodosLosArtistas = resArtistas.Value ?? new();
             }
         }
@@ -751,9 +933,33 @@
 
             toastService.ShowError("No se pudieron cargar los reportes");
         }
-        finally
+    }
+
+    private async Task CargarValoraciones()
+    {
+        if (!PuedeConsultar()) return;
+
+        try
         {
-            cargando = false;
+            PromediosObras = await calificacionesService.ObtenerPromediosObras();
+            PromediosPortafolios = await calificacionesService.ObtenerPromediosPortafolios();
+            PromediosServicios = await calificacionesService.ObtenerPromediosServicios();
+            PromediosArtistas = await calificacionesService.ObtenerPromediosArtistas();
+
+            await using var contexto = await contextFactory.CreateDbContextAsync();
+
+            var puntuaciones = await contexto.Calificaciones.AsNoTracking()
+                .Where(c => (EsAdministrador || c.ArtistaId == ArtistaLogueadoId) &&
+                    (c.ObraId.HasValue || c.PortafolioId.HasValue || c.ServicioId.HasValue))
+                .Select(c => c.Puntuacion)
+                .ToListAsync();
+
+            TotalValoraciones = puntuaciones.Count;
+            PromedioGeneral = puntuaciones.Any() ? puntuaciones.Average() : 0;
+        }
+        catch (Exception)
+        {
+            toastService.ShowError("No se pudieron cargar las valoraciones");
         }
     }
 
@@ -770,17 +976,17 @@
 
         ObrasFiltradas = TodasLasObras
             .Where(o => (!desde.HasValue || o.FechaPublicacion.Date >= desde.Value) &&
-                        (!hasta.HasValue || o.FechaPublicacion.Date <= hasta.Value))
+                (!hasta.HasValue || o.FechaPublicacion.Date <= hasta.Value))
             .ToList();
 
         PortafoliosFiltrados = TodosLosPortafolios
             .Where(p => (!desde.HasValue || p.FechaCreacion.Date >= desde.Value) &&
-                        (!hasta.HasValue || p.FechaCreacion.Date <= hasta.Value))
+                (!hasta.HasValue || p.FechaCreacion.Date <= hasta.Value))
             .ToList();
 
         ArtistasFiltrados = TodosLosArtistas
             .Where(a => (!desde.HasValue || (a.Usuario != null && a.Usuario.FechaRegistro.Date >= desde.Value)) &&
-                        (!hasta.HasValue || (a.Usuario != null && a.Usuario.FechaRegistro.Date <= hasta.Value)))
+                (!hasta.HasValue || (a.Usuario != null && a.Usuario.FechaRegistro.Date <= hasta.Value)))
             .ToList();
 
         ServiciosFiltrados = TodosLosServicios.ToList();
@@ -797,34 +1003,73 @@
             .OrderByDescending(d => d.Etiqueta == "Disponible")
             .ToList();
 
-        var maximo = DatosCategoria.Any() ? DatosCategoria.Max(d => d.Cantidad) : 1;
-        var intervalo = Math.Max(1, (int)Math.Ceiling(maximo / 5.0));
-        var limite = (int)Math.Ceiling((double)maximo / intervalo) * intervalo;
-
-        if (OpcionesBarras.Yaxis != null && OpcionesBarras.Yaxis.Any())
-        {
-            OpcionesBarras.Yaxis[0].Max = limite;
-            OpcionesBarras.Yaxis[0].TickAmount = limite / intervalo;
-        }
-
         OpcionesDona.Colors = DatosEstado
             .Select(d => d.Etiqueta == "Disponible" ? "#493827" : "#A68B64")
             .ToList();
 
+        ConstruirRankings();
+
         versionGraficos++;
+    }
+
+    private void ConstruirRankings()
+    {
+        RankingObras = OrdenarValoraciones(ObrasFiltradas
+            .Where(o => PromediosObras.ContainsKey(o.ObraId))
+            .Select(o => new DatoValoracion
+            {
+                Nombre = o.Titulo,
+                Promedio = PromediosObras[o.ObraId].Promedio,
+                Total = PromediosObras[o.ObraId].Total
+            }));
+
+        RankingPortafolios = OrdenarValoraciones(PortafoliosFiltrados
+            .Where(p => PromediosPortafolios.ContainsKey(p.PortafolioId))
+            .Select(p => new DatoValoracion
+            {
+                Nombre = NombrePortafolio(p),
+                Promedio = PromediosPortafolios[p.PortafolioId].Promedio,
+                Total = PromediosPortafolios[p.PortafolioId].Total
+            }));
+
+        RankingServicios = OrdenarValoraciones(ServiciosFiltrados
+            .Where(s => PromediosServicios.ContainsKey(s.ServicioId))
+            .Select(s => new DatoValoracion
+            {
+                Nombre = s.Nombre,
+                Promedio = PromediosServicios[s.ServicioId].Promedio,
+                Total = PromediosServicios[s.ServicioId].Total
+            }));
+
+        RankingArtistas = OrdenarValoraciones(ArtistasFiltrados
+            .Where(a => PromediosArtistas.ContainsKey(a.ArtistaId))
+            .Select(a => new DatoValoracion
+            {
+                Nombre = NombreArtista(a),
+                Promedio = PromediosArtistas[a.ArtistaId].Promedio,
+                Total = PromediosArtistas[a.ArtistaId].Total
+            }));
+    }
+
+    private List<DatoValoracion> OrdenarValoraciones(IEnumerable<DatoValoracion> datos, int cantidad = 5)
+    {
+        return datos.Where(d => d.Total > 0)
+            .OrderByDescending(d => d.Promedio)
+            .ThenByDescending(d => d.Total)
+            .ThenBy(d => d.Nombre)
+            .Take(cantidad)
+            .ToList();
     }
 
     private async Task CargarAniosDisponibles()
     {
-        if (!EsAdministrador && (!EsSoloArtista || !ArtistaLogueadoId.HasValue))
-            return;
+        if (!PuedeConsultar()) return;
 
         try
         {
             await using var contexto = await contextFactory.CreateDbContextAsync();
 
-            var aniosVentas = await contexto.PedidosDetalles
-                .AsNoTracking()
+            var aniosVentas = await contexto.PedidosDetalles.AsNoTracking()
                 .Where(d => d.Pedido != null && d.Pedido.FechaPago.HasValue &&
                     (EsAdministrador ||
                     (d.Obra != null && d.Obra.ArtistaId == ArtistaLogueadoId) ||
@@ -833,8 +1078,7 @@
                 .Distinct()
                 .ToListAsync();
 
-            var aniosReembolsos = await contexto.ReembolsosDetalles
-                .AsNoTracking()
+            var aniosReembolsos = await contexto.ReembolsosDetalles.AsNoTracking()
                 .Where(d => d.Reembolso != null && d.Reembolso.FechaReembolso.HasValue &&
                     d.Estado == "Reembolsado" && d.Detalle != null &&
                     (EsAdministrador ||
@@ -844,7 +1088,14 @@
                 .Distinct()
                 .ToListAsync();
 
+            var aniosValoraciones = await contexto.Calificaciones.AsNoTracking()
+                .Where(c => EsAdministrador || c.ArtistaId == ArtistaLogueadoId)
+                .Select(c => c.Fecha.Year)
+                .Distinct()
+                .ToListAsync();
+
             AniosDisponibles = aniosVentas.Concat(aniosReembolsos)
+                .Concat(aniosValoraciones)
                 .Append(DateTime.Now.Year)
                 .Distinct()
                 .OrderByDescending(a => a)
@@ -864,8 +1115,7 @@
             return;
         }
 
-        if (!EsAdministrador && (!EsSoloArtista || !ArtistaLogueadoId.HasValue))
-            return;
+        if (!PuedeConsultar()) return;
 
         if (MesGanancias < 1 || MesGanancias > 12 || !AniosDisponibles.Contains(AnioGanancias))
         {
@@ -884,8 +1134,7 @@
 
             await using var contexto = await contextFactory.CreateDbContextAsync();
 
-            var ventas = await contexto.PedidosDetalles
-                .AsNoTracking()
+            var ventas = await contexto.PedidosDetalles.AsNoTracking()
                 .Where(d => d.Pedido != null &&
                     d.Pedido.FechaPago.HasValue &&
                     d.Pedido.FechaPago.Value >= desde &&
@@ -897,7 +1146,6 @@
                     (d.Servicio != null && d.Servicio.ArtistaId == ArtistaLogueadoId)))
                 .Select(d => new
                 {
-                    d.PedidoId,
                     Fecha = d.Pedido!.FechaPago!.Value,
                     d.Precio,
                     d.Cantidad,
@@ -911,8 +1159,7 @@
                 })
                 .ToListAsync();
 
-            var reembolsos = await contexto.ReembolsosDetalles
-                .AsNoTracking()
+            var reembolsos = await contexto.ReembolsosDetalles.AsNoTracking()
                 .Where(d => d.Reembolso != null &&
                     d.Reembolso.Estado == "Reembolsado" &&
                     d.Reembolso.FechaReembolso.HasValue &&
@@ -925,12 +1172,10 @@
                     (d.Detalle.Servicio != null && d.Detalle.Servicio.ArtistaId == ArtistaLogueadoId)))
                 .Select(d => new
                 {
-                    PedidoId = d.Reembolso!.PedidoId,
                     Fecha = d.Reembolso!.FechaReembolso!.Value,
                     d.MontoAprobado,
                     d.MontoReembolsoArthea,
-                    d.MontoReembolsoArtista,
-                    Articulo = d.Detalle!.Obra != null ? d.Detalle.Obra.Titulo : d.Detalle.Servicio != null ? d.Detalle.Servicio.Nombre : "Artículo"
+                    d.MontoReembolsoArtista
                 })
                 .ToListAsync();
 
@@ -950,12 +1195,10 @@
 
             GananciasNetasMes = (EsSoloArtista ? IngresosArtistasMes : ComisionesMes) - CargosMes;
 
-            VentasObrasMes = ventasMes
-                .Where(v => v.ObraId.HasValue)
+            VentasObrasMes = ventasMes.Where(v => v.ObraId.HasValue)
                 .Sum(v => CalcularSubtotal(v.Precio, v.Cantidad));
 
-            VentasServiciosMes = ventasMes
-                .Where(v => v.ServicioId.HasValue)
+            VentasServiciosMes = ventasMes.Where(v => v.ServicioId.HasValue)
                 .Sum(v => CalcularSubtotal(v.Precio, v.Cantidad));
 
             RegistrosIncompletosMes = ventasMes.Count(v =>
@@ -967,7 +1210,7 @@
                 !r.MontoReembolsoArthea.HasValue ||
                 !r.MontoReembolsoArtista.HasValue);
 
-            @* Evolución anual *@
+            // Evolución anual
             DatosGanancias = new();
 
             for (int mes = 1; mes <= 12; mes++)
@@ -991,80 +1234,26 @@
                 });
             }
 
-            @* Distribución de ventas *@
+            // Distribución de ventas
             DatosVentasTipo = new();
 
             if (VentasObrasMes > 0)
-            {
-                DatosVentasTipo.Add(new DatoEconomico
-                {
-                    Etiqueta = "Obras",
-                    Ingreso = VentasObrasMes
-                });
-            }
+                DatosVentasTipo.Add(new DatoEconomico { Etiqueta = "Obras", Ingreso = VentasObrasMes });
 
             if (VentasServiciosMes > 0)
-            {
-                DatosVentasTipo.Add(new DatoEconomico
-                {
-                    Etiqueta = "Servicios",
-                    Ingreso = VentasServiciosMes
-                });
-            }
+                DatosVentasTipo.Add(new DatoEconomico { Etiqueta = "Servicios", Ingreso = VentasServiciosMes });
 
             OpcionesVentasTipo.Colors = DatosVentasTipo
                 .Select(d => d.Etiqueta == "Obras" ? "#493827" : "#A68B64")
                 .ToList();
 
-            @* Movimientos económicos *@
-            MovimientosMes = new();
-
-            foreach (var venta in ventasMes)
-            {
-                var monto = EsSoloArtista ? venta.IngresoArtista : venta.MontoComision;
-
-                if (!monto.HasValue || monto.Value == 0m)
-                    continue;
-
-                MovimientosMes.Add(new MovimientoEconomico
-                {
-                    Fecha = venta.Fecha,
-                    PedidoId = venta.PedidoId,
-                    Articulo = venta.Articulo,
-                    Concepto = EsSoloArtista ? "Ingreso por venta" : "Comisión por venta",
-                    Monto = monto.Value
-                });
-            }
-
-            foreach (var reembolso in reembolsosMes)
-            {
-                var monto = EsSoloArtista ? reembolso.MontoReembolsoArtista : reembolso.MontoReembolsoArthea;
-
-                if (!monto.HasValue || monto.Value == 0m)
-                    continue;
-
-                MovimientosMes.Add(new MovimientoEconomico
-                {
-                    Fecha = reembolso.Fecha,
-                    PedidoId = reembolso.PedidoId,
-                    Articulo = reembolso.Articulo,
-                    Concepto = EsSoloArtista ? "Cargo por reembolso" : "Devolución de comisión",
-                    Monto = -monto.Value
-                });
-            }
-
-            MovimientosMes = MovimientosMes
-                .OrderByDescending(m => m.Fecha)
-                .ThenByDescending(m => m.PedidoId)
-                .ToList();
-
-            @* Obras más vendidas *@
+            // Obras más vendidas
             DatosObrasVendidas = ventasMes
                 .Where(v => v.ObraId.HasValue)
                 .GroupBy(v => new { v.ObraId, v.Articulo })
                 .Select(g => new DatoCategoria
                 {
-                    Etiqueta = $"{g.Key.Articulo} (#{g.Key.ObraId})",
+                    Etiqueta = g.Key.Articulo,
                     Cantidad = g.Sum(v => v.Cantidad)
                 })
                 .OrderByDescending(d => d.Cantidad)
@@ -1072,13 +1261,13 @@
                 .Take(5)
                 .ToList();
 
-            @* Servicios más contratados *@
+            // Servicios más contratados
             DatosServiciosVendidos = ventasMes
                 .Where(v => v.ServicioId.HasValue)
                 .GroupBy(v => new { v.ServicioId, v.Articulo })
                 .Select(g => new DatoCategoria
                 {
-                    Etiqueta = $"{g.Key.Articulo} (#{g.Key.ServicioId})",
+                    Etiqueta = g.Key.Articulo,
                     Cantidad = g.Count()
                 })
                 .OrderByDescending(d => d.Cantidad)
@@ -1086,11 +1275,12 @@
                 .Take(5)
                 .ToList();
 
-            @* Artistas con mayores ventas *@
             DatosArtistasVentas = new();
+            RankingArtistasMes = new();
 
             if (EsAdministrador)
             {
+                // Artistas con mayores ventas
                 var artistasVentas = ventasMes
                     .Where(v => v.ArtistaId.HasValue)
                     .GroupBy(v => v.ArtistaId)
@@ -1110,15 +1300,28 @@
 
                     DatosArtistasVentas.Add(new DatoEconomico
                     {
-                        Etiqueta = $"{NombreArtista(artista)} (#{ventaArtista.ArtistaId})",
+                        Etiqueta = artista != null ? NombreArtista(artista) : $"Artista #{ventaArtista.ArtistaId}",
                         Ingreso = ventaArtista.Total
                     });
                 }
+
+                // Artistas del mes
+                var promediosMes = await calificacionesService.ObtenerPromediosArtistasDelMes(anio, mesSeleccionado);
+
+                RankingArtistasMes = OrdenarValoraciones(TodosLosArtistas
+                    .Where(a => promediosMes.ContainsKey(a.ArtistaId))
+                    .Select(a => new DatoValoracion
+                    {
+                        Nombre = NombreArtista(a),
+                        Promedio = promediosMes[a.ArtistaId].Promedio,
+                        Total = promediosMes[a.ArtistaId].Total
+                    }), 3);
             }
 
             MesConsultado = mesSeleccionado;
             AnioConsultado = anio;
             GananciasDisponibles = true;
+
             versionGanancias++;
         }
         catch (Exception)
@@ -1142,6 +1345,21 @@
         var nombre = $"{artista?.Usuario?.Nombres} {artista?.Usuario?.Apellidos}".Trim();
 
         return string.IsNullOrWhiteSpace(nombre) ? "Artista" : nombre;
+    }
+
+    private string NombrePortafolio(Portafolios portafolio)
+    {
+        var propiedad = typeof(Portafolios).GetProperty("Titulo") ?? typeof(Portafolios).GetProperty("Nombre");
+        var nombre = propiedad?.GetValue(portafolio)?.ToString();
+
+        return string.IsNullOrWhiteSpace(nombre) ? $"Portafolio #{portafolio.PortafolioId}" : nombre;
+    }
+
+    private string PorcentajeBarra(decimal valor, decimal maximo)
+    {
+        var porcentaje = maximo > 0 ? Math.Clamp(valor / maximo * 100m, 0m, 100m) : 0m;
+
+        return porcentaje.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
     }
 
     private async Task Reestablecer()
@@ -1174,12 +1392,10 @@
         public decimal Neto { get; set; }
     }
 
-    private class MovimientoEconomico
+    private class DatoValoracion
     {
-        public DateTime Fecha { get; set; }
-        public int PedidoId { get; set; }
-        public string Articulo { get; set; } = string.Empty;
-        public string Concepto { get; set; } = string.Empty;
-        public decimal Monto { get; set; }
+        public string Nombre { get; set; } = string.Empty;
+        public double Promedio { get; set; }
+        public int Total { get; set; }
     }
 }

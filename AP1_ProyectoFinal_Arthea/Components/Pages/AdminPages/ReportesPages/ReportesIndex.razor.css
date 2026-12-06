@@ -1,207 +1,478 @@
 /* Contenedor principal */
 .arthea-reportes-index {
     color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
 }
 
-    /* Tarjeta principal */
+    /* Estructura principal */
     .arthea-reportes-index .card {
-        background-color: #F7F1E8;
+        background-color: #FBF7F0;
         border: 1px solid #D8C7AF;
-        border-radius: 8px;
-        box-shadow: 0 12px 30px rgba(61, 44, 29, 0.13) !important;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 8px 25px rgba(73, 56, 39, 0.09) !important;
     }
 
     /* Encabezado */
-    .arthea-reportes-index .card-header {
+    .arthea-reportes-index .reportes-encabezado {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 20px;
+        padding: 26px 32px;
         background-color: #F7F1E8;
         border-bottom: 1px solid #D8C7AF;
-        color: #493827;
-        position: relative;
     }
 
-        .arthea-reportes-index .card-header::after {
-            content: "";
-            position: absolute;
-            bottom: -1px;
-            left: 16px;
-            width: 260px;
-            max-width: 80%;
-            height: 2px;
-            background-color: #A68B64;
-        }
+.reportes-distintivo {
+    display: block;
+    color: #A68B64;
+    font-size: 10px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
 
-    .arthea-reportes-index .card-title {
-        font-family: Georgia, "Times New Roman", serif;
-        font-variant: small-caps;
-        letter-spacing: 0.6px;
-        color: #493827;
-    }
+.arthea-reportes-index .card-title {
+    font-size: 29px;
+    font-weight: normal;
+    font-variant: small-caps;
+    letter-spacing: 0.5px;
+    color: #493827;
+    margin-bottom: 5px;
+}
 
 .reportes-subtitulo {
+    font-size: 13px;
     color: #80694B;
-    font-family: Georgia, "Times New Roman", serif;
     font-style: italic;
 }
 
-/* Cuerpo con textura de papel */
+/* Cuerpo */
 .arthea-reportes-index .card-body {
-    background-color: #FBF7F0;
-    background-image: radial-gradient(rgba(111, 86, 59, 0.045) 0.7px, transparent 0.7px);
-    background-size: 9px 9px;
+    background-color: #F5EFE5;
+    padding: 32px;
 }
 
-.arthea-reportes-index .col-form-label {
+/* Secciones */
+.reportes-seccion {
+    margin-bottom: 38px;
+    padding-bottom: 35px;
+    border-bottom: 1px solid #D8C7AF;
+}
+
+    .reportes-seccion:last-child {
+        margin-bottom: 0;
+        padding-bottom: 0;
+        border-bottom: none;
+    }
+
+.seccion-encabezado {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.seccion-numero {
+    display: block;
+    font-size: 10px;
+    color: #A68B64;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 7px;
+}
+
+.seccion-titulo {
     font-family: Georgia, "Times New Roman", serif;
+    font-size: 25px;
+    font-weight: normal;
     color: #493827;
-    font-size: 16px;
+    margin: 0 0 5px;
 }
 
 /* Controles */
+.arthea-reportes-index .col-form-label {
+    color: #80694B;
+    font-size: 13px;
+    padding-bottom: 7px;
+}
+
 .arthea-reportes-index .form-control,
 .arthea-reportes-index ::deep .form-control,
 .arthea-reportes-index ::deep .form-select,
 .arthea-reportes-index ::deep input[type="date"] {
     background-color: #FFFCF8;
-    border: 1px solid #D9CBB9;
-    border-radius: 6px;
+    border: 1px solid #D8C7AF;
+    border-radius: 4px;
     color: #493827;
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 15px;
+    font-size: 14px;
+    min-height: 39px;
 }
-
-    .arthea-reportes-index ::deep input[type="date"]::-webkit-calendar-picker-indicator {
-        cursor: pointer;
-        opacity: 0.75;
-        filter: sepia(60%) saturate(150%) hue-rotate(350deg) brightness(45%);
-    }
 
     .arthea-reportes-index .form-control:focus,
     .arthea-reportes-index ::deep .form-control:focus,
-    .arthea-reportes-index ::deep .form-select:focus,
-    .arthea-reportes-index ::deep input[type="date"]:focus {
-        border-color: #9C8060;
-        box-shadow: 0 0 0 0.2rem rgba(156, 128, 96, 0.15);
+    .arthea-reportes-index ::deep .form-select:focus {
+        border-color: #A68B64;
+        box-shadow: 0 0 0 3px rgba(166, 139, 100, 0.12);
+    }
+
+    .arthea-reportes-index ::deep input[type="date"]::-webkit-calendar-picker-indicator {
+        cursor: pointer;
+        opacity: 0.65;
+        filter: sepia(60%) saturate(120%) brightness(65%);
     }
 
 /* Botones */
 .arthea-reportes-index .btn-primary {
     background-color: #6F563B;
-    border-color: #6F563B;
-    color: #FFFFFF;
+    border: 1px solid #6F563B;
+    color: #FBF7F0;
+    border-radius: 4px;
+    min-height: 39px;
+    font-size: 14px;
     font-family: Georgia, "Times New Roman", serif;
+    transition: background-color 0.2s ease;
 }
 
     .arthea-reportes-index .btn-primary:hover {
         background-color: #493827;
         border-color: #493827;
-        color: #FFFFFF;
+        color: #FBF7F0;
     }
 
 .arthea-reportes-index .btn-outline-secondary {
-    color: #806B54;
-    border-color: #B9AA98;
-    background-color: #FFFCF8;
+    background-color: transparent;
+    border: 1px solid #B9A78E;
+    color: #80694B;
+    border-radius: 4px;
+    min-height: 39px;
+    font-size: 14px;
     font-family: Georgia, "Times New Roman", serif;
+    transition: background-color 0.2s ease;
 }
 
     .arthea-reportes-index .btn-outline-secondary:hover {
-        background-color: #806B54;
-        border-color: #806B54;
-        color: #FFFFFF;
+        background-color: #80694B;
+        border-color: #80694B;
+        color: #FBF7F0;
     }
 
-/* Tarjetas KPI */
-.kpi-card {
-    background-color: #FFFCF8;
-    border: 1px solid #E2D4C0;
-    border-radius: 7px;
-    padding: 16px 18px;
-    box-shadow: 0 3px 10px rgba(73, 56, 39, 0.06);
-    font-family: Georgia, "Times New Roman", serif;
-    height: 100%;
+/* Indicadores */
+.indicadores-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    column-gap: 26px;
+    row-gap: 22px;
+    margin: 15px 0 25px;
 }
 
-.kpi-etiqueta {
-    display: block;
-    font-size: 13px;
-    color: #80694B;
-    margin-bottom: 4px;
-}
-
-.kpi-valor {
-    font-size: 28px;
-    font-weight: normal;
-    color: #493827;
-    margin: 0 0 4px;
-    overflow-wrap: anywhere;
-}
-
-.kpi-detalle {
-    font-size: 13px;
-    color: #A68B64;
-    font-style: italic;
-}
-
-/* Paneles de gráficos */
-.grafico-panel {
-    background-color: #FFFCF8;
-    border: 1px solid #E2D4C0;
-    border-radius: 7px;
-    padding: 18px;
-    box-shadow: 0 3px 10px rgba(73, 56, 39, 0.06);
-    height: 100%;
+.indicador {
     min-width: 0;
-}
-
-.grafico-titulo {
-    font-family: Georgia, "Times New Roman", serif;
-    font-variant: small-caps;
-    font-size: 18px;
-    color: #493827;
-    padding-bottom: 10px;
-    margin-bottom: 14px;
-    border-bottom: 1px solid #EFE5D7;
-}
-
-.reportes-mensaje,
-.reportes-vacio {
-    text-align: center;
-    padding: 36px 16px;
-    color: #80694B;
-    font-family: Georgia, "Times New Roman", serif;
-}
-
-/* Panel de ganancias mensuales */
-.ganancias-panel {
-    background-color: #F7F1E8;
-    border: 1px solid #D8C7AF;
-    border-radius: 7px;
-    padding: 20px;
-    box-shadow: 0 4px 14px rgba(73, 56, 39, 0.07);
-    font-family: Georgia, "Times New Roman", serif;
-}
-
-.ganancias-encabezado {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 16px;
-    padding-bottom: 16px;
-    margin-bottom: 20px;
+    padding: 15px 0 17px;
     border-bottom: 1px solid #D8C7AF;
 }
 
-.ganancias-titulo {
-    font-family: Georgia, "Times New Roman", serif;
-    font-variant: small-caps;
-    font-weight: normal;
-    font-size: 23px;
-    letter-spacing: 0.5px;
-    color: #493827;
-    margin-bottom: 4px;
+.indicador-etiqueta {
+    display: block;
+    color: #80694B;
+    font-size: 13px;
+    line-height: 1.4;
+    margin-bottom: 9px;
 }
 
+.indicador h3 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: normal;
+    font-size: 32px;
+    line-height: 1.2;
+    color: #493827;
+    margin: 0 0 7px;
+    overflow-wrap: anywhere;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.indicador small {
+    display: block;
+    color: #A68B64;
+    font-size: 12px;
+    font-style: italic;
+    line-height: 1.5;
+}
+
+.indicador-estrella {
+    color: #A68B64;
+    font-size: 21px;
+}
+
+/* Contenedores de gráficos y clasificaciones */
+.grafico-bloque,
+.ranking-bloque {
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    padding: 24px;
+    background-color: #FFFCF8;
+    border: 1px solid #D8C7AF;
+    border-radius: 7px;
+    box-shadow: 0 3px 12px rgba(73, 56, 39, 0.045);
+    box-sizing: border-box;
+}
+
+/* Contenedores de gráficos */
+.grafico-bloque {
+    display: flex;
+    flex-direction: column;
+}
+
+.grafico-titulo {
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 18px;
+    font-weight: normal;
+    font-variant: small-caps;
+    letter-spacing: 0.2px;
+    padding-bottom: 13px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #E2D4C0;
+    line-height: 1.4;
+}
+
+/* Gráficos circulares */
+.grafico-circular {
+    text-align: center;
+}
+
+    .grafico-circular .grafico-titulo {
+        text-align: left;
+    }
+
+    .grafico-circular ::deep .apexcharts-canvas {
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .grafico-circular ::deep .apexcharts-pie-area {
+        stroke: #FFFCF8;
+        stroke-width: 2px;
+    }
+
+.grafico-resumen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin: 0 0 16px;
+}
+
+    .grafico-resumen strong {
+        color: #493827;
+        font-size: 25px;
+        font-weight: normal;
+        line-height: 1.3;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    .grafico-resumen > span {
+        color: #80694B;
+        font-size: 12px;
+        font-style: italic;
+    }
+
+.resumen-monetario strong {
+    font-size: clamp(20px, 2vw, 29px);
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Leyendas */
+.grafico-leyenda {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    font-size: 12px;
+    color: #80694B;
+}
+
+    .grafico-leyenda > span,
+    .distribucion-fila > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+.leyenda-punto {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    min-width: 8px;
+    border-radius: 50%;
+}
+
+.punto-marron {
+    background-color: #493827;
+}
+
+.punto-dorado {
+    background-color: #A68B64;
+}
+
+.distribucion-leyenda {
+    width: 100%;
+    max-width: 280px;
+    margin: 0 auto;
+    text-align: left;
+}
+
+.distribucion-fila {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 9px 0;
+    border-bottom: 1px solid #E2D4C0;
+    color: #80694B;
+    font-size: 13px;
+}
+
+    .distribucion-fila:last-child {
+        border-bottom: none;
+    }
+
+    .distribucion-fila strong {
+        color: #493827;
+        font-weight: normal;
+    }
+
+/* Personalización ApexCharts */
+.arthea-reportes-index ::deep .apexcharts-text,
+.arthea-reportes-index ::deep .apexcharts-legend-text {
+    font-family: Georgia, "Times New Roman", serif !important;
+}
+
+.arthea-reportes-index ::deep .apexcharts-gridline {
+    stroke: #E2D4C0;
+}
+
+.arthea-reportes-index ::deep .apexcharts-xaxis-label,
+.arthea-reportes-index ::deep .apexcharts-yaxis-label {
+    fill: #80694B;
+}
+
+.arthea-reportes-index ::deep .apexcharts-datalabel-value,
+.arthea-reportes-index ::deep .apexcharts-datalabel-label {
+    fill: #493827;
+}
+
+.grafico-bloque ::deep .apexcharts-canvas {
+    max-width: 100%;
+}
+
+/* Contenedores de clasificaciones */
+.ranking-bloque {
+    display: flex;
+    flex-direction: column;
+    min-height: 210px;
+}
+
+.ranking-fila {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 0;
+    border-bottom: 1px solid #E2D4C0;
+    min-height: 65px;
+}
+
+    .ranking-fila:last-child {
+        border-bottom: none;
+        padding-bottom: 5px;
+    }
+
+.ranking-posicion {
+    flex-shrink: 0;
+    width: 28px;
+    font-size: 18px;
+    font-weight: normal;
+    color: #A68B64;
+    font-variant-numeric: lining-nums;
+}
+
+.ranking-informacion {
+    flex: 1;
+    min-width: 0;
+}
+
+    .ranking-informacion strong {
+        display: block;
+        color: #493827;
+        font-size: 15px;
+        font-weight: normal;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .ranking-informacion small {
+        display: block;
+        color: #A68B64;
+        font-size: 11px;
+        font-style: italic;
+        margin-top: 4px;
+    }
+
+.ranking-puntuacion {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    color: #80694B;
+    font-size: 16px;
+    white-space: nowrap;
+}
+
+    .ranking-puntuacion i {
+        color: #A68B64;
+        font-size: 13px;
+    }
+
+.ranking-cantidad {
+    color: #493827;
+    font-size: 19px;
+    min-width: 25px;
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.ranking-importe {
+    color: #493827;
+    font-size: 13px;
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.ranking-barra {
+    width: 100%;
+    height: 4px;
+    margin-top: 9px;
+    background-color: #E8DDCD;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+    .ranking-barra > span {
+        display: block;
+        height: 100%;
+        background-color: #A68B64;
+        border-radius: 2px;
+    }
+
+/* Filtros económicos */
 .ganancias-filtros {
     display: flex;
     align-items: flex-end;
@@ -210,7 +481,7 @@
 }
 
     .ganancias-filtros > div:first-child {
-        min-width: 140px;
+        min-width: 145px;
     }
 
     .ganancias-filtros > div:nth-child(2) {
@@ -218,205 +489,334 @@
     }
 
     .ganancias-filtros .col-form-label {
-        font-size: 14px;
         padding-top: 0;
-        padding-bottom: 5px;
     }
 
-    .ganancias-filtros ::deep .form-select {
-        min-height: 38px;
-    }
-
-    .ganancias-filtros .btn {
-        min-height: 38px;
-        white-space: nowrap;
-    }
-
-.ganancias-panel .kpi-valor {
-    font-size: 25px;
-}
-
-/* Ganancias netas */
-.ganancias-total {
-    background-color: #493827;
-    background-image: radial-gradient(rgba(234, 219, 196, 0.045) 0.7px, transparent 0.7px);
-    background-size: 9px 9px;
-    border: 1px solid #A68B64;
-    border-radius: 7px;
-    padding: 24px 28px;
-    color: #FBF7F0;
-    display: flex;
+/* Resumen económico */
+.economia-resumen {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
     align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    box-shadow: 0 5px 14px rgba(73, 56, 39, 0.14);
+    gap: 30px;
+    background-color: #493827;
+    color: #FBF7F0;
+    border: 1px solid #80694B;
+    border-radius: 5px;
+    padding: 30px;
+    margin-bottom: 22px;
 }
 
-.ganancias-total-etiqueta {
+.economia-principal {
+    min-width: 0;
+}
+
+.economia-periodo {
+    display: block;
+    color: #C9A56C;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.8px;
+    margin-bottom: 20px;
+}
+
+.economia-etiqueta {
     display: block;
     color: #EADBC4;
-    font-size: 16px;
-    font-variant: small-caps;
-    letter-spacing: 0.6px;
-    margin-bottom: 6px;
+    font-size: 15px;
+    margin-bottom: 8px;
 }
 
-.ganancias-total h3 {
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 36px;
-    font-weight: normal;
+.economia-principal h2 {
     color: #FBF7F0;
-    margin-bottom: 4px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: normal;
+    font-size: clamp(28px, 3vw, 43px);
+    line-height: 1.2;
+    margin-bottom: 10px;
     overflow-wrap: anywhere;
+    font-variant-numeric: lining-nums tabular-nums;
 }
 
-.ganancias-total small {
+.economia-principal small {
+    display: block;
     color: #D8C7AF;
-    font-size: 13px;
+    font-size: 12px;
     font-style: italic;
-    text-transform: capitalize;
 }
 
-.ganancias-total > i {
-    font-size: 48px;
-    color: #C9A56C;
-    opacity: 0.85;
+.economia-secundario {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-left: 28px;
+    border-left: 1px solid rgba(216, 199, 175, 0.3);
+    min-width: 0;
 }
 
-/* Importes económicos */
+    .economia-secundario > div {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+        .economia-secundario > div + div {
+            padding-top: 17px;
+            border-top: 1px solid rgba(216, 199, 175, 0.25);
+        }
+
+    .economia-secundario span {
+        color: #D8C7AF;
+        font-size: 13px;
+    }
+
+    .economia-secundario strong {
+        color: #FBF7F0;
+        font-size: 23px;
+        font-weight: normal;
+        overflow-wrap: anywhere;
+    }
+
+/* Indicadores económicos */
+.indicadores-economicos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 20px;
+    margin-bottom: 28px;
+}
+
+    .indicadores-economicos .indicador h3 {
+        font-size: clamp(20px, 2vw, 27px);
+    }
+
 .importe-ingreso {
-    color: #3D5A3C !important;
+    color: #52664B !important;
 }
 
 .importe-cargo {
-    color: #9A5147 !important;
+    color: #995D50 !important;
 }
 
-/* Avisos económicos */
-.ganancias-aviso {
-    background-color: #F0E6D9;
-    border: 1px solid #D8C7AF;
-    border-left: 3px solid #A68B64;
-    border-radius: 5px;
-    padding: 12px 15px;
+/* Información económica histórica */
+.reportes-nota {
+    border-left: 2px solid #A68B64;
+    padding: 10px 15px;
+    margin: 15px 0 25px;
     color: #80694B;
-    font-family: Georgia, "Times New Roman", serif;
+    font-size: 12px;
+    line-height: 1.7;
+    font-style: italic;
+}
+
+/* Ausencia de datos */
+.reportes-vacio {
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    align-items: center;
+    min-height: 110px;
+    padding: 25px 12px;
+    text-align: center;
+    color: #A68B64;
     font-size: 13px;
-    line-height: 1.5;
+    font-style: italic;
+    line-height: 1.6;
 }
 
-    .ganancias-aviso i {
-        color: #A68B64;
-        margin-right: 5px;
-    }
+.grafico-sin-ganancias {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 320px;
+    gap: 12px;
+    padding: 30px 20px;
+    text-align: center;
+}
 
-/* Tabla de movimientos económicos */
-.ganancias-tabla {
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 14px;
+.sin-ganancias-linea {
+    width: 50px;
+    height: 1px;
+    background-color: #A68B64;
+    margin-bottom: 7px;
+}
+
+.grafico-sin-ganancias h3 {
     color: #493827;
-    --bs-table-color: #493827;
-    --bs-table-bg: transparent;
-    --bs-table-border-color: #E2D4C0;
-    --bs-table-hover-bg: #F7F1E8;
-    --bs-table-hover-color: #493827;
+    font-size: 35px;
+    font-weight: normal;
+    margin: 0;
 }
 
-    .ganancias-tabla thead th {
-        background-color: #F0E6D9;
-        color: #493827;
-        border-bottom: 1px solid #D8C7AF;
-        font-weight: normal;
-        font-variant: small-caps;
-        font-size: 15px;
-        padding: 12px;
-        white-space: nowrap;
-    }
+.grafico-sin-ganancias > span:not(.sin-ganancias-linea) {
+    color: #80694B;
+    font-size: 15px;
+}
 
-    .ganancias-tabla tbody td {
-        vertical-align: middle;
-        padding: 12px;
-        border-bottom: 1px solid #E8DCCC;
-    }
-
-        .ganancias-tabla tbody td:first-child,
-        .ganancias-tabla tbody td:nth-child(2),
-        .ganancias-tabla tbody td:last-child {
-            white-space: nowrap;
-        }
-
-        .ganancias-tabla tbody td:last-child {
-            font-weight: 600;
-        }
-
-    .ganancias-tabla tfoot td {
-        background-color: #F0E6D9;
-        border-top: 1px solid #D8C7AF;
-        color: #493827;
-        padding: 13px 12px;
-    }
+.grafico-sin-ganancias small {
+    color: #A68B64;
+    font-size: 12px;
+    font-style: italic;
+    max-width: 270px;
+    line-height: 1.6;
+}
 
 /* Footer */
-.arthea-reportes-index .card-footer {
-    background-color: #F0E6D9;
+.arthea-reportes-index .reportes-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    background-color: #F7F1E8;
     border-top: 1px solid #D8C7AF;
-    color: #493827;
-    font-family: Georgia, "Times New Roman", serif;
+    color: #80694B;
+    font-size: 12px;
+    font-style: italic;
+    padding: 16px 32px;
 }
 
 /* Diseño adaptable */
 @media (max-width: 992px) {
-    .ganancias-encabezado {
+    .arthea-reportes-index .card-body {
+        padding: 25px;
+    }
+
+    .arthea-reportes-index .reportes-encabezado {
+        padding: 24px 25px;
+    }
+
+    .indicadores-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        column-gap: 20px;
+    }
+
+    .grafico-bloque,
+    .ranking-bloque {
+        padding: 22px;
+    }
+
+    .economia-resumen {
+        padding: 25px;
+        gap: 20px;
+    }
+
+    .economia-secundario {
+        padding-left: 20px;
+    }
+
+    .seccion-encabezado {
         align-items: flex-start;
-    }
-
-    .ganancias-panel .kpi-valor {
-        font-size: 24px;
-    }
-
-    .ganancias-total h3 {
-        font-size: 32px;
     }
 }
 
-@media (max-width: 576px) {
-    .ganancias-panel {
-        padding: 14px;
+@media (max-width: 768px) {
+    .indicadores-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .ganancias-encabezado {
-        flex-direction: column;
+    .economia-resumen {
+        grid-template-columns: 1fr;
+    }
+
+    .economia-secundario {
+        border-left: none;
+        border-top: 1px solid rgba(216, 199, 175, 0.3);
+        padding-left: 0;
+        padding-top: 20px;
+    }
+
+        .economia-secundario strong {
+            font-size: 21px;
+        }
+
+    .grafico-bloque,
+    .ranking-bloque {
+        padding: 20px;
     }
 
     .ganancias-filtros {
         width: 100%;
     }
+}
 
-        .ganancias-filtros > div {
-            flex: 1;
-        }
-
-        .ganancias-filtros .btn {
-            width: 100%;
-        }
-
-    .ganancias-total {
-        padding: 20px;
+@media (max-width: 576px) {
+    .arthea-reportes-index .card-body {
+        padding: 18px;
     }
 
-        .ganancias-total h3 {
-            font-size: 27px;
-        }
-
-        .ganancias-total > i {
-            font-size: 32px;
-        }
-
-    .grafico-panel {
-        padding: 14px;
+    .arthea-reportes-index .reportes-encabezado {
+        padding: 20px 18px;
     }
 
-    .kpi-valor {
-        font-size: 24px;
+    .arthea-reportes-index .card-title {
+        font-size: 25px;
+    }
+
+    .seccion-titulo {
+        font-size: 22px;
+    }
+
+    .indicadores-grid {
+        gap: 15px;
+    }
+
+    .indicador h3 {
+        font-size: 27px;
+    }
+
+    .indicadores-economicos .indicador h3 {
+        font-size: 20px;
+    }
+
+    .indicador-etiqueta {
+        font-size: 12px;
+    }
+
+    .grafico-bloque,
+    .ranking-bloque {
+        padding: 16px;
+        border-radius: 5px;
+    }
+
+    .grafico-titulo {
+        font-size: 16px;
+        margin-bottom: 16px;
+    }
+
+    .economia-resumen {
+        padding: 22px;
+    }
+
+    .economia-principal h2 {
+        font-size: 30px;
+    }
+
+    .ganancias-filtros > div {
+        flex: 1;
+    }
+
+    .ganancias-filtros .btn {
+        width: 100%;
+    }
+
+    .ranking-fila {
+        gap: 10px;
+    }
+
+    .ranking-posicion {
+        width: 22px;
+        font-size: 16px;
+    }
+
+    .ranking-informacion strong {
+        font-size: 13px;
+    }
+
+    .ranking-importe {
+        font-size: 11px;
+    }
+
+    .arthea-reportes-index .reportes-footer {
+        padding: 15px 18px;
     }
 }

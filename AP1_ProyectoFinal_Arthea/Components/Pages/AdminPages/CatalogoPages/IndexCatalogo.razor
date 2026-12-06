@@ -9,6 +9,7 @@
 @inject PortafoliosService portafoliosService
 @inject CarritoService carritoService
 @inject PedidosService pedidosService
+@inject CalificacionesService calificacionesService
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 
@@ -114,6 +115,9 @@
                                 <div class="artista-informacion">
                                     <h5>@ObtenerNombre(artista)</h5>
                                     <p class="artista-disciplina">@artista.Disciplina</p>
+
+                                    @MostrarValoracion(PromediosArtistas, artista.ArtistaId, true)
+
                                     <button type="button" class="btn-detalles" @onclick="() => MostrarDetalles(artista)">Ver detalles <i class="bi bi-arrow-up-right"></i></button>
                                 </div>
                             </div>
@@ -142,13 +146,17 @@
                                     <h5>@obra.Titulo</h5>
                                     <p class="artista-disciplina">@obra.Categoria · @obra.Tecnica</p>
                                     <p class="servicio-artista">Por @ObtenerNombre(obra.Artista)</p>
+
+                                    @MostrarValoracion(PromediosObras, obra.ObraId, true)
+
                                     <p class="servicio-precio">@obra.Precio.ToString("C", CulturaRD)</p>
 
                                     <div class="catalogo-acciones">
                                         <button type="button" class="btn-detalles" @onclick="() => MostrarDetalles(obra)">Ver detalles <i class="bi bi-arrow-up-right"></i></button>
+
                                         @if (puedeAgregarAlCarrito)
                                         {
-                                            <button type="button" class="btn-carrito-icono" title="Agregar al carrito" aria-label="Agregar obra al carrito" @onclick="() => AgregarObra(obra)" disabled="@(obra.Estado != "Disponible" || obra.Cantidad <= 0 || agregandoCarrito)"><i class="bi bi-cart-plus"></i></button>
+                                            <button type="button" class="btn-carrito-icono" title="Agregar al carrito" aria-label="Agregar obra al carrito" @onclick="() => AgregarObra(obra)"><i class="bi bi-cart-plus"></i></button>
                                         }
                                     </div>
                                 </div>
@@ -177,6 +185,9 @@
                                     <h5>@portafolio.Titulo</h5>
                                     <p class="artista-disciplina">@portafolio.PortafoliosDetalle.Count obras</p>
                                     <p class="servicio-artista">Por @ObtenerNombre(portafolio.Artista)</p>
+
+                                    @MostrarValoracion(PromediosPortafolios, portafolio.PortafolioId, true)
+
                                     <button type="button" class="btn-detalles" @onclick="() => MostrarDetalles(portafolio)">Ver detalles <i class="bi bi-arrow-up-right"></i></button>
                                 </div>
                             </div>
@@ -205,13 +216,17 @@
                                     <h5>@servicio.Nombre</h5>
                                     <p class="artista-disciplina">@servicio.Categoria</p>
                                     <p class="servicio-artista">Por @ObtenerNombre(servicio.Artista)</p>
+
+                                    @MostrarValoracion(PromediosServicios, servicio.ServicioId, true)
+
                                     <p class="servicio-precio">@servicio.Precio.ToString("C", CulturaRD)</p>
 
                                     <div class="catalogo-acciones">
                                         <button type="button" class="btn-detalles" @onclick="() => MostrarDetalles(servicio)">Ver detalles <i class="bi bi-arrow-up-right"></i></button>
-                                        @if(puedeAgregarAlCarrito)
+
+                                        @if (puedeAgregarAlCarrito)
                                         {
-                                        <button type="button" class="btn-carrito-icono" title="Agregar al carrito" aria-label="Agregar servicio al carrito" @onclick="() => AbrirSolicitud(servicio)"><i class="bi bi-cart-plus"></i></button>
+                                            <button type="button" class="btn-carrito-icono" title="Agregar al carrito" aria-label="Agregar servicio al carrito" @onclick="() => AbrirSolicitud(servicio)"><i class="bi bi-cart-plus"></i></button>
                                         }
                                     </div>
                                 </div>
@@ -238,6 +253,9 @@
                     <div class="modal-informacion">
                         <h3>@ObtenerNombre(artistaSeleccionado)</h3>
                         <p class="modal-disciplina">@artistaSeleccionado.Disciplina</p>
+
+                        @MostrarValoracion(PromediosArtistas, artistaSeleccionado.ArtistaId)
+
                         <h5>Biografía</h5>
                         <p class="modal-biografia">@(string.IsNullOrWhiteSpace(artistaSeleccionado.Biografia) ? "Este artista todavía no ha agregado una biografía." : artistaSeleccionado.Biografia)</p>
                         <h5>Teléfono</h5>
@@ -262,6 +280,10 @@
                             {
                                 <img src="@ObtenerFoto(imagenesServicio[indiceImagen])" alt="Imagen @(indiceImagen + 1) de @servicioSeleccionado.Nombre" />
                             }
+                            else
+                            {
+                                <img src="@ObtenerFoto(null)" alt="Sin imagen" />
+                            }
 
                             @if (imagenesServicio.Count > 1)
                             {
@@ -273,6 +295,7 @@
                         @if (imagenesServicio.Count > 1)
                         {
                             <div class="galeria-contador">@(indiceImagen + 1) de @imagenesServicio.Count</div>
+
                             <div class="galeria-indicadores">
                                 @for (int i = 0; i < imagenesServicio.Count; i++)
                                 {
@@ -286,15 +309,19 @@
                     <div class="modal-informacion">
                         <h3>@servicioSeleccionado.Nombre</h3>
                         <p class="modal-disciplina">@servicioSeleccionado.Categoria</p>
+
+                        @MostrarValoracion(PromediosServicios, servicioSeleccionado.ServicioId)
+
                         <h5>Artista</h5>
                         <p class="servicio-modal-texto">@ObtenerNombre(servicioSeleccionado.Artista)</p>
                         <h5>Descripción</h5>
                         <p class="modal-biografia">@servicioSeleccionado.Descripcion</p>
                         <h5>Precio</h5>
                         <p class="servicio-modal-precio">@servicioSeleccionado.Precio.ToString("C", CulturaRD)</p>
-                        @if(puedeAgregarAlCarrito)
+
+                        @if (puedeAgregarAlCarrito)
                         {
-                        <button type="button" class="btn-carrito-modal" @onclick="() => AbrirSolicitud(servicioSeleccionado)"><i class="bi bi-cart-plus"></i> Agregar al carrito</button>
+                            <button type="button" class="btn-carrito-modal" @onclick="() => AbrirSolicitud(servicioSeleccionado)"><i class="bi bi-cart-plus"></i> Agregar al carrito</button>
                         }
                     </div>
                 </div>
@@ -319,6 +346,9 @@
                     <div class="modal-informacion">
                         <h3>@obraSeleccionada.Titulo</h3>
                         <p class="modal-disciplina">@obraSeleccionada.Categoria · @obraSeleccionada.Tecnica</p>
+
+                        @MostrarValoracion(PromediosObras, obraSeleccionada.ObraId)
+
                         <h5>Artista</h5>
                         <p class="servicio-modal-texto">@ObtenerNombre(obraSeleccionada.Artista)</p>
                         <h5>Descripción</h5>
@@ -327,9 +357,15 @@
                         <p class="servicio-modal-texto">@obraSeleccionada.Estado (@obraSeleccionada.Cantidad disponible(s))</p>
                         <h5>Precio</h5>
                         <p class="servicio-modal-precio">@obraSeleccionada.Precio.ToString("C", CulturaRD)</p>
-                        @if(puedeAgregarAlCarrito)
+
+                        @if (puedeAgregarAlCarrito)
                         {
-                        <button type="button" class="btn-carrito-modal" @onclick="() => AgregarObra(obraSeleccionada)" disabled="@(obraSeleccionada.Estado != "Disponible" || obraSeleccionada.Cantidad <= 0 || agregandoCarrito)"><i class="bi bi-cart-plus"></i> Agregar al carrito</button>
+                            <button type="button" class="btn-carrito-modal" @onclick="() => AgregarObra(obraSeleccionada)"><i class="bi bi-cart-plus"></i> Agregar al carrito</button>
+                        }
+
+                        @if (puedeCalificar)
+                        {
+                            @FormularioValoracion()
                         }
                     </div>
                 </div>
@@ -383,12 +419,20 @@
                     <div class="modal-informacion">
                         <h3>@portafolioSeleccionado.Titulo</h3>
                         <p class="modal-disciplina">@portafolioSeleccionado.PortafoliosDetalle.Count obras en colección</p>
+
+                        @MostrarValoracion(PromediosPortafolios, portafolioSeleccionado.PortafolioId)
+
                         <h5>Artista</h5>
                         <p class="servicio-modal-texto">@ObtenerNombre(portafolioSeleccionado.Artista)</p>
                         <h5>Descripción</h5>
                         <p class="modal-biografia">@portafolioSeleccionado.Descripcion</p>
                         <h5>Fecha de creación</h5>
                         <p class="servicio-modal-texto">@portafolioSeleccionado.FechaCreacion.ToString("dd/MM/yyyy")</p>
+
+                        @if (puedeCalificar)
+                        {
+                            @FormularioValoracion()
+                        }
                     </div>
                 </div>
             </div>
@@ -422,21 +466,45 @@
 
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" @onclick="CerrarModalAcceso">Cancelar</button>
+
                         @if (permitirLogin)
                         {
                             <button type="button" class="btn btn-primary" @onclick="IrAlLogin">Iniciar sesión</button>
                         }
                     </div>
-
                 </div>
             </div>
         </div>
     }
 </div>
 
+@* Modal de eliminación *@
+<div class="modal fade" id="eliminarModal" tabindex="-1" aria-labelledby="eliminarModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="eliminarModalLabel">Confirmar eliminación</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                ¿Está seguro que desea eliminar esta valoración?
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"> Cancelar</button>
+                <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="EliminarValoracion"> Eliminar</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public List<Artistas> ListaArtistas { get; set; } = new();
@@ -454,36 +522,52 @@
     private List<Obras> obrasDelPortafolio = new();
     private List<string> imagenesServicio = new();
 
+    private Dictionary<int, ResumenValoracion> PromediosArtistas = new();
+    private Dictionary<int, ResumenValoracion> PromediosObras = new();
+    private Dictionary<int, ResumenValoracion> PromediosPortafolios = new();
+    private Dictionary<int, ResumenValoracion> PromediosServicios = new();
+
     private string categoriaSeleccionada = "Artistas";
     private string? error;
     private bool agregandoCarrito;
     private bool cargando = true;
     private int indiceImagen;
-    private long versionImagen = DateTime.UtcNow.Ticks;
+    private long versionImagen = DateTime.Now.Ticks;
 
     private bool mostrarModalAcceso;
-    private bool animarModalAcceso = false;
+    private bool animarModalAcceso;
     private bool permitirLogin;
     private string tituloModalAcceso = string.Empty;
     private string mensajeModalAcceso = string.Empty;
-    private bool puedeAgregarAlCarrito = false;
+    private bool puedeAgregarAlCarrito;
+    private bool puedeCalificar;
+
+    private int calificacionId;
+    private int puntuacion;
+    private string comentario = string.Empty;
+    private bool guardandoValoracion;
+    private bool cargandoValoracion;
+    private long versionValoracion;
 
     private static readonly System.Globalization.CultureInfo CulturaRD = System.Globalization.CultureInfo.GetCultureInfo("es-DO");
 
     protected override async Task OnParametersSetAsync()
     {
         puedeAgregarAlCarrito = false;
+        puedeCalificar = false;
 
-        if (AuthenticationStateTask is null) 
+        if (AuthenticationStateTask is null)
             return;
 
         var autenticacion = await AuthenticationStateTask;
         var usuario = autenticacion.User;
 
-        puedeAgregarAlCarrito = usuario.Identity?.IsAuthenticated != true ||
-                                (usuario.IsInRole("Cliente") &&
-                                !usuario.IsInRole("Administrador") &&
-                                !usuario.IsInRole("Artista"));
+        puedeCalificar = usuario.Identity?.IsAuthenticated == true &&
+                         usuario.IsInRole("Cliente") &&
+                         !usuario.IsInRole("Administrador") &&
+                         !usuario.IsInRole("Artista");
+
+        puedeAgregarAlCarrito = usuario.Identity?.IsAuthenticated != true || puedeCalificar;
     }
 
     protected override async Task OnInitializedAsync()
@@ -572,7 +656,8 @@
                 else error = "Seleccione un filtro para realizar la búsqueda";
             }
 
-            versionImagen = DateTime.UtcNow.Ticks;
+            await CargarValoraciones();
+            versionImagen = DateTime.Now.Ticks;
         }
         catch
         {
@@ -612,9 +697,11 @@
                 ListaPortafolios = resultado.Value ?? new();
             }
 
+            await CargarValoraciones();
+
             Filtro = string.Empty;
             ValorFiltro = string.Empty;
-            versionImagen = DateTime.UtcNow.Ticks;
+            versionImagen = DateTime.Now.Ticks;
         }
         catch
         {
@@ -641,9 +728,11 @@
 
     private string ObtenerFoto(string? foto)
     {
-        if (string.IsNullOrWhiteSpace(foto)) return "/imagenes/artista-default.png";
+        if (string.IsNullOrWhiteSpace(foto))
+            return "/imagenes/artista-default.png";
 
         var ruta = foto.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || foto.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? foto : "/" + foto.TrimStart('/');
+
         return ruta + (ruta.Contains('?') ? "&" : "?") + "v=" + versionImagen;
     }
 
@@ -670,13 +759,15 @@
             .ToList();
     }
 
-    private void MostrarDetalles(Obras obra)
+    private async Task MostrarDetalles(Obras obra)
     {
         CerrarDetalles();
         obraSeleccionada = obra;
+
+        await CargarMiValoracion();
     }
 
-    private void MostrarDetalles(Portafolios portafolio)
+    private async Task MostrarDetalles(Portafolios portafolio)
     {
         CerrarDetalles();
         portafolioSeleccionado = portafolio;
@@ -686,6 +777,8 @@
             .Where(d => d.Obra is not null)
             .Select(d => d.Obra!)
             .ToList();
+
+        await CargarMiValoracion();
     }
 
     private void CerrarDetalles()
@@ -694,9 +787,17 @@
         servicioSeleccionado = null;
         obraSeleccionada = null;
         portafolioSeleccionado = null;
+
         imagenesServicio.Clear();
         obrasDelPortafolio.Clear();
+
         indiceImagen = 0;
+        versionValoracion++;
+
+        calificacionId = 0;
+        puntuacion = 0;
+        comentario = string.Empty;
+        cargandoValoracion = false;
     }
 
     private void ImagenAnterior()
@@ -759,7 +860,9 @@
 
     private async Task AbrirSolicitud(Servicios servicio)
     {
-        if (AuthenticationStateTask is null) return;
+        if (AuthenticationStateTask is null)
+            return;
+
         var autenticacion = await AuthenticationStateTask;
         var usuario = autenticacion.User;
 
@@ -772,6 +875,12 @@
         if (!usuario.IsInRole("Cliente") || usuario.IsInRole("Administrador") || usuario.IsInRole("Artista"))
         {
             MostrarModalAcceso(false, "Acceso restringido", "Solo los clientes pueden agregar servicios al carrito");
+            return;
+        }
+
+        if (!servicio.Estado)
+        {
+            toastService.ShowError("Este servicio no se encuentra disponible");
             return;
         }
 
@@ -791,13 +900,19 @@
 
     private async Task AgregarAlCarrito(PedidosDetalle detalle)
     {
-        if (agregandoCarrito) return;
+        if (agregandoCarrito)
+        {
+            toastService.ShowError("Ya se está procesando una solicitud");
+            return;
+        }
 
         agregandoCarrito = true;
 
         try
         {
-            if (AuthenticationStateTask is null) return;
+            if (AuthenticationStateTask is null)
+                return;
+
             var autenticacion = await AuthenticationStateTask;
             var usuario = autenticacion.User;
             var usuarioId = usuario.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -819,7 +934,7 @@
             var resultadoCarrito = await pedidosService.ObtenerOCrearCarrito(usuarioId);
             var pedido = resultadoCarrito.Value;
 
-            if (pedido == null)
+            if (pedido is null)
             {
                 toastService.ShowError("Debe completar su perfil de cliente para utilizar el carrito");
                 return;
@@ -828,7 +943,9 @@
             detalle.PedidoId = pedido.PedidoId;
 
             var cantidadAnterior = await carritoService.Cantidad(pedido.PedidoId);
+
             await carritoService.Guardar(detalle);
+
             var cantidadActual = await carritoService.Cantidad(pedido.PedidoId);
 
             if (cantidadActual <= cantidadAnterior)
@@ -849,16 +966,22 @@
             agregandoCarrito = false;
         }
     }
- 
+
     private async Task AgregarObra(Obras obra)
     {
-        if (agregandoCarrito) return;
+        if (agregandoCarrito)
+        {
+            toastService.ShowError("Ya se está procesando una solicitud");
+            return;
+        }
 
         agregandoCarrito = true;
 
         try
         {
-            if (AuthenticationStateTask is null) return;
+            if (AuthenticationStateTask is null)
+                return;
+
             var autenticacion = await AuthenticationStateTask;
             var usuario = autenticacion.User;
 
@@ -876,7 +999,6 @@
 
             if (obra.Estado != "Disponible" || obra.Cantidad <= 0)
             {
-                CerrarDetalles();
                 toastService.ShowError("Esta obra no se encuentra disponible");
                 return;
             }
@@ -892,9 +1014,8 @@
             var resultadoCarrito = await pedidosService.ObtenerOCrearCarrito(usuarioId);
             var pedido = resultadoCarrito.Value;
 
-            if (pedido == null)
+            if (pedido is null)
             {
-                CerrarDetalles();
                 toastService.ShowError("Debe completar su perfil de cliente para utilizar el carrito");
                 return;
             }
@@ -912,8 +1033,6 @@
 
             var resultado = await carritoService.Guardar(detalle);
 
-            CerrarDetalles();
-
             if (!resultado.IsSuccess)
             {
                 toastService.ShowError("No fue posible agregar la obra al carrito. Verifique su disponibilidad");
@@ -928,11 +1047,11 @@
                 return;
             }
 
+            CerrarDetalles();
             toastService.ShowSuccess("Obra agregada al carrito correctamente");
         }
         catch
         {
-            CerrarDetalles();
             toastService.ShowError("Ocurrió un error al agregar la obra al carrito");
         }
         finally
@@ -946,5 +1065,283 @@
         detalleSolicitud = null;
         servicioSolicitud = null;
         return Task.CompletedTask;
+    }
+
+    // Calificaciones
+
+    private async Task CargarValoraciones()
+    {
+        PromediosArtistas = await calificacionesService.ObtenerPromediosArtistas();
+        PromediosObras = await calificacionesService.ObtenerPromediosObras();
+        PromediosPortafolios = await calificacionesService.ObtenerPromediosPortafolios();
+        PromediosServicios = await calificacionesService.ObtenerPromediosServicios();
+    }
+
+    private RenderFragment MostrarValoracion(Dictionary<int, ResumenValoracion> promedios, int id, bool tarjeta = false)
+    {
+        var valoracion = promedios.GetValueOrDefault(id);
+
+        return @<div class="catalogo-valoracion">
+            @if (valoracion is not null && valoracion.Total > 0)
+            {
+                <span class="valoracion-estrellas" aria-hidden="true">
+                    @for (int i = 1; i <= (tarjeta ? 1 : 5); i++)
+                    {
+                        <i class="bi @(tarjeta || valoracion.Promedio >= i ? "bi-star-fill" : valoracion.Promedio >= i - 0.5 ? "bi-star-half" : "bi-star")"></i>
+                    }
+                </span>
+
+                <span class="valoracion-promedio">@valoracion.Promedio.ToString("N1")</span>
+                <span class="valoracion-cantidad">(@valoracion.Total)</span>
+            }
+            else
+            {
+                <span class="valoracion-estrellas">
+                    @for (int i = 1; i <= (tarjeta ? 1 : 5); i++)
+                    {
+                        <i class="bi bi-star"></i>
+                    }
+                </span>
+
+                <span class="valoracion-cantidad">Sin calificaciones</span>
+            }
+        </div>;
+    }
+
+    private RenderFragment FormularioValoracion()
+    {
+        return @<div class="catalogo-formulario-valoracion">
+            <h5>Tu valoración</h5>
+
+            <div class="valoracion-seleccion">
+                @for (int i = 1; i <= 5; i++)
+                {
+                    var estrella = i;
+
+                    <button type="button" class="valoracion-estrella @(puntuacion >= estrella ? "seleccionada" : "")" title="@($"{estrella} de 5 estrellas")" aria-label="@($"{estrella} de 5 estrellas")" aria-pressed="@(puntuacion == estrella ? "true" : "false")" @onclick="() => SeleccionarPuntuacion(estrella)">
+                        <i class="bi @(puntuacion >= estrella ? "bi-star-fill" : "bi-star")"></i>
+                    </button>
+                }
+            </div>
+
+            @if (puntuacion > 0)
+            {
+                <p class="valoracion-descripcion">@ObtenerDescripcionPuntuacion(puntuacion)</p>
+            }
+
+            <div class="valoracion-comentario">
+                <textarea class="form-control" rows="3" maxlength="500" placeholder="Escribe un comentario (opcional)" @bind="comentario" @bind:event="oninput"></textarea>
+                <span class="valoracion-contador">@comentario.Length/500</span>
+            </div>
+
+            <div class="valoracion-acciones">
+                <button type="button" class="btn-guardar-valoracion" @onclick="GuardarValoracion">
+                    <i class="bi bi-floppy"></i> @(calificacionId > 0 ? "Actualizar valoración" : "Guardar valoración")
+                </button>
+
+                @if (calificacionId > 0)
+                {
+                    <button type="button" class="btn-eliminar-valoracion" title="Eliminar valoración" data-bs-toggle="modal" data-bs-target="#eliminarModal"><i class="bi bi-trash"></i></button>
+                }
+            </div>
+        </div>;
+    }
+
+    private string ObtenerDescripcionPuntuacion(int valor)
+    {
+        return valor switch
+        {
+            1 => "Muy deficiente",
+            2 => "Deficiente",
+            3 => "Aceptable",
+            4 => "Muy buena",
+            5 => "Excelente",
+            _ => string.Empty
+        };
+    }
+
+    private void SeleccionarPuntuacion(int estrella)
+    {
+        if (guardandoValoracion || cargandoValoracion)
+        {
+            toastService.ShowError("Espere a que finalice la operación actual");
+            return;
+        }
+
+        if (estrella >= 1 && estrella <= 5)
+            puntuacion = estrella;
+    }
+
+    private async Task CargarMiValoracion()
+    {
+        if (!puedeCalificar)
+            return;
+
+        if (obraSeleccionada is null && portafolioSeleccionado is null)
+            return;
+
+        var version = versionValoracion;
+        var obraId = obraSeleccionada?.ObraId;
+        var portafolioId = portafolioSeleccionado?.PortafolioId;
+
+        cargandoValoracion = true;
+
+        try
+        {
+            var existente = await calificacionesService.ObtenerMiCalificacion(obraId: obraId, portafolioId: portafolioId);
+
+            if (version != versionValoracion)
+                return;
+
+            calificacionId = existente?.CalificacionId ?? 0;
+            puntuacion = existente?.Puntuacion ?? 0;
+            comentario = existente?.Comentario ?? string.Empty;
+        }
+        catch
+        {
+            toastService.ShowError("No fue posible cargar su valoración");
+        }
+        finally
+        {
+            if (version == versionValoracion)
+                cargandoValoracion = false;
+        }
+    }
+
+    private async Task GuardarValoracion()
+    {
+        if (guardandoValoracion || cargandoValoracion)
+        {
+            toastService.ShowError("Espere a que finalice la operación actual");
+            return;
+        }
+
+        if (!puedeCalificar)
+        {
+            toastService.ShowError("Solo los clientes pueden registrar valoraciones");
+            return;
+        }
+
+        if (obraSeleccionada is null && portafolioSeleccionado is null)
+        {
+            toastService.ShowError("Seleccione una obra o portafolio");
+            return;
+        }
+
+        if (puntuacion < 1 || puntuacion > 5)
+        {
+            toastService.ShowError("Seleccione una puntuación entre una y cinco estrellas");
+            return;
+        }
+
+        if (comentario.Length > 500)
+        {
+            toastService.ShowError("El comentario no puede superar los 500 caracteres");
+            return;
+        }
+
+        var version = versionValoracion;
+        var esActualizacion = calificacionId > 0;
+
+        var calificacion = new Calificaciones
+        {
+            ObraId = obraSeleccionada?.ObraId,
+            PortafolioId = portafolioSeleccionado?.PortafolioId,
+            Puntuacion = puntuacion,
+            Comentario = comentario.Trim()
+        };
+
+        guardandoValoracion = true;
+
+        try
+        {
+            var resultado = await calificacionesService.Guardar(calificacion);
+
+            if (!resultado.IsSuccess)
+            {
+                toastService.ShowError("No fue posible guardar la valoración");
+                return;
+            }
+
+            var existente = await calificacionesService.ObtenerMiCalificacion(obraId: calificacion.ObraId, portafolioId: calificacion.PortafolioId);
+
+            if (existente is null || existente.Puntuacion != calificacion.Puntuacion || (existente.Comentario ?? string.Empty) != calificacion.Comentario)
+            {
+                toastService.ShowError("No fue posible guardar la valoración");
+                return;
+            }
+
+            if (version == versionValoracion)
+            {
+                calificacionId = existente.CalificacionId;
+                puntuacion = existente.Puntuacion;
+                comentario = existente.Comentario ?? string.Empty;
+            }
+
+            toastService.ShowSuccess(esActualizacion ? "Valoración actualizada correctamente" : "Valoración registrada correctamente");
+
+            await CargarValoraciones();
+        }
+        catch
+        {
+            toastService.ShowError("No fue posible completar la operación de valoración");
+        }
+        finally
+        {
+            guardandoValoracion = false;
+        }
+    }
+
+    private async Task EliminarValoracion()
+    {
+        if (guardandoValoracion || cargandoValoracion)
+        {
+            toastService.ShowError("Espere a que finalice la operación actual");
+            return;
+        }
+
+        if (!puedeCalificar || calificacionId <= 0)
+        {
+            toastService.ShowError("No existe una valoración para eliminar");
+            return;
+        }
+
+        var version = versionValoracion;
+        var id = calificacionId;
+        var obraId = obraSeleccionada?.ObraId;
+        var portafolioId = portafolioSeleccionado?.PortafolioId;
+
+        guardandoValoracion = true;
+
+        try
+        {
+            var resultado = await calificacionesService.Eliminar(id);
+            var existente = await calificacionesService.ObtenerMiCalificacion(obraId: obraId, portafolioId: portafolioId);
+
+            if (!resultado.IsSuccess || existente is not null)
+            {
+                toastService.ShowError("No fue posible eliminar la valoración");
+                return;
+            }
+
+            if (version == versionValoracion)
+            {
+                calificacionId = 0;
+                puntuacion = 0;
+                comentario = string.Empty;
+            }
+
+            toastService.ShowSuccess("Valoración eliminada correctamente");
+
+            await CargarValoraciones();
+        }
+        catch
+        {
+            toastService.ShowError("Ocurrió un error al eliminar la valoración");
+        }
+        finally
+        {
+            guardandoValoracion = false;
+        }
     }
 }

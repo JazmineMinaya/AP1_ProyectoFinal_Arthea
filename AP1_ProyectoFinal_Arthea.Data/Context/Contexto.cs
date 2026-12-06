@@ -108,6 +108,33 @@ public class Contexto : IdentityDbContext<Usuarios>
             .HasForeignKey(c => c.ArtistaId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        modelBuilder.Entity<Calificaciones>()
+            .HasIndex(c => new { c.ClienteId, c.ObraId })
+            .HasFilter("[ObraId] IS NOT NULL")
+            .IsUnique();
+
+        modelBuilder.Entity<Calificaciones>()
+            .HasIndex(c => new { c.ClienteId, c.PortafolioId })
+            .HasFilter("[PortafolioId] IS NOT NULL")
+            .IsUnique();
+
+        modelBuilder.Entity<Calificaciones>()
+            .HasIndex(c => new { c.ClienteId, c.ServicioId, c.PedidoId })
+            .HasFilter("[ServicioId] IS NOT NULL AND [PedidoId] IS NOT NULL")
+            .IsUnique();
+
+        modelBuilder.Entity<Calificaciones>()
+            .ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Calificaciones_Puntuacion", "[Puntuacion] BETWEEN 1 AND 5");
+
+                t.HasCheckConstraint("CK_Calificaciones_Tipo",
+                    "([ObraId] IS NOT NULL AND [PortafolioId] IS NULL AND [ServicioId] IS NULL AND [PedidoId] IS NULL) OR " +
+                    "([ObraId] IS NULL AND [PortafolioId] IS NOT NULL AND [ServicioId] IS NULL AND [PedidoId] IS NULL) OR " +
+                    "([ObraId] IS NULL AND [PortafolioId] IS NULL AND [ServicioId] IS NOT NULL AND [PedidoId] IS NOT NULL) OR " +
+                    "([ObraId] IS NULL AND [PortafolioId] IS NULL AND [ServicioId] IS NULL AND [PedidoId] IS NOT NULL)");
+            });
+
         // Reembolsos
         modelBuilder.Entity<Reembolsos>()
             .HasOne(r => r.Pedido)

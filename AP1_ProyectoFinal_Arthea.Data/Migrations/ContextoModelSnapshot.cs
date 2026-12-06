@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205224016_AgregarComisionesYDistribucionReembolsos";
+    public override string LastMigrationId => "20261206010656_AgregarRestriccionesCalificaciones";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -122,8 +122,6 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ArtistaId");
 
-                b.HasIndex("ClienteId");
-
                 b.HasIndex("ObraId");
 
                 b.HasIndex("PedidoId");
@@ -132,7 +130,24 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ServicioId");
 
-                b.ToTable("Calificaciones");
+                b.HasIndex("ClienteId", "ObraId")
+                    .IsUnique()
+                    .HasFilter("[ObraId] IS NOT NULL");
+
+                b.HasIndex("ClienteId", "PortafolioId")
+                    .IsUnique()
+                    .HasFilter("[PortafolioId] IS NOT NULL");
+
+                b.HasIndex("ClienteId", "ServicioId", "PedidoId")
+                    .IsUnique()
+                    .HasFilter("[ServicioId] IS NOT NULL AND [PedidoId] IS NOT NULL");
+
+                b.ToTable("Calificaciones", t =>
+                    {
+                        t.HasCheckConstraint("CK_Calificaciones_Puntuacion", "[Puntuacion] BETWEEN 1 AND 5");
+
+                        t.HasCheckConstraint("CK_Calificaciones_Tipo", "([ObraId] IS NOT NULL AND [PortafolioId] IS NULL AND [ServicioId] IS NULL AND [PedidoId] IS NULL) OR ([ObraId] IS NULL AND [PortafolioId] IS NOT NULL AND [ServicioId] IS NULL AND [PedidoId] IS NULL) OR ([ObraId] IS NULL AND [PortafolioId] IS NULL AND [ServicioId] IS NOT NULL AND [PedidoId] IS NOT NULL) OR ([ObraId] IS NULL AND [PortafolioId] IS NULL AND [ServicioId] IS NULL AND [PedidoId] IS NOT NULL)");
+                    });
             });
 
         modelBuilder.Entity("AP1_ProyectoFinal_Arthea.Models.Clientes", b =>
