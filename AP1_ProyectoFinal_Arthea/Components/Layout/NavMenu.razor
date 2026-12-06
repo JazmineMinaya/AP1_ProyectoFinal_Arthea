@@ -161,10 +161,10 @@
     private string? menuAbierto;
 
     [PersistentState]
-    public string NombreUsuario { get; set; } = string.Empty;
+    public string? NombreUsuario { get; set; }
 
     [PersistentState]
-    public string FotoUsuario { get; set; } = "/imagenes/usuario.jpeg";
+    public string? FotoUsuario { get; set; }
 
     [PersistentState]
     public string? ultimoUsuarioId { get; set; }
