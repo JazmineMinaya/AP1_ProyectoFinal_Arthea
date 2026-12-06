@@ -151,6 +151,21 @@
                     <label class="form-label"><strong>Precio (RD$)</strong></label>
                     <InputNumber class="form-control" @bind-Value="Servicio.Precio" min="0.01" step="0.01" />
                     <ValidationMessage For="@(() => Servicio.Precio)" />
+
+                    @if (Servicio.Precio > 0)
+                    {
+                        <div class="comision-arthea mt-2">
+                            <div class="comision-fila">
+                                <span>Comisión de Arthea (10%)</span>
+                                <strong>RD$ @CalcularComision().ToString("N2")</strong>
+                            </div>
+
+                            <div class="comision-fila comision-total">
+                                <span>Ingreso estimado</span>
+                                <strong>RD$ @CalcularIngreso().ToString("N2")</strong>
+                            </div>
+                        </div>
+                    }
                 </div>
 
                 @* Estado *@
@@ -396,5 +411,15 @@
     private void OnCategoriaChanged()
     {
         Servicio.Tecnica = string.Empty;
+    }
+
+    private decimal CalcularComision()
+    {
+        return Math.Round(Convert.ToDecimal(Servicio.Precio) * 0.10m, 2, MidpointRounding.AwayFromZero);
+    }
+
+    private decimal CalcularIngreso()
+    {
+        return Math.Round(Convert.ToDecimal(Servicio.Precio), 2, MidpointRounding.AwayFromZero) - CalcularComision();
     }
 }

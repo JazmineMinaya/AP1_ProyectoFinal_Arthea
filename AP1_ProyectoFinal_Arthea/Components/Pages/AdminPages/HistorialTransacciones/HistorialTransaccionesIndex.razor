@@ -81,6 +81,12 @@
 
                     <PropertyColumn Property="p => p.Total" Title="Total" Format="N2" Sortable="true" />
 
+                    <PropertyColumn Property="p => p.MontoReembolsado" Title="Reembolsado" Format="N2" Sortable="true" />
+
+                    <TemplateColumn Title="Total neto">
+                        @ObtenerTotalNeto(context).ToString("N2")
+                    </TemplateColumn>
+
                     <TemplateColumn Title="Estado" Sortable="true" SortBy="GridSort<Pedidos>.ByAscending(p => p.Estado)">
                         <span class="historial-estado @ClaseEstado(context.Estado)">@NombreEstado(context.Estado)</span>
                     </TemplateColumn>
@@ -100,8 +106,8 @@
 
         @* Footer *@
         <div class="card-footer d-flex justify-content-between align-items-center">
-            <label><strong>Cantidad: </strong> @ListaHistorial.Count</label>
-            <label><strong>Total pagado: </strong> @(ListaHistorial.Where(p => p.Estado == "Completado" && p.EstadoPago == "Pagado").Sum(p => p.Total).ToString("N2"))</label>
+            <label><strong>Total reembolsado: </strong> @ListaHistorial.Sum(p => p.MontoReembolsado).ToString("N2")</label>
+            <label><strong>Total neto pagado: </strong> @ListaHistorial.Sum(p => ObtenerTotalNeto(p)).ToString("N2")</label>
         </div>
     </div>
 </div>
@@ -236,6 +242,14 @@
 
         if (pedidoSeleccionado == null)
             toastService.ShowError("No fue posible cargar la transacción.");
+    }
+
+    private decimal ObtenerTotalNeto(Pedidos pedido)
+    {
+        if (pedido.EstadoPago != "Pagado" && pedido.EstadoPago != "Reembolsado")
+            return 0m;
+
+        return Math.Round(Convert.ToDecimal(pedido.Total) - Convert.ToDecimal(pedido.MontoReembolsado), 2, MidpointRounding.AwayFromZero);
     }
 
     private void CerrarModal() => pedidoSeleccionado = null;

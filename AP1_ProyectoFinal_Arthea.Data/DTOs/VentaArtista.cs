@@ -11,6 +11,12 @@ public class VentaArtista
     public int Cantidad { get; set; }
     public decimal Precio { get; set; }
     public decimal Subtotal { get; set; }
+    public decimal? PorcentajeComision { get; set; }
+    public decimal? MontoComision { get; set; }
+    public decimal? IngresoArtista { get; set; }
+    public decimal MontoReembolsado { get; set; }
+    public decimal CargoReembolso { get; set; }
+    public decimal? IngresoNeto { get; set; }
     public string Estado { get; set; } = string.Empty;
     public string EstadoPedido { get; set; } = string.Empty;
     public string EstadoPago { get; set; } = string.Empty;

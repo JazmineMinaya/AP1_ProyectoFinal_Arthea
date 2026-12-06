@@ -642,4 +642,8 @@
     .entrega-articulo {
         padding: 14px;
     }
+
+    .ventas-economia-fila .ventas-cargo {
+        color: #A65D50;
+    }
 }

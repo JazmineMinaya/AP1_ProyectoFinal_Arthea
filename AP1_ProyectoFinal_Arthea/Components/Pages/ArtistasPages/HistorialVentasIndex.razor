@@ -68,6 +68,7 @@
                             <InputSelect class="form-select" @bind-Value="ValorFiltro">
                                 <option value="">Elija una opción</option>
                                 <option value="Pagado">Pagado</option>
+                                <option value="ReembolsadoParcialmente">Reembolsado parcialmente</option>
                                 <option value="Reembolsado">Reembolsado</option>
                             </InputSelect>
                         }
@@ -112,11 +113,21 @@
 
                     <PropertyColumn Property="v => v.Subtotal" Title="Importe" Format="N2" Sortable="true" />
 
+                    <PropertyColumn Property="v => v.MontoComision" Title="Comisión" Format="N2" Sortable="true" />
+
+                    <PropertyColumn Property="v => v.CargoReembolso" Title="Cargo" Format="N2" Sortable="true" />
+
+                    <TemplateColumn Title="Ingreso neto" Sortable="true" SortBy="GridSort<VentaArtista>.ByAscending(v => v.IngresoNeto)">
+                        @(context.IngresoNeto?.ToString("N2") ?? "No disponible")
+                    </TemplateColumn>
+
                     <TemplateColumn Title="Estado" Sortable="true" SortBy="GridSort<VentaArtista>.ByAscending(v => v.Estado)">
                         @NombreEstado(context.Estado)
                     </TemplateColumn>
 
-                    <PropertyColumn Property="v => v.EstadoPago" Title="Estado de Pago" Sortable="true" />
+                    <TemplateColumn Title="Estado de Pago" Sortable="true" SortBy="GridSort<VentaArtista>.ByAscending(v => v.EstadoPago)">
+                        @NombreEstado(context.EstadoPago)
+                    </TemplateColumn>
 
                     <TemplateColumn Title="Opciones" Align="Align.Center">
                         <button type="button" class="btn btn-outline-primary bi bi-eye" title="Visualizar venta" @onclick="() => Visualizar(context.DetalleId)"></button>
@@ -138,7 +149,8 @@
         @* Footer *@
         <div class="card-footer d-flex justify-content-between align-items-center">
             <label><strong>Cantidad: </strong> @ListaHistorial.Count</label>
-            <label><strong>Total pagado: </strong> @(ListaHistorial.Where(v => v.EstadoPago == "Pagado" && v.Estado == "Completado").Sum(v => v.Subtotal).ToString("N2"))</label>
+            <label><strong>Total cargos: </strong> @ListaHistorial.Sum(v => v.CargoReembolso).ToString("N2")</label>
+            <label><strong>Ingreso neto registrado: </strong> @ListaHistorial.Sum(v => v.IngresoNeto ?? 0m).ToString("N2")</label>
         </div>
     </div>
 </div>
@@ -187,7 +199,7 @@
                             <div class="ventas-dato">
                                 <span class="ventas-etiqueta">Estado del pago</span>
                                 <span class="ventas-valor">
-                                    <span class="ventas-estado @ClaseEstadoPago(ventaSeleccionada.EstadoPago)">@ventaSeleccionada.EstadoPago</span>
+                                    <span class="ventas-estado @ClaseEstadoPago(ventaSeleccionada.EstadoPago)">@NombreEstado(ventaSeleccionada.EstadoPago)</span>
                                 </span>
                             </div>
 
@@ -329,25 +341,60 @@
                         <div class="ventas-seccion-titulo"><i class="bi bi-cash-coin"></i> Información económica</div>
 
                         <div class="ventas-economia">
+
                             <div class="ventas-economia-fila">
                                 <span>Importe original de la venta</span>
                                 <strong>@ventaSeleccionada.Subtotal.ToString("C", CulturaRD)</strong>
                             </div>
 
-                            @if (ventaSeleccionada.EstadoPago == "Pagado")
+                            @if (ventaSeleccionada.IngresoNeto.HasValue)
+                            {
+                                <div class="ventas-economia-fila">
+                                    <span>Comisión de Arthea (@ventaSeleccionada.PorcentajeComision?.ToString("0.##")%)</span>
+                                    <strong>@ventaSeleccionada.MontoComision?.ToString("C", CulturaRD)</strong>
+                                </div>
+
+                                <div class="ventas-economia-fila">
+                                    <span>Ingreso original del artista</span>
+                                    <strong>@ventaSeleccionada.IngresoArtista?.ToString("C", CulturaRD)</strong>
+                                </div>
+                            }
+
+                            @if (ventaSeleccionada.MontoReembolsado > 0)
+                            {
+                                <div class="ventas-economia-fila">
+                                    <span>Reembolso al cliente</span>
+                                    <strong>@ventaSeleccionada.MontoReembolsado.ToString("C", CulturaRD)</strong>
+                                </div>
+
+                                <div class="ventas-economia-fila">
+                                    <span>Cargo por reembolso</span>
+                                    <strong class="ventas-cargo">- @ventaSeleccionada.CargoReembolso.ToString("C", CulturaRD)</strong>
+                                </div>
+                            }
+
+                            @if (ventaSeleccionada.IngresoNeto.HasValue)
                             {
                                 <div class="ventas-economia-total">
-                                    <span>Importe pagado</span>
-                                    <strong>@ventaSeleccionada.Subtotal.ToString("C", CulturaRD)</strong>
+                                    <span>Ingreso neto del artista</span>
+                                    <strong>@ventaSeleccionada.IngresoNeto.Value.ToString("C", CulturaRD)</strong>
                                 </div>
                             }
                         </div>
 
-                        @if (ventaSeleccionada.EstadoPago == "Reembolsado")
+                        @if (!ventaSeleccionada.IngresoNeto.HasValue)
+                        {
+                            <div class="ventas-aviso mt-3">
+                                <i class="bi bi-info-circle"></i>
+                                <span>Esta venta fue registrada sin información de comisión. El ingreso neto no se encuentra disponible.</span>
+                            </div>
+                        }
+
+                        @if (ventaSeleccionada.MontoReembolsado > 0)
                         {
                             <div class="ventas-reembolso">
                                 <div class="ventas-reembolso-titulo"><i class="bi bi-arrow-counterclockwise"></i> Información de reembolso</div>
-                                <p>El pedido asociado a esta venta ha sido reembolsado. El importe no se incluye en el total pagado del historial.</p>
+                                <p>Se ha registrado un reembolso asociado a este artículo. Los cargos correspondientes se reflejan en la información económica de la venta.</p>
                             </div>
                         }
                     </div>
@@ -404,14 +451,7 @@
             return;
         }
 
-        var resultado = await historialService.GetVentasArtista(usuarioId);
-
-        VentasArtista = resultado
-            .Where(v => v.Estado == "Completado" ||
-                        v.Estado == "Cancelado" ||
-                        v.Estado == "Reembolsado" ||
-                        v.EstadoPago == "Reembolsado")
-            .ToList();
+        VentasArtista = await historialService.GetVentasArtista(usuarioId);
 
         AplicarFiltros();
     }
@@ -526,16 +566,21 @@
 
     private void CerrarModal() => ventaSeleccionada = null;
 
-    private string NombreEstado(string estado) => estado switch
+    private string NombreEstado(string estado)
     {
-        "Pendiente" => "Pendiente",
-        "PendientePago" => "Pendiente de pago",
-        "Aprobado" => "Aprobado",
-        "EnProceso" => "En proceso",
-        "Entregado" => "Entregado",
-        "Completado" => "Completado",
-        _ => estado
-    };
+        return estado switch
+        {
+            "Pendiente" => "Pendiente",
+            "PendientePago" => "Pendiente de pago",
+            "Aprobado" => "Aprobado",
+            "EnProceso" => "En proceso",
+            "Entregado" => "Entregado",
+            "Completado" => "Completado",
+            "ReembolsadoParcialmente" => "Reembolsado parcialmente",
+            "Reembolsado" => "Reembolsado",
+            _ => estado
+        };
+    }
 
     private string ClaseEstado(string estado) => estado switch
     {
@@ -546,11 +591,14 @@
         _ => "pendiente"
     };
 
-    private string ClaseEstadoPago(string estado) => estado switch
+    private string ClaseEstadoPago(string estado)
     {
-        "Pagado" => "pagado",
-        "Reembolsado" => "reembolsado",
-        "Cancelado" => "cancelado",
-        _ => "pendiente"
-    };
+        return estado switch
+        {
+            "Pagado" => "pagado",
+            "Reembolsado" or "ReembolsadoParcialmente" => "reembolsado",
+            "Cancelado" => "cancelado",
+            _ => "pendiente"
+        };
+    }
 }

@@ -46,9 +46,9 @@ public class FacturasService(
             .FirstOrDefaultAsync(f => f.FacturaId == facturaId);
     }
 
-    public Task<Result> Eliminar(int facturaId)
+    public async Task<Result> Eliminar(int facturaId)
     {
-        throw new NotImplementedException();
+        return await Task.FromResult(Result.Success(false));
     }
 
     public async Task<Result<List<Facturas>>> GetList(Expression<Func<Facturas, bool>> criterio)

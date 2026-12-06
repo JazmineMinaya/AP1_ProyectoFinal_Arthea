@@ -2,6 +2,8 @@
 
 @using AP1_ProyectoFinal_Arthea.Data.DTOs
 
+@inject ReembolsosService reembolsosService
+
 @if (Pedido is not null || Ventas.Any())
 {
     <div class="modal show d-block historial-modal-animado" id="visualizarHistorialModal" tabindex="-1" aria-labelledby="visualizarHistorialModalLabel" aria-modal="true" role="dialog">
@@ -42,7 +44,7 @@
 
                             <div class="historial-dato">
                                 <span class="historial-etiqueta">Estado del pago</span>
-                                <span class="historial-valor">@EstadoPago</span>
+                                <span class="historial-valor">@NombreEstado(EstadoPago)</span>
                             </div>
 
                             @if (FechaPago.HasValue)
@@ -208,7 +210,7 @@
 
                                         <div class="historial-dato">
                                             <span class="historial-etiqueta">Estado de factura</span>
-                                            <span class="historial-valor">@Pedido.Factura.Estado</span>
+                                            <span class="historial-valor">@NombreEstado(Pedido.Factura.Estado)</span>
                                         </div>
                                     </div>
 
@@ -234,41 +236,85 @@
                         <div class="historial-seccion-titulo"><i class="bi bi-cash-coin"></i> Información económica</div>
 
                         <div class="historial-economia">
+
                             <div class="historial-dato">
                                 <span class="historial-etiqueta">Importe original</span>
                                 <span class="historial-valor">@Total.ToString("C", CulturaRD)</span>
                             </div>
 
-                            @if (EstadoPago == "Pagado")
+                            @if (EstadoPago == "Pagado" || EstadoPago == "Reembolsado" || EstadoPago == "ReembolsadoParcialmente")
                             {
+                                <div class="historial-dato">
+                                    <span class="historial-etiqueta">Importe pagado originalmente</span>
+                                    <span class="historial-valor">@Total.ToString("C", CulturaRD)</span>
+                                </div>
+
+                                @if (MontoReembolsado > 0)
+                                {
+                                    <div class="historial-dato">
+                                        <span class="historial-etiqueta">Importe reembolsado</span>
+                                        <span class="historial-valor historial-cargo">- @MontoReembolsado.ToString("C", CulturaRD)</span>
+                                    </div>
+                                }
+
                                 <div class="historial-economia-total">
-                                    <span>Importe pagado</span>
-                                    <strong>@Total.ToString("C", CulturaRD)</strong>
+                                    <span>Importe neto pagado</span>
+                                    <strong>@TotalNeto.ToString("C", CulturaRD)</strong>
                                 </div>
                             }
                         </div>
                     </div>
 
-                    @* Información de reembolso *@
-                    @if (EstadoPago == "Reembolsado")
+                    @* Comisión de Arthea *@
+                    @if (EsAdministrador && !EsArtista && (EstadoPago == "Pagado" || EstadoPago == "Reembolsado"))
                     {
                         <div class="historial-seccion">
-                            <div class="historial-seccion-titulo"><i class="bi bi-arrow-counterclockwise"></i> Información de reembolso</div>
+                            <div class="historial-seccion-titulo"><i class="bi bi-percent"></i> Comisión de Arthea</div>
 
-                            @if (!EsArtista && Pedido is not null)
+                            @if (ComisionNeta.HasValue)
                             {
-                                <div class="historial-reembolso">
-                                    <span>Monto reembolsado</span>
-                                    <strong>@Pedido.MontoReembolsado.ToString("C", CulturaRD)</strong>
+                                <div class="historial-economia">
+                                    <div class="historial-dato">
+                                        <span class="historial-etiqueta">Comisión original</span>
+                                        <span class="historial-valor">@ComisionOriginal?.ToString("C", CulturaRD)</span>
+                                    </div>
+
+                                    <div class="historial-dato">
+                                        <span class="historial-etiqueta">Comisión devuelta</span>
+                                        <span class="historial-valor historial-cargo">- @ComisionDevuelta?.ToString("C", CulturaRD)</span>
+                                    </div>
+
+                                    <div class="historial-economia-total">
+                                        <span>Comisión neta</span>
+                                        <strong>@ComisionNeta.Value.ToString("C", CulturaRD)</strong>
+                                    </div>
                                 </div>
                             }
                             else
                             {
                                 <div class="historial-aviso">
                                     <i class="bi bi-info-circle"></i>
-                                    <span>El pedido asociado a esta venta ha sido reembolsado. El importe no se incluye en el total pagado del historial.</span>
+                                    <span>No se encuentra disponible toda la información económica de este pedido.</span>
                                 </div>
                             }
+                        </div>
+                    }
+
+                    @* Información de reembolso *@
+                    @if (MontoReembolsado > 0)
+                    {
+                        <div class="historial-seccion">
+                            <div class="historial-seccion-titulo"><i class="bi bi-arrow-counterclockwise"></i> Información de reembolso</div>
+
+                            <div class="historial-reembolso">
+                                <span>@(MontoReembolsado >= Total ? "Reembolso total" : "Reembolso parcial")</span>
+                                <strong>@MontoReembolsado.ToString("C", CulturaRD)</strong>
+                            </div>
+
+                            <div class="historial-aviso mt-3">
+                                <i class="bi bi-info-circle"></i>
+                                <span>El importe reembolsado ha sido descontado del total neto pagado.</span>
+                            </div>
                         </div>
                     }
 
@@ -309,11 +355,22 @@
     private string EstadoPago { get; set; } = string.Empty;
     private DateTime? FechaPago { get; set; }
     private decimal Total { get; set; }
+    private decimal MontoReembolsado { get; set; }
+    private decimal TotalNeto { get; set; }
+    private decimal? ComisionOriginal { get; set; }
+    private decimal? ComisionDevuelta { get; set; }
+    private decimal? ComisionNeta { get; set; }
     private List<ArticuloHistorial> Articulos { get; set; } = new();
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         Articulos = new();
+
+        MontoReembolsado = 0m;
+        TotalNeto = 0m;
+        ComisionOriginal = null;
+        ComisionDevuelta = null;
+        ComisionNeta = null;
 
         if (EsArtista)
         {
@@ -328,6 +385,8 @@
             EstadoPago = venta.EstadoPago;
             FechaPago = venta.FechaPago;
             Total = Ventas.Sum(v => v.Subtotal);
+            MontoReembolsado = Ventas.Sum(v => v.MontoReembolsado);
+            TotalNeto = Total - MontoReembolsado;
 
             Articulos = Ventas.OrderBy(v => v.DetalleId)
                 .Select(v => new ArticuloHistorial
@@ -354,6 +413,36 @@
             EstadoPago = Pedido.EstadoPago;
             FechaPago = Pedido.FechaPago;
             Total = Convert.ToDecimal(Pedido.Total);
+
+            MontoReembolsado = Convert.ToDecimal(Pedido.MontoReembolsado);
+
+            TotalNeto = EstadoPago == "Pagado" || EstadoPago == "Reembolsado"
+                ? Math.Round(Total - MontoReembolsado, 2, MidpointRounding.AwayFromZero)
+                : 0m;
+
+            if (EsAdministrador && (EstadoPago == "Pagado" || EstadoPago == "Reembolsado"))
+            {
+                var detallesPagados = Pedido.PedidosDetalle
+                    .Where(d => d.Estado != "Rechazado" && d.Estado != "Vencido" && d.Estado != "Pendiente")
+                    .ToList();
+
+                if (detallesPagados.Any() && detallesPagados.All(d => d.MontoComision.HasValue))
+                {
+                    ComisionOriginal = detallesPagados.Sum(d => d.MontoComision!.Value);
+
+                    var resultado = await reembolsosService.GetList(r => r.PedidoId == Pedido.PedidoId && r.Estado == "Reembolsado" && r.FechaReembolso != null);
+
+                    if (resultado.Value != null)
+                    {
+                        ComisionDevuelta = resultado.Value
+                            .SelectMany(r => r.ReembolsosDetalle)
+                            .Where(d => d.Estado == "Reembolsado")
+                            .Sum(d => d.MontoReembolsoArthea);
+
+                        ComisionNeta = ComisionOriginal - ComisionDevuelta;
+                    }
+                }
+            }
 
             Articulos = Pedido.PedidosDetalle.OrderBy(d => d.DetalleId)
                 .Select(d => new ArticuloHistorial
@@ -399,6 +488,8 @@
         {
             "PendientePago" => "Pendiente de pago",
             "EnProceso" => "En proceso",
+            "ReembolsadoParcialmente" => "Reembolsado parcialmente",
+            "ReembolsadaParcialmente" => "Reembolsada parcialmente",
             _ => estado
         };
     }
