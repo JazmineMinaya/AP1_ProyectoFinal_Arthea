@@ -24,6 +24,15 @@ public partial class PedidosDetalle
     [NotMapped]
     public double Subtotal => Cantidad * Precio;
 
+    [Column(TypeName = "decimal(5,2)")]
+    public decimal? PorcentajeComision { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? MontoComision { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? IngresoArtista { get; set; }
+
     public string Requerimientos { get; set; } = string.Empty;
 
     public string GuiaRequerimientos { get; set; } = string.Empty;
@@ -41,7 +50,11 @@ public partial class PedidosDetalle
     public string Estado { get; set; } = "Pendiente";
 
     public DateTime? FechaEntrega { get; set; }
+    public DateTime? FechaPrevistaLlegada { get; set; }
+    public DateTime? FechaLimiteReembolso { get; set; }
     public DateTime? FechaCompletado { get; set; }
+
+    public bool NotificacionesLlegadaEnviadas { get; set; } = false;
 
     public DateTime? FechaRespuesta { get; set; }
 

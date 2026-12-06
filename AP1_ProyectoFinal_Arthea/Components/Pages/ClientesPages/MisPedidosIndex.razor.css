@@ -9,47 +9,6 @@
         opacity: 0.65;
     }
 
-    /* Estados */
-    .arthea-mispedidos-index ::deep .pedido-estado,
-    .pedido-estado {
-        font-weight: 600;
-    }
-
-    .arthea-mispedidos-index ::deep .pedido-estado.pendiente,
-    .pedido-estado.pendiente {
-        color: #A18A63;
-    }
-
-    .arthea-mispedidos-index ::deep .pedido-estado.aprobado,
-    .pedido-estado.aprobado {
-        color: #6F806B;
-    }
-
-    .arthea-mispedidos-index ::deep .pedido-estado.rechazado,
-    .pedido-estado.rechazado {
-        color: #A27068;
-    }
-
-    .arthea-mispedidos-index ::deep .pedido-estado.vencido,
-    .pedido-estado.vencido {
-        color: #8B8175;
-    }
-
-    .arthea-mispedidos-index ::deep .pedido-estado.proceso,
-    .pedido-estado.proceso {
-        color: #8A829B;
-    }
-
-    .arthea-mispedidos-index ::deep .pedido-estado.entregado,
-    .pedido-estado.entregado {
-        color: #698A91;
-    }
-
-    .arthea-mispedidos-index ::deep .pedido-estado.completado,
-    .pedido-estado.completado {
-        color: #58765D;
-    }
-
 /* Modales */
 #visualizarPedidoModal,
 #confirmarRecepcionModal {
@@ -393,4 +352,9 @@
     .pedidos-backdrop-animado {
         animation: none;
     }
+}
+
+/* Botón Solicitudes de reembolso */
+.arthea-mispedidos-index .card-header .btn {
+    font-family: Georgia, "Times New Roman", serif;
 }

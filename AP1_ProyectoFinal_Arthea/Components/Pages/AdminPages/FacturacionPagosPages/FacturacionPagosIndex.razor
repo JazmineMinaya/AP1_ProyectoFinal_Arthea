@@ -193,7 +193,7 @@
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" @onclick="CerrarComprobante">Cerrar</button>
-                    <button type="button" class="btn btn-confirmar-pago" @onclick='() => navigationManager.NavigateTo("/HistorialTransacciones/Index")'>Ver historial</button>
+                    <button type="button" class="btn btn-confirmar-pago" @onclick='() => navigationManager.NavigateTo("/MisPedidos/Index")'>Ver historial</button>
                 </div>
 
             </div>
@@ -226,7 +226,7 @@
             usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
             esCliente = autenticacion.User.IsInRole("Cliente");
 
-            if (string.IsNullOrWhiteSpace(usuarioId))
+            if (!esCliente || string.IsNullOrWhiteSpace(usuarioId))
             {
                 pedidos.Clear();
                 return;
@@ -264,7 +264,8 @@
 
     private async Task ConfirmarPago()
     {
-        if (procesando || pedidoPagar == null || string.IsNullOrWhiteSpace(usuarioId)) return;
+        if (procesando || !esCliente || pedidoPagar == null || string.IsNullOrWhiteSpace(usuarioId)) 
+            return;
 
         procesando = true;
         try

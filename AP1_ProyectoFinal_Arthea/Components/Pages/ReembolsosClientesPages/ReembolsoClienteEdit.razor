@@ -1,0 +1,502 @@
+﻿@page "/MisReembolsos/Edit/{ReembolsoId:int}"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Cliente")]
+
+@using Microsoft.AspNetCore.Components.Forms
+
+@inject ReembolsosService reembolsosService
+@inject NavigationManager navigationManager
+@inject ToastService toastService
+
+<PageTitle>Modificar Reembolso</PageTitle>
+
+@if (Reembolso != null)
+{
+    <EditForm Model="Reembolso" OnValidSubmit="Modificar" FormName="editarReembolso" Context="formContext">
+        <DataAnnotationsValidator />
+
+        <div class="container arthea-crud arthea-reembolsos-edit">
+            <div class="card shadow-lg">
+
+                @* Encabezado *@
+                <div class="card-header">
+                    <h5 class="card-title">Modificar Reembolso</h5>
+                </div>
+
+                <div class="card-body">
+
+                    @* ReembolsoId *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>ReembolsoId</strong></label>
+                        <InputNumber class="form-control" @bind-Value="Reembolso.ReembolsoId" readonly />
+                    </div>
+
+                    @* Pedido *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Pedido</strong></label>
+                        <input class="form-control" value="@($"Pedido #{Reembolso.PedidoId} - {Reembolso.Pedido?.Fecha:dd/MM/yyyy}")" readonly />
+                    </div>
+
+                    @* Fecha *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Fecha</strong></label>
+                        <InputDate class="form-control" @bind-Value="Reembolso.Fecha" readonly />
+                    </div>
+
+                    @* Monto solicitado *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Monto solicitado</strong></label>
+                        <input class="form-control" value="@Reembolso.MontoSolicitado.ToString("N2")" readonly />
+                    </div>
+
+                    @* Picker para el detalle *@
+                    <div class="detalle-reembolsos border p-3 mt-3 mb-3">
+                        <h5>Detalles del reembolso</h5>
+
+                        <div class="input-group picker-articulos">
+                            <span class="input-group-text">Artículo:</span>
+
+                            <InputSelect class="form-select" @bind-Value="DetalleId" disabled="@Guardando">
+                                <option value="0">-- Seleccione un artículo --</option>
+
+                                @foreach (var detalle in ListaDetalles.Where(d => d.PedidoId == Reembolso.PedidoId))
+                                {
+                                    <option value="@detalle.DetalleId" disabled="@Reembolso.ReembolsosDetalle.Any(r => r.DetalleId == detalle.DetalleId)">@NombreArticulo(detalle)</option>
+                                }
+                            </InputSelect>
+
+                            <span class="input-group-text">Monto:</span>
+                            <label class="form-control">@(ListaDetalles.FirstOrDefault(d => d.DetalleId == DetalleId)?.Subtotal.ToString("N2") ?? "0.00")</label>
+
+                            <button type="button" class="btn btn-outline-primary" @onclick="AgregarDetalle" disabled="@Guardando">+ Agregar</button>
+                        </div>
+
+                        <hr />
+
+                        @* Tabla para el detalle *@
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Artículo</th>
+                                        <th>Tipo</th>
+                                        <th>Cantidad</th>
+                                        <th>Fecha límite</th>
+                                        <th>Subtotal</th>
+                                        <th>Opciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var detalle in Reembolso.ReembolsosDetalle)
+                                    {
+                                        var articulo = ListaDetalles.FirstOrDefault(d => d.DetalleId == detalle.DetalleId) ?? detalle.Detalle;
+
+                                        <tr @key="detalle">
+                                            <td>@NombreArticulo(articulo)</td>
+                                            <td>@(articulo?.ObraId.HasValue == true ? "Obra" : "Servicio")</td>
+                                            <td>@articulo?.Cantidad</td>
+                                            <td>@articulo?.FechaLimiteReembolso?.ToString("dd/MM/yyyy")</td>
+                                            <td>@detalle.MontoSolicitado.ToString("N2")</td>
+                                            <td>
+                                                <button type="button" class="btn btn-danger bi bi-trash" title="Remover artículo" @onclick="() => QuitarDetalle(detalle)" disabled="@Guardando"></button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    @* Motivo *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Motivo</strong></label>
+                        <InputSelect class="form-select" @bind-Value="Reembolso.Motivo" disabled="@Guardando">
+                            <option value="">-- Seleccione un motivo --</option>
+                            <option value="Artículo no recibido">Artículo no recibido</option>
+                            <option value="Artículo dañado">Artículo dañado</option>
+                            <option value="Artículo diferente al solicitado">Artículo diferente al solicitado</option>
+                            <option value="Servicio incompleto">Servicio incompleto</option>
+                            <option value="Otro">Otro</option>
+                        </InputSelect>
+                        <ValidationMessage For="@(() => Reembolso.Motivo)" />
+                    </div>
+
+                    @* Descripción *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Descripción</strong></label>
+                        <InputTextArea class="form-control" @bind-Value="Reembolso.Descripcion" rows="4" maxlength="1000" placeholder="Describa detalladamente el inconveniente presentado..." disabled="@Guardando" />
+                        <ValidationMessage For="@(() => Reembolso.Descripcion)" />
+                    </div>
+
+                    @* Evidencias *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Evidencias (máximo 3)</strong></label>
+                        <p class="reembolso-texto-secundario">Puede agregar hasta tres imágenes como evidencia.</p>
+
+                        <div class="reembolso-evidencias">
+                            @for (int i = 0; i < 3; i++)
+                            {
+                                var indice = i;
+                                var evidencia = Reembolso.Evidencias.ElementAtOrDefault(indice);
+
+                                <div class="reembolso-evidencia-item">
+                                    <label class="reembolso-evidencia-etiqueta">Imagen @(indice + 1)</label>
+
+                                    <div class="reembolso-evidencia">
+                                        @if (evidencia != null)
+                                        {
+                                            <img src="@evidencia.Imagen" alt="Evidencia de reembolso" />
+                                            <button type="button" class="reembolso-remover-imagen bi bi-x-lg" title="Remover imagen" @onclick="() => EliminarEvidencia(evidencia)" disabled="@Guardando"></button>
+                                        }
+                                        else
+                                        {
+                                            <label class="reembolso-cargar-imagen">
+                                                <i class="bi bi-plus-lg"></i>
+                                                <InputFile @key="(indice, versionInput)" OnChange="CargarEvidencia" accept="image/jpeg,image/png,image/webp" disabled="@(Guardando || CargandoImagen)" />
+                                            </label>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <small class="reembolso-texto-secundario">Formatos JPG, PNG o WEBP. Máximo 3 imágenes de 2 MB cada una.</small>
+                    </div>
+
+                    @* Aviso *@
+                    <div class="reembolso-aviso">
+                        <i class="bi bi-info-circle"></i>
+                        <span>El importe reembolsable corresponde al 50% del subtotal de cada artículo. La solicitud únicamente podrá modificarse mientras permanezca pendiente y los artículos se encuentren dentro del plazo de reembolso.</span>
+                    </div>
+
+                </div>
+
+                @* Footer *@
+                <div class="card-footer text-center mt-2">
+                    <a href="/MisReembolsos/Index" class="btn btn-secondary"><span class="bi bi-arrow-left"></span> Volver</a>
+                    <button type="submit" class="btn btn-primary bi bi-floppy" disabled="@(Guardando || CargandoImagen)"> Modificar</button>
+                    <button type="button" class="btn btn-danger bi bi-trash" data-bs-toggle="modal" data-bs-target="#eliminarReembolsoModal" disabled="@(Guardando || CargandoImagen)"> Eliminar</button>
+                </div>
+
+            </div>
+        </div>
+    </EditForm>
+}
+
+@* Modal de eliminación *@
+<div class="modal fade" id="eliminarReembolsoModal" tabindex="-1" aria-labelledby="eliminarReembolsoModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="eliminarReembolsoModalLabel">Confirmar eliminación</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                ¿Está seguro que desea eliminar esta solicitud de reembolso?
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Eliminar" disabled="@Guardando">Eliminar</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int ReembolsoId { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    public Reembolsos? Reembolso;
+    public List<PedidosDetalle> ListaDetalles { get; set; } = new();
+
+    public int DetalleId { get; set; }
+    public bool Guardando { get; set; }
+    public bool CargandoImagen { get; set; }
+
+    private string? usuarioId;
+    private int versionInput;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask != null)
+        {
+            var autenticacion = await AuthenticationStateTask;
+
+            if (autenticacion.User.Identity?.IsAuthenticated == true && autenticacion.User.IsInRole("Cliente"))
+                usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        }
+
+        if (string.IsNullOrWhiteSpace(usuarioId))
+        {
+            navigationManager.NavigateTo("/MisReembolsos/Index");
+            return;
+        }
+
+        var resultado = await reembolsosService.Buscar(ReembolsoId, usuarioId);
+
+        if (resultado.Value == null)
+        {
+            toastService.ShowError("Solicitud de reembolso no encontrada");
+            navigationManager.NavigateTo("/MisReembolsos/Index");
+            return;
+        }
+
+        if (resultado.Value.Estado != "Pendiente")
+        {
+            toastService.ShowError("Esta solicitud ya no puede modificarse");
+            navigationManager.NavigateTo("/MisReembolsos/Index");
+            return;
+        }
+
+        Reembolso = resultado.Value;
+
+        if (Reembolso.ReembolsosDetalle.Any(d => d.Detalle == null || d.MontoSolicitado != reembolsosService.CalcularMontoReembolso(d.Detalle)))
+        {
+            toastService.ShowError("Esta solicitud fue registrada bajo una política de reembolso anterior");
+            navigationManager.NavigateTo("/MisReembolsos/Index");
+            return;
+        }
+
+        ListaDetalles = await reembolsosService.GetDetallesElegibles(usuarioId, ReembolsoId);
+
+        CalcularTotal();
+    }
+
+    private void AgregarDetalle()
+    {
+        if (Reembolso == null)
+            return;
+
+        if (Guardando)
+        {
+            toastService.ShowError("La solicitud se está guardando");
+            return;
+        }
+
+        var detalle = ListaDetalles.FirstOrDefault(d => d.DetalleId == DetalleId && d.PedidoId == Reembolso.PedidoId);
+
+        if (detalle == null)
+        {
+            toastService.ShowError("Seleccione un artículo válido");
+            return;
+        }
+
+        if (Reembolso.ReembolsosDetalle.Any(d => d.DetalleId == DetalleId))
+        {
+            toastService.ShowError("Este artículo ya fue agregado");
+            return;
+        }
+
+        Reembolso.ReembolsosDetalle.Add(new ReembolsosDetalle
+        {
+            DetalleId = detalle.DetalleId,
+            PorcentajeReembolso = 50m,
+            MontoSolicitado = reembolsosService.CalcularMontoReembolso(detalle),
+            Estado = "Pendiente"
+        });
+
+        CalcularTotal();
+        DetalleId = 0;
+    }
+
+    private void QuitarDetalle(ReembolsosDetalle detalle)
+    {
+        if (Reembolso == null || Guardando)
+            return;
+
+        Reembolso.ReembolsosDetalle.Remove(detalle);
+        CalcularTotal();
+    }
+
+    private void CalcularTotal()
+    {
+        if (Reembolso == null)
+            return;
+
+        Reembolso.MontoSolicitado = Reembolso.ReembolsosDetalle.Sum(d => d.MontoSolicitado);
+    }
+
+    private string NombreArticulo(PedidosDetalle? detalle)
+    {
+        if (detalle == null)
+            return "Artículo no disponible";
+
+        return detalle.ObraId.HasValue
+            ? detalle.Obra?.Titulo ?? "Obra no disponible"
+            : detalle.Servicio?.Nombre ?? "Servicio no disponible";
+    }
+
+    private async Task CargarEvidencia(InputFileChangeEventArgs e)
+    {
+        if (Reembolso == null || Guardando || CargandoImagen || Reembolso.Evidencias.Count >= 3)
+            return;
+
+        CargandoImagen = true;
+
+        try
+        {
+            var archivo = e.File;
+
+            if (archivo.ContentType != "image/jpeg" && archivo.ContentType != "image/png" && archivo.ContentType != "image/webp")
+            {
+                toastService.ShowError("Seleccione una imagen JPG, PNG o WEBP");
+                return;
+            }
+
+            if (archivo.Size > 2 * 1024 * 1024)
+            {
+                toastService.ShowError("Cada imagen debe tener un tamaño máximo de 2 MB");
+                return;
+            }
+
+            await using var stream = archivo.OpenReadStream(2 * 1024 * 1024);
+            using var memoria = new MemoryStream();
+
+            await stream.CopyToAsync(memoria);
+
+            Reembolso.Evidencias.Add(new ReembolsosEvidencias
+            {
+                Imagen = $"data:{archivo.ContentType};base64,{Convert.ToBase64String(memoria.ToArray())}"
+            });
+        }
+        catch (Exception)
+        {
+            toastService.ShowError("No fue posible cargar la evidencia");
+        }
+        finally
+        {
+            CargandoImagen = false;
+            versionInput++;
+        }
+    }
+
+    private void EliminarEvidencia(ReembolsosEvidencias evidencia)
+    {
+        if (Reembolso != null && !Guardando && !CargandoImagen)
+        {
+            Reembolso.Evidencias.Remove(evidencia);
+            versionInput++;
+        }
+    }
+
+    private async Task Modificar()
+    {
+        if (Reembolso == null || Guardando || CargandoImagen || string.IsNullOrWhiteSpace(usuarioId))
+            return;
+
+        if (!Reembolso.ReembolsosDetalle.Any())
+        {
+            toastService.ShowError("Debe agregar al menos un artículo");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Reembolso.Motivo))
+        {
+            toastService.ShowError("Seleccione un motivo");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Reembolso.Descripcion) || Reembolso.Descripcion.Length > 1000)
+        {
+            toastService.ShowError("Ingrese una descripción válida");
+            return;
+        }
+
+        if (Reembolso.Motivo != "Artículo no recibido" && !Reembolso.Evidencias.Any())
+        {
+            toastService.ShowError("Adjunte al menos una evidencia");
+            return;
+        }
+
+        if (Reembolso.ReembolsosDetalle.Any(d => !ListaDetalles.Any(a => a.DetalleId == d.DetalleId)))
+        {
+            toastService.ShowError("Uno de los artículos ya no se encuentra dentro del plazo de reembolso");
+            return;
+        }
+
+        Guardando = true;
+
+        try
+        {
+            CalcularTotal();
+
+            var resultado = await reembolsosService.Guardar(Reembolso);
+
+            bool guardado = false;
+
+            resultado.OnSuccess(() => { guardado = true; });
+            resultado.OnFailure(() => { guardado = false; });
+
+            if (!guardado)
+            {
+                toastService.ShowError("No se ha podido modificar la solicitud");
+                return;
+            }
+
+            var consulta = await reembolsosService.Buscar(ReembolsoId, usuarioId);
+            var solicitud = consulta.Value;
+
+            if (solicitud == null ||
+                solicitud.Motivo != Reembolso.Motivo.Trim() ||
+                solicitud.Descripcion != Reembolso.Descripcion.Trim() ||
+                solicitud.MontoSolicitado != Reembolso.MontoSolicitado ||
+                !solicitud.ReembolsosDetalle.Select(d => d.DetalleId).OrderBy(id => id)
+                    .SequenceEqual(Reembolso.ReembolsosDetalle.Select(d => d.DetalleId).OrderBy(id => id)) ||
+                !solicitud.Evidencias.Select(e => e.Imagen).OrderBy(i => i)
+                    .SequenceEqual(Reembolso.Evidencias.Select(e => e.Imagen).OrderBy(i => i)))
+            {
+                toastService.ShowError("No fue posible modificar la solicitud. Verifique su estado y plazo.");
+                return;
+            }
+
+            toastService.ShowSuccess("Solicitud de reembolso modificada correctamente");
+            navigationManager.NavigateTo("/MisReembolsos/Index");
+        }
+        catch (Exception)
+        {
+            toastService.ShowError("Ocurrió un error al modificar la solicitud");
+        }
+        finally
+        {
+            Guardando = false;
+        }
+    }
+
+    private async Task Eliminar()
+    {
+        if (Reembolso == null || Guardando || CargandoImagen || string.IsNullOrWhiteSpace(usuarioId))
+            return;
+
+        Guardando = true;
+
+        try
+        {
+            await reembolsosService.Eliminar(Reembolso.ReembolsoId);
+
+            var resultado = await reembolsosService.Buscar(Reembolso.ReembolsoId, usuarioId);
+
+            if (resultado.Value != null)
+            {
+                toastService.ShowError("No se ha podido eliminar la solicitud");
+                return;
+            }
+
+            toastService.ShowSuccess("Solicitud de reembolso eliminada correctamente");
+            navigationManager.NavigateTo("/MisReembolsos/Index");
+        }
+        catch (Exception)
+        {
+            toastService.ShowError("Ocurrió un error al eliminar la solicitud");
+        }
+        finally
+        {
+            Guardando = false;
+        }
+    }
+}

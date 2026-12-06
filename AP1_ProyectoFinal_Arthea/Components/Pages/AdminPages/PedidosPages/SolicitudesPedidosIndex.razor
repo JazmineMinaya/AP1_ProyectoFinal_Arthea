@@ -34,7 +34,8 @@
                     <InputSelect class="form-select" @bind-Value="Filtro">
                         <option value="" disabled>Elija una opción</option>
                         <option value="PedidoId">PedidoId</option>
-                        <option value="Servicio">Servicio</option>
+                        <option value="Articulo">Artículo</option>
+                        <option value="Tipo">Tipo</option>
                         <option value="Comprador">Comprador</option>
 
                         @if (esAdministrador)
@@ -78,8 +79,12 @@
 
                     <PropertyColumn Property="p => p.PedidoId" Title="PedidoId" Sortable="true" />
 
-                    <TemplateColumn Title="Servicio" Sortable="true" SortBy="GridSort<PedidosDetalle>.ByAscending(d => d.Servicio!.Nombre)">
-                        @context.Servicio?.Nombre
+                    <TemplateColumn Title="Artículo" Sortable="true" SortBy="GridSort<PedidosDetalle>.ByAscending(d => d.ObraId.HasValue ? d.Obra!.Titulo : d.Servicio!.Nombre)">
+                        @NombreArticulo(context)
+                    </TemplateColumn>
+
+                    <TemplateColumn Title="Tipo">
+                        @(context.ObraId.HasValue ? "Obra" : "Servicio")
                     </TemplateColumn>
 
                     <TemplateColumn Title="Comprador">
@@ -106,13 +111,16 @@
 
                     <TemplateColumn Title="Opciones" Align="Align.Center">
                         <div class="solicitud-opciones">
+                            <button type="button" class="btn btn-outline-primary bi bi-eye" title="Visualizar solicitud" disabled="@procesando" @onclick="() => Visualizar(context)"></button>
+
                             @if (PuedeResponder(context))
                             {
                                 <button type="button" class="btn btn-outline-primary bi bi-check2-square" title="Aprobar o rechazar solicitud" disabled="@procesando" @onclick="() => Visualizar(context)"></button>
                             }
-                            else
+
+                            @if (PuedeEntregar(context))
                             {
-                                <button type="button" class="btn btn-outline-primary bi bi-eye" title="Visualizar solicitud" @onclick="() => Visualizar(context)"></button>
+                                <button type="button" class="btn btn-outline-primary bi bi-box-seam" title="Registrar entrega" disabled="@procesando" @onclick="() => SolicitarEntrega(context)"></button>
                             }
                         </div>
                     </TemplateColumn>
@@ -130,7 +138,7 @@
     </div>
 </div>
 
-@* Modal de visualización y decisiones *@
+@* Modal de visualización *@
 @if (detalleVisualizar is not null)
 {
     <div class="modal show d-block solicitud-modal-animado" id="visualizarSolicitudModal" tabindex="-1" aria-labelledby="visualizarSolicitudModalLabel" aria-modal="true" role="dialog">
@@ -160,8 +168,13 @@
                             </div>
 
                             <div class="solicitud-dato">
-                                <span class="solicitud-etiqueta">Servicio</span>
-                                <span class="solicitud-valor">@detalleVisualizar.Servicio?.Nombre</span>
+                                <span class="solicitud-etiqueta">Artículo</span>
+                                <span class="solicitud-valor">@NombreArticulo(detalleVisualizar)</span>
+                            </div>
+
+                            <div class="solicitud-dato">
+                                <span class="solicitud-etiqueta">Tipo</span>
+                                <span class="solicitud-valor">@(detalleVisualizar.ObraId.HasValue ? "Obra" : "Servicio")</span>
                             </div>
 
                             <div class="solicitud-dato">
@@ -199,44 +212,47 @@
                     </div>
 
                     @* Entrega y requerimientos *@
-                    <div class="solicitud-seccion">
-                        <div class="solicitud-seccion-titulo"><i class="bi bi-box-seam"></i> Entrega y requerimientos</div>
+                    @if (detalleVisualizar.ServicioId.HasValue)
+                    {
+                        <div class="solicitud-seccion">
+                            <div class="solicitud-seccion-titulo"><i class="bi bi-box-seam"></i> Entrega y requerimientos</div>
 
-                        <div class="solicitud-dato solicitud-requerimientos">
-                            <span class="solicitud-etiqueta">Requerimientos</span>
-                            <span class="solicitud-valor">@detalleVisualizar.Requerimientos</span>
-                        </div>
-
-                        <div class="solicitud-datos-grid">
-                            <div class="solicitud-dato">
-                                <span class="solicitud-etiqueta">Modalidad de entrega</span>
-                                <span class="solicitud-valor">@detalleVisualizar.ModalidadEntrega</span>
+                            <div class="solicitud-dato solicitud-requerimientos">
+                                <span class="solicitud-etiqueta">Requerimientos</span>
+                                <span class="solicitud-valor">@detalleVisualizar.Requerimientos</span>
                             </div>
 
-                            @if (detalleVisualizar.ModalidadEntrega == "Digital")
-                            {
+                            <div class="solicitud-datos-grid">
                                 <div class="solicitud-dato">
-                                    <span class="solicitud-etiqueta">Medio de entrega</span>
-                                    <span class="solicitud-valor">@detalleVisualizar.MedioEntrega</span>
+                                    <span class="solicitud-etiqueta">Modalidad de entrega</span>
+                                    <span class="solicitud-valor">@detalleVisualizar.ModalidadEntrega</span>
                                 </div>
 
-                                <div class="solicitud-dato">
-                                    <span class="solicitud-etiqueta">Contacto</span>
-                                    <span class="solicitud-valor">@detalleVisualizar.ContactoEntrega</span>
-                                </div>
-                            }
-                            else if (detalleVisualizar.ModalidadEntrega == "Presencial")
-                            {
-                                <div class="solicitud-dato">
-                                    <span class="solicitud-etiqueta">Dirección de entrega</span>
-                                    <span class="solicitud-valor">@detalleVisualizar.DireccionEntrega</span>
-                                </div>
-                            }
+                                @if (detalleVisualizar.ModalidadEntrega == "Digital")
+                                {
+                                    <div class="solicitud-dato">
+                                        <span class="solicitud-etiqueta">Medio de entrega</span>
+                                        <span class="solicitud-valor">@detalleVisualizar.MedioEntrega</span>
+                                    </div>
+
+                                    <div class="solicitud-dato">
+                                        <span class="solicitud-etiqueta">Contacto</span>
+                                        <span class="solicitud-valor">@detalleVisualizar.ContactoEntrega</span>
+                                    </div>
+                                }
+                                else if (detalleVisualizar.ModalidadEntrega == "Presencial")
+                                {
+                                    <div class="solicitud-dato">
+                                        <span class="solicitud-etiqueta">Dirección de entrega</span>
+                                        <span class="solicitud-valor">@detalleVisualizar.DireccionEntrega</span>
+                                    </div>
+                                }
+                            </div>
                         </div>
-                    </div>
+                    }
 
                     @* Referencias artísticas *@
-                    @if (!string.IsNullOrWhiteSpace(detalleVisualizar.EnlaceReferencia) || detalleVisualizar.Referencias.Any())
+                    @if (detalleVisualizar.ServicioId.HasValue && (!string.IsNullOrWhiteSpace(detalleVisualizar.EnlaceReferencia) || detalleVisualizar.Referencias.Any()))
                     {
                         <div class="solicitud-seccion">
                             <div class="solicitud-seccion-titulo"><i class="bi bi-images"></i> Referencias artísticas</div>
@@ -262,6 +278,31 @@
                         </div>
                     }
 
+                    @* Información de entrega registrada *@
+                    @if (detalleVisualizar.FechaEntrega.HasValue)
+                    {
+                        <div class="solicitud-seccion">
+                            <div class="solicitud-seccion-titulo"><i class="bi bi-truck"></i> Información de entrega</div>
+
+                            <div class="solicitud-datos-grid">
+                                <div class="solicitud-dato">
+                                    <span class="solicitud-etiqueta">Fecha de registro de entrega</span>
+                                    <span class="solicitud-valor">@detalleVisualizar.FechaEntrega.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
+
+                                <div class="solicitud-dato">
+                                    <span class="solicitud-etiqueta">Fecha prevista de llegada</span>
+                                    <span class="solicitud-valor">@(detalleVisualizar.FechaPrevistaLlegada?.ToString("dd/MM/yyyy") ?? "No registrada")</span>
+                                </div>
+
+                                <div class="solicitud-dato">
+                                    <span class="solicitud-etiqueta">Fecha límite de reembolso</span>
+                                    <span class="solicitud-valor">@(detalleVisualizar.FechaLimiteReembolso?.ToString("dd/MM/yyyy") ?? "No registrada")</span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
                     @* Motivo del rechazo *@
                     @if (!string.IsNullOrWhiteSpace(detalleVisualizar.MotivoRechazo))
                     {
@@ -279,11 +320,6 @@
                         <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CerrarVisualizacion">Cancelar</button>
                         <button type="button" class="btn btn-rechazar" disabled="@procesando" @onclick="() => SolicitarRechazo(detalleVisualizar)">Rechazar</button>
                         <button type="button" class="btn btn-aprobar" disabled="@procesando" @onclick="() => SolicitarAprobacion(detalleVisualizar)">Aprobar</button>
-                    }
-                    else if (PuedeEntregar(detalleVisualizar))
-                    {
-                        <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CerrarVisualizacion">Cerrar</button>
-                        <button type="button" class="btn btn-aprobar" disabled="@procesando" @onclick="() => EntregarSolicitud(detalleVisualizar)">Marcar como entregado</button>
                     }
                     else
                     {
@@ -354,10 +390,123 @@
     <div class="modal-backdrop show solicitud-backdrop-animado"></div>
 }
 
+@* Modal de confirmación de entrega *@
+@if (detalleEntregar is not null)
+{
+    <div class="modal show d-block solicitud-modal-animado" id="entregarSolicitudModal" tabindex="-1" aria-labelledby="entregarSolicitudModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="entregarSolicitudModalLabel">Confirmar entrega</h5>
+                    <button type="button" class="btn-close" disabled="@procesando" @onclick="CancelarEntrega"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <p class="entrega-pregunta">¿Está seguro de que desea registrar la entrega del siguiente artículo?</p>
+
+                    @* Información de la solicitud *@
+                    <div class="solicitud-seccion">
+                        <div class="solicitud-seccion-titulo"><i class="bi bi-person-lines-fill"></i> Información de la solicitud</div>
+
+                        <div class="solicitud-datos-grid">
+                            <div class="solicitud-dato">
+                                <span class="solicitud-etiqueta">PedidoId</span>
+                                <span class="solicitud-valor">@detalleEntregar.PedidoId</span>
+                            </div>
+
+                            <div class="solicitud-dato">
+                                <span class="solicitud-etiqueta">DetalleId</span>
+                                <span class="solicitud-valor">@detalleEntregar.DetalleId</span>
+                            </div>
+
+                            <div class="solicitud-dato">
+                                <span class="solicitud-etiqueta">Comprador</span>
+                                <span class="solicitud-valor">@NombreComprador(detalleEntregar)</span>
+                            </div>
+
+                            <div class="solicitud-dato">
+                                <span class="solicitud-etiqueta">Artista</span>
+                                <span class="solicitud-valor">@NombreArtista(detalleEntregar)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    @* Detalle del artículo *@
+                    <div class="solicitud-seccion">
+                        <div class="solicitud-seccion-titulo"><i class="bi bi-receipt"></i> Detalle del artículo</div>
+
+                        <div class="entrega-articulo">
+                            <div class="entrega-articulo-encabezado">
+                                <div>
+                                    <span class="entrega-articulo-tipo">@(detalleEntregar.ObraId.HasValue ? "Obra artística" : "Servicio artístico")</span>
+                                    <div class="entrega-articulo-nombre">@NombreArticulo(detalleEntregar)</div>
+                                </div>
+
+                                <span class="entrega-articulo-subtotal">@detalleEntregar.Subtotal.ToString("C", CulturaRD)</span>
+                            </div>
+
+                            <div class="entrega-articulo-datos">
+                                <div class="solicitud-dato">
+                                    <span class="solicitud-etiqueta">Cantidad</span>
+                                    <span class="solicitud-valor">@detalleEntregar.Cantidad</span>
+                                </div>
+
+                                <div class="solicitud-dato">
+                                    <span class="solicitud-etiqueta">Precio unitario</span>
+                                    <span class="solicitud-valor">@detalleEntregar.Precio.ToString("C", CulturaRD)</span>
+                                </div>
+
+                                <div class="solicitud-dato">
+                                    <span class="solicitud-etiqueta">Subtotal</span>
+                                    <span class="solicitud-valor">@detalleEntregar.Subtotal.ToString("C", CulturaRD)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @* Información de entrega *@
+                    <div class="solicitud-seccion">
+                        <div class="solicitud-seccion-titulo"><i class="bi bi-box-seam"></i> Información de entrega</div>
+
+                        <div class="entrega-fecha">
+                            <label class="solicitud-etiqueta" for="fechaPrevistaEntrega">Fecha prevista de llegada</label>
+                            <InputDate id="fechaPrevistaEntrega" class="form-control" @bind-Value="FechaPrevistaLlegada" min="@DateTime.Today.ToString("yyyy-MM-dd")" disabled="@procesando" />
+                        </div>
+
+                        @if (FechaPrevistaLlegada.HasValue && FechaPrevistaLlegada.Value.Date >= DateTime.Today)
+                        {
+                            <div class="solicitud-dato mt-3">
+                                <span class="solicitud-etiqueta">Fecha límite de reembolso</span>
+                                <span class="solicitud-valor">@pedidosService.CalcularFechaLimiteReembolso(FechaPrevistaLlegada.Value).ToString("dd/MM/yyyy")</span>
+                            </div>
+                        }
+
+                        <div class="entrega-aviso">
+                            <i class="bi bi-info-circle"></i>
+                            <span>El cliente dispondrá de siete días laborables a partir de la fecha prevista de llegada para solicitar un reembolso.</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CancelarEntrega">Cancelar</button>
+                    <button type="button" class="btn btn-aprobar" disabled="@procesando" @onclick="EntregarSolicitud">Confirmar entrega</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop show solicitud-backdrop-animado"></div>
+}
+
 @code {
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public DateTime? Desde { get; set; }
@@ -368,11 +517,13 @@
     private PedidosDetalle? detalleVisualizar;
     private PedidosDetalle? detalleAprobar;
     private PedidosDetalle? detalleRechazar;
+    private PedidosDetalle? detalleEntregar;
     private string MotivoRechazo = string.Empty;
     private string? usuarioId;
     private bool procesando;
     private bool esAdministrador;
     private readonly CultureInfo CulturaRD = new("es-DO");
+    private DateTime? FechaPrevistaLlegada;
 
     protected override async Task OnInitializedAsync()
     {
@@ -382,6 +533,7 @@
             usuarioId = autenticacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
             esAdministrador = autenticacion.User.IsInRole("Administrador");
         }
+
         await CargarSolicitudes();
     }
 
@@ -396,12 +548,28 @@
 
         try
         {
-            var resultado = await pedidosService.GetList(p => p.Estado != "Carrito");
+            var resultado = await pedidosService.GetList(p =>
+                p.FechaConfirmacion != null &&
+                p.Estado != "Carrito" &&
+                p.Estado != "Completado" &&
+                p.Estado != "Cancelado" &&
+                p.Estado != "Reembolsado" &&
+                p.EstadoPago != "Reembolsado");
+
             var pedidos = resultado.Value ?? new();
 
             TodasSolicitudes = pedidos
                 .SelectMany(p => p.PedidosDetalle.Select(d => new { Pedido = p, Detalle = d }))
-                .Where(x => x.Detalle.ServicioId.HasValue && (esAdministrador || x.Detalle.Servicio?.Artista?.UsuarioId == usuarioId))
+                .Where(x =>
+                    x.Detalle.Estado != "Completado" &&
+                    x.Detalle.Estado != "Cancelado" &&
+                    x.Detalle.Estado != "Reembolsado" &&
+                    x.Detalle.Estado != "Rechazado" &&
+                    x.Detalle.Estado != "Vencido" &&
+                    (x.Detalle.ServicioId.HasValue || (x.Detalle.ObraId.HasValue && x.Pedido.EstadoPago == "Pagado")) &&
+                    (esAdministrador ||
+                    x.Detalle.Servicio?.Artista?.UsuarioId == usuarioId ||
+                    x.Detalle.Obra?.Artista?.UsuarioId == usuarioId))
                 .Select(x =>
                 {
                     x.Detalle.Pedido = x.Pedido;
@@ -425,7 +593,7 @@
     {
         var valor = ValorFiltro.Trim();
 
-        if (Filtro == "Fecha")
+        if (Filtro == "Fecha" || Desde.HasValue || Hasta.HasValue)
         {
             if (!Desde.HasValue || !Hasta.HasValue)
             {
@@ -452,7 +620,8 @@
         ListaSolicitudes = Filtro switch
         {
             "PedidoId" => TodasSolicitudes.Where(d => d.PedidoId.ToString() == valor).ToList(),
-            "Servicio" => TodasSolicitudes.Where(d => (d.Servicio?.Nombre ?? "").Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
+            "Articulo" => TodasSolicitudes.Where(d => NombreArticulo(d).Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
+            "Tipo" => TodasSolicitudes.Where(d => (d.ObraId.HasValue ? "Obra" : "Servicio").Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
             "Comprador" => TodasSolicitudes.Where(d => NombreComprador(d).Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
             "Artista" => TodasSolicitudes.Where(d => NombreArtista(d).Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
             "Estado" => TodasSolicitudes.Where(d => NombreEstado(d.Estado).Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
@@ -469,29 +638,48 @@
         ListaSolicitudes = TodasSolicitudes.ToList();
     }
 
-    private bool PuedeResponder(PedidosDetalle detalle) =>
-        detalle.ServicioId.HasValue &&
-        detalle.Estado == "Pendiente" &&
-        detalle.Pedido?.Estado == "Pendiente" &&
-        detalle.Pedido.FechaConfirmacion != null;
+    private bool PuedeResponder(PedidosDetalle detalle)
+    {
+        return !string.IsNullOrWhiteSpace(usuarioId) &&
+            detalle.ServicioId.HasValue &&
+            detalle.Estado == "Pendiente" &&
+            detalle.Pedido?.Estado == "Pendiente" &&
+            detalle.Pedido.FechaConfirmacion != null &&
+            (esAdministrador || detalle.Servicio?.Artista?.UsuarioId == usuarioId);
+    }
 
-    private bool PuedeEntregar(PedidosDetalle detalle) =>
-        detalle.ServicioId.HasValue &&
-        detalle.Estado == "EnProceso" &&
-        detalle.Pedido?.EstadoPago == "Pagado";
+    private bool PuedeEntregar(PedidosDetalle detalle)
+    {
+        return !string.IsNullOrWhiteSpace(usuarioId) &&
+            (detalle.ObraId.HasValue || detalle.ServicioId.HasValue) &&
+            detalle.Estado == "EnProceso" &&
+            detalle.Pedido?.EstadoPago == "Pagado" &&
+            detalle.Pedido.Estado != "Cancelado" &&
+            detalle.Pedido.Estado != "Completado" &&
+            detalle.Pedido.Estado != "Reembolsado" &&
+            (esAdministrador ||
+            detalle.Obra?.Artista?.UsuarioId == usuarioId ||
+            detalle.Servicio?.Artista?.UsuarioId == usuarioId);
+    }
 
-    private void Visualizar(PedidosDetalle detalle) => 
+    private void Visualizar(PedidosDetalle detalle)
+    {
+        if (procesando) return;
+
         detalleVisualizar = detalle;
+    }
 
     private void CerrarVisualizacion()
     {
         if (procesando) return;
+
         detalleVisualizar = null;
     }
 
     private void SolicitarAprobacion(PedidosDetalle detalle)
     {
         if (procesando || !PuedeResponder(detalle)) return;
+
         detalleVisualizar = null;
         detalleAprobar = detalle;
     }
@@ -499,6 +687,7 @@
     private void CancelarAprobacion()
     {
         if (procesando) return;
+
         detalleAprobar = null;
         detalleVisualizar = null;
     }
@@ -506,6 +695,7 @@
     private void SolicitarRechazo(PedidosDetalle detalle)
     {
         if (procesando || !PuedeResponder(detalle)) return;
+
         detalleVisualizar = null;
         detalleRechazar = detalle;
         MotivoRechazo = string.Empty;
@@ -514,16 +704,35 @@
     private void CancelarRechazo()
     {
         if (procesando) return;
+
         detalleRechazar = null;
         detalleVisualizar = null;
         MotivoRechazo = string.Empty;
     }
 
+    private void SolicitarEntrega(PedidosDetalle detalle)
+    {
+        if (procesando || !PuedeEntregar(detalle)) return;
+
+        detalleVisualizar = null;
+        detalleEntregar = detalle;
+        FechaPrevistaLlegada = null;
+    }
+
+    private void CancelarEntrega()
+    {
+        if (procesando) return;
+
+        detalleEntregar = null;
+        FechaPrevistaLlegada = null;
+    }
+
     private async Task AprobarSolicitud()
     {
-        if (detalleAprobar is null || procesando || string.IsNullOrWhiteSpace(usuarioId)) return;
+        if (detalleAprobar is null || procesando || string.IsNullOrWhiteSpace(usuarioId) || !PuedeResponder(detalleAprobar)) return;
 
         procesando = true;
+
         try
         {
             var resultado = await pedidosService.AprobarDetalle(detalleAprobar.DetalleId, usuarioId);
@@ -561,7 +770,7 @@
 
     private async Task RechazarSolicitud()
     {
-        if (detalleRechazar is null || procesando || string.IsNullOrWhiteSpace(usuarioId)) return;
+        if (detalleRechazar is null || procesando || string.IsNullOrWhiteSpace(usuarioId) || !PuedeResponder(detalleRechazar)) return;
 
         if (string.IsNullOrWhiteSpace(MotivoRechazo))
         {
@@ -570,6 +779,7 @@
         }
 
         procesando = true;
+
         try
         {
             var resultado = await pedidosService.RechazarDetalle(detalleRechazar.DetalleId, usuarioId, MotivoRechazo.Trim());
@@ -593,6 +803,7 @@
 
             detalleRechazar = null;
             MotivoRechazo = string.Empty;
+
             await CargarSolicitudes();
             toastService.ShowSuccess("Solicitud rechazada correctamente");
         }
@@ -606,38 +817,63 @@
         }
     }
 
-    private async Task EntregarSolicitud(PedidosDetalle detalle)
+    private async Task EntregarSolicitud()
     {
-        if (procesando || string.IsNullOrWhiteSpace(usuarioId) || !PuedeEntregar(detalle))
+        if (detalleEntregar is null || procesando || string.IsNullOrWhiteSpace(usuarioId) || !PuedeEntregar(detalleEntregar))
             return;
+
+        if (!FechaPrevistaLlegada.HasValue)
+        {
+            toastService.ShowError("Seleccione la fecha prevista de llegada");
+            return;
+        }
+
+        if (FechaPrevistaLlegada.Value.Date < DateTime.Today)
+        {
+            toastService.ShowError("La fecha prevista de llegada no puede ser anterior a la fecha actual");
+            return;
+        }
 
         procesando = true;
 
         try
         {
-            var resultado = await pedidosService.MarcarEntregadoDetalle(detalle.DetalleId, usuarioId);
+            var detalleId = detalleEntregar.DetalleId;
+            var pedidoId = detalleEntregar.PedidoId;
+            var fechaLlegada = FechaPrevistaLlegada.Value.Date;
 
-            var verificacion = await pedidosService.Buscar(detalle.PedidoId);
-            var actualizado = verificacion.Value?.PedidosDetalle.FirstOrDefault(d => d.DetalleId == detalle.DetalleId);
+            var resultado = await pedidosService.MarcarEntregadoDetalle(detalleId, usuarioId, fechaLlegada);
 
-            if (!resultado.IsSuccess || actualizado?.Estado != "Entregado")
+            var verificacion = await pedidosService.Buscar(pedidoId);
+            var actualizado = verificacion.Value?.PedidosDetalle.FirstOrDefault(d => d.DetalleId == detalleId);
+
+            if (!resultado.IsSuccess || actualizado?.Estado != "Entregado" || actualizado.FechaPrevistaLlegada?.Date != fechaLlegada)
             {
-                toastService.ShowError("No fue posible entregar la solicitud");
+                toastService.ShowError("No fue posible registrar la entrega");
                 return;
             }
 
-            detalleVisualizar = null;
+            detalleEntregar = null;
+            FechaPrevistaLlegada = null;
+
             await CargarSolicitudes();
-            toastService.ShowSuccess("Servicio marcado como entregado correctamente");
+            toastService.ShowSuccess("Entrega registrada correctamente");
         }
         catch (Exception)
         {
-            toastService.ShowError("No fue posible entregar la solicitud");
+            toastService.ShowError("No fue posible registrar la entrega");
         }
         finally
         {
             procesando = false;
         }
+    }
+
+    private string NombreArticulo(PedidosDetalle detalle)
+    {
+        return detalle.ObraId.HasValue
+            ? detalle.Obra?.Titulo ?? "Obra no disponible"
+            : detalle.Servicio?.Nombre ?? "Servicio no disponible";
     }
 
     private string NombreComprador(PedidosDetalle detalle)
@@ -648,19 +884,27 @@
 
     private string NombreArtista(PedidosDetalle detalle)
     {
-        var usuario = detalle.Servicio?.Artista?.Usuario;
+        var usuario = detalle.ObraId.HasValue
+            ? detalle.Obra?.Artista?.Usuario
+            : detalle.Servicio?.Artista?.Usuario;
+
         return usuario == null ? "No disponible" : $"{usuario.Nombres} {usuario.Apellidos}";
     }
 
-    private string NombreEstado(string estado) => estado switch
+    private string NombreEstado(string estado)
     {
-        "Pendiente" => "Pendiente",
-        "Aprobado" => "Aprobado",
-        "Rechazado" => "Rechazado",
-        "Vencido" => "Vencido",
-        "EnProceso" => "En proceso",
-        "Entregado" => "Entregado",
-        "Completado" => "Completado",
-        _ => estado
-    };
+        return estado switch
+        {
+            "Pendiente" => "Pendiente",
+            "Aprobado" => "Aprobado",
+            "Rechazado" => "Rechazado",
+            "Vencido" => "Vencido",
+            "EnProceso" => "En proceso",
+            "Entregado" => "Entregado",
+            "Completado" => "Completado",
+            "Cancelado" => "Cancelado",
+            "Reembolsado" => "Reembolsado",
+            _ => estado
+        };
+    }
 }

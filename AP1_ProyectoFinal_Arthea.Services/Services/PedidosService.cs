@@ -14,6 +14,8 @@ public class PedidosService(
     NotificacionesService notificacionesService
 ) : IServiceResult<Pedidos, int>
 {
+    private const decimal PorcentajeComisionArthea = 10m;
+
     public async Task<Result> Guardar(Pedidos pedido)
     {
         if (!await Existe(pedido.PedidoId))
@@ -91,7 +93,7 @@ public class PedidosService(
                 .ThenInclude(d => d.Referencias)
             .FirstOrDefaultAsync(p => p.PedidoId == pedidoId && p.UsuarioId == usuarioId && p.Estado == "Carrito");
 
-        if (pedido == null || !await ValidarDetalles(contexto, pedido))
+        if (pedido == null || !pedido.PedidosDetalle.Any() || !await ValidarDetalles(contexto, pedido))
             return Result.Success(false);
 
         var obras = pedido.PedidosDetalle.Where(d => d.ObraId.HasValue).ToList();
@@ -123,6 +125,8 @@ public class PedidosService(
                 detalle.FechaRespuesta = null;
                 detalle.MotivoRechazo = null;
                 detalle.FechaEntrega = null;
+                detalle.FechaPrevistaLlegada = null;
+                detalle.FechaLimiteReembolso = null;
                 detalle.FechaCompletado = null;
             }
 
@@ -148,6 +152,8 @@ public class PedidosService(
             detalle.FechaRespuesta = ahora;
             detalle.MotivoRechazo = null;
             detalle.FechaEntrega = null;
+            detalle.FechaPrevistaLlegada = null;
+            detalle.FechaLimiteReembolso = null;
             detalle.FechaCompletado = null;
         }
 
@@ -157,6 +163,8 @@ public class PedidosService(
             detalle.FechaRespuesta = null;
             detalle.MotivoRechazo = null;
             detalle.FechaEntrega = null;
+            detalle.FechaPrevistaLlegada = null;
+            detalle.FechaLimiteReembolso = null;
             detalle.FechaCompletado = null;
         }
 
@@ -192,11 +200,7 @@ public class PedidosService(
         if (usuario == null)
             return false;
 
-        var esCliente = await userManager.IsInRoleAsync(usuario, "Cliente");
-        var esAdministrador = await userManager.IsInRoleAsync(usuario, "Administrador");
-        var esArtista = await userManager.IsInRoleAsync(usuario, "Artista");
-
-        if (!esCliente && !esAdministrador && !esArtista)
+        if (!await userManager.IsInRoleAsync(usuario, "Cliente"))
             return false;
 
         var cliente = await contexto.Clientes.AsNoTracking()
@@ -207,6 +211,9 @@ public class PedidosService(
         foreach (var detalle in pedido.PedidosDetalle)
         {
             if (detalle.Cantidad <= 0 || detalle.ServicioId.HasValue == detalle.ObraId.HasValue)
+                return false;
+
+            if (detalle.ServicioId.HasValue && detalle.Cantidad != 1)
                 return false;
 
             if (detalle.ObraId.HasValue)
@@ -281,6 +288,8 @@ public class PedidosService(
             detalle.FechaRespuesta = null;
             detalle.MotivoRechazo = null;
             detalle.FechaEntrega = null;
+            detalle.FechaPrevistaLlegada = null;
+            detalle.FechaLimiteReembolso = null;
             detalle.FechaCompletado = null;
             detalle.Servicio = null;
             detalle.Obra = null;
@@ -328,6 +337,8 @@ public class PedidosService(
             ContactoEntrega = d.ContactoEntrega,
             Estado = "Pendiente",
             FechaEntrega = null,
+            FechaPrevistaLlegada = null,
+            FechaLimiteReembolso = null,
             FechaCompletado = null,
             Referencias = d.Referencias.Select(r => new PedidosReferencias
             {
@@ -471,6 +482,8 @@ public class PedidosService(
             detalle.FechaRespuesta = ahora;
             detalle.MotivoRechazo = null;
             detalle.FechaEntrega = null;
+            detalle.FechaPrevistaLlegada = null;
+            detalle.FechaLimiteReembolso = null;
             detalle.FechaCompletado = null;
         }
 
@@ -480,6 +493,8 @@ public class PedidosService(
             detalle.FechaRespuesta = null;
             detalle.MotivoRechazo = null;
             detalle.FechaEntrega = null;
+detalle.FechaPrevistaLlegada = null;
+detalle.FechaLimiteReembolso = null;
             detalle.FechaCompletado = null;
         }
 
@@ -670,19 +685,7 @@ public class PedidosService(
         return Result.Success(actualizado);
     }
 
-    private async Task<Result> ConfirmarPago(int pedidoId, string usuarioId)
-    {
-        await using var contexto = await contextFactory.CreateDbContextAsync();
-
-        var autorizado = await contexto.Pedidos.AnyAsync(p => p.PedidoId == pedidoId && p.UsuarioId == usuarioId);
-
-        if (!autorizado)
-            return Result.Success(false);
-
-        return await ConfirmarPago(pedidoId);
-    }
-
-    public async Task<Result> ConfirmarPago(int pedidoId)
+    private async Task<Result> ConfirmarPago(int pedidoId)
     {
         await FinalizarAprobaciones(pedidoId);
 
@@ -727,8 +730,16 @@ public class PedidosService(
 
         foreach (var detalle in detallesAprobados)
         {
+            var subtotal = Math.Round(Convert.ToDecimal(detalle.Precio) * detalle.Cantidad, 2, MidpointRounding.AwayFromZero);
+
+            detalle.PorcentajeComision = PorcentajeComisionArthea;
+            detalle.MontoComision = Math.Round(subtotal * PorcentajeComisionArthea / 100m, 2, MidpointRounding.AwayFromZero);
+            detalle.IngresoArtista = subtotal - detalle.MontoComision.Value;
+
             detalle.Estado = "EnProceso";
             detalle.FechaEntrega = null;
+            detalle.FechaPrevistaLlegada = null;
+            detalle.FechaLimiteReembolso = null;
             detalle.FechaCompletado = null;
         }
 
@@ -756,16 +767,16 @@ public class PedidosService(
             foreach (var detalle in detallesAprobados)
             {
                 await NotificarArtista(detalle, "Nuevo pago recibido",
-                    $"Se ha confirmado el pago de un artículo del pedido #{pedido.PedidoId}. Ya puedes proceder con su entrega.");
+                    $"Se ha confirmado el pago de un artículo del pedido #{pedido.PedidoId}. Tu ingreso correspondiente es de RD$ {detalle.IngresoArtista:N2}, después de aplicar la comisión del {detalle.PorcentajeComision:0.##}% de Arthea. Ya puedes proceder con su entrega.");
             }
         }
 
         return Result.Success(pagado);
     }
 
-    public async Task<Result> MarcarEntregadoDetalle(int detalleId, string usuarioId)
+    public async Task<Result> MarcarEntregadoDetalle(int detalleId, string usuarioId, DateTime fechaPrevistaLlegada)
     {
-        if (string.IsNullOrWhiteSpace(usuarioId))
+        if (string.IsNullOrWhiteSpace(usuarioId) || fechaPrevistaLlegada.Date < DateTime.Today)
             return Result.Success(false);
 
         await using var contexto = await contextFactory.CreateDbContextAsync();
@@ -784,17 +795,19 @@ public class PedidosService(
 
         detalle.Estado = "Entregado";
         detalle.FechaEntrega = DateTime.Now;
+        detalle.FechaPrevistaLlegada = fechaPrevistaLlegada.Date;
+        detalle.FechaLimiteReembolso = CalcularFechaLimiteReembolso(fechaPrevistaLlegada);
 
         ActualizarEstadoPedido(detalle.Pedido);
 
         var entregado = await contexto.SaveChangesAsync() > 0;
 
-        if(entregado)
+        if (entregado)
         {
             await transaccion.CommitAsync();
 
-            await Notificar(detalle.Pedido.UsuarioId, "Artículo entregado",
-                $"Un artículo del pedido #{detalle.PedidoId} ha sido entregado. Confirma su recepción.", detalle.PedidoId);
+            await Notificar(detalle.Pedido.UsuarioId, "Entrega registrada",
+                $"Se ha registrado la entrega de un artículo del pedido #{detalle.PedidoId}. La fecha prevista de llegada es el {detalle.FechaPrevistaLlegada.Value:dd/MM/yyyy}.", detalle.PedidoId);
         }
 
         return Result.Success(entregado);
@@ -848,7 +861,7 @@ public class PedidosService(
             return;
 
         var detalles = pedido.PedidosDetalle
-            .Where(d => d.Estado != "Rechazado" && d.Estado != "Vencido")
+            .Where(d => d.Estado != "Rechazado" && d.Estado != "Vencido" && d.Estado != "Reembolsado")
             .ToList();
 
         if (!detalles.Any())
@@ -857,7 +870,7 @@ public class PedidosService(
         if (detalles.All(d => d.Estado == "Completado"))
         {
             pedido.Estado = "Completado";
-            pedido.FechaRecepcion = DateTime.Now;
+            pedido.FechaRecepcion ??= DateTime.Now;
         }
         else if (detalles.All(d => d.Estado == "Entregado" || d.Estado == "Completado"))
         {
@@ -1019,7 +1032,7 @@ public class PedidosService(
         if (usuario == null || !usuario.Estado)
             return false;
 
-        if (!await userManager.IsInRoleAsync(usuario, "Cliente") && !await userManager.IsInRoleAsync(usuario, "Administrador"))
+        if (!await userManager.IsInRoleAsync(usuario, "Cliente"))
             return false;
 
         await using (var contexto = await contextFactory.CreateDbContextAsync())
@@ -1074,6 +1087,8 @@ public class PedidosService(
                 ContactoEntrega = d.ContactoEntrega,
                 FechaPago = p.FechaPago,
                 FechaEntrega = d.FechaEntrega,
+                FechaPrevistaLlegada = d.FechaPrevistaLlegada,
+                FechaLimiteReembolso = d.FechaLimiteReembolso,
                 FechaCompletado = d.FechaCompletado
             }))
             .OrderByDescending(p => p.Fecha)
@@ -1083,14 +1098,13 @@ public class PedidosService(
 
     public async Task<List<Usuarios>> GetCompradores()
     {
-        await using var contexto = await contextFactory.CreateDbContextAsync();
+        var clientes = await userManager.GetUsersInRoleAsync("Cliente");
 
-        return await contexto.Users
-            .AsNoTracking()
+        return clientes
             .Where(u => u.Estado)
             .OrderBy(u => u.Nombres)
             .ThenBy(u => u.Apellidos)
-            .ToListAsync();
+            .ToList();
     }
 
     public async Task<List<Obras>> GetObrasDisponibles()
@@ -1103,29 +1117,6 @@ public class PedidosService(
             .Where(o => o.Estado == "Disponible" && o.Cantidad > 0)
             .OrderBy(o => o.Titulo)
             .ToListAsync();
-    }
-
-    public async Task<bool> ConfirmarPagoAdministrador(int pedidoId, string administradorId)
-    {
-        if (pedidoId <= 0 || string.IsNullOrWhiteSpace(administradorId))
-            return false;
-
-        var administrador = await userManager.FindByIdAsync(administradorId);
-
-        if (administrador == null || !administrador.Estado)
-            return false;
-
-        if (!await userManager.IsInRoleAsync(administrador, "Administrador"))
-            return false;
-
-        await ConfirmarPago(pedidoId);
-
-        await using var contexto = await contextFactory.CreateDbContextAsync();
-
-        return await contexto.Pedidos.AsNoTracking().AnyAsync(p =>
-            p.PedidoId == pedidoId &&
-            p.EstadoPago == "Pagado" &&
-            p.Factura != null);
     }
 
     private async Task<string?> ObtenerUsuarioArtista(PedidosDetalle detalle)
@@ -1195,5 +1186,28 @@ public class PedidosService(
         {
             Console.WriteLine($"Error al notificar al artista: {ex.Message}");
         }
+    }
+
+    public DateTime CalcularFechaLimiteReembolso(DateTime fechaLlegada)
+    {
+        var fecha = fechaLlegada.Date;
+        int diasLaborables = 0;
+
+        while (diasLaborables < 7)
+        {
+            fecha = fecha.AddDays(1);
+
+            var dia = fecha.ToString("dddd", new System.Globalization.CultureInfo("es-DO"));
+
+            if (dia != "sábado" && dia != "domingo")
+                diasLaborables++;
+        }
+
+        return fecha;
+    }
+
+    public bool DentroDelPlazoReembolso(DateTime fechaLlegada, DateTime fechaLimite)
+    {
+        return DateTime.Today >= fechaLlegada.Date && DateTime.Today <= fechaLimite.Date;
     }
 }

@@ -1,0 +1,518 @@
+﻿@namespace AP1_ProyectoFinal_Arthea.Components.Historial
+
+@using AP1_ProyectoFinal_Arthea.Data.DTOs
+
+@inject ReembolsosService reembolsosService
+
+@if (Pedido is not null || Ventas.Any())
+{
+    <div class="modal show d-block historial-modal-animado" id="visualizarHistorialModal" tabindex="-1" aria-labelledby="visualizarHistorialModalLabel" aria-modal="true" role="dialog">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="visualizarHistorialModalLabel">Detalle de @(EsArtista ? "Venta" : "Transacción") #@PedidoId</h5>
+                    <button type="button" class="btn-close" aria-label="Cerrar" @onclick="Cerrar"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    @* Información general *@
+                    <div class="historial-seccion">
+                        <div class="historial-seccion-titulo"><i class="bi bi-receipt-cutoff"></i> Información general</div>
+
+                        <div class="historial-datos-grid">
+                            <div class="historial-dato">
+                                <span class="historial-etiqueta">Número de pedido</span>
+                                <span class="historial-valor">#@PedidoId</span>
+                            </div>
+
+                            <div class="historial-dato">
+                                <span class="historial-etiqueta">Fecha del pedido</span>
+                                <span class="historial-valor">@FechaPedido.ToString("dd/MM/yyyy")</span>
+                            </div>
+
+                            <div class="historial-dato">
+                                <span class="historial-etiqueta">Comprador</span>
+                                <span class="historial-valor">@Comprador</span>
+                            </div>
+
+                            <div class="historial-dato">
+                                <span class="historial-etiqueta">Estado del pedido</span>
+                                <span class="historial-valor">@NombreEstado(EstadoPedido)</span>
+                            </div>
+
+                            <div class="historial-dato">
+                                <span class="historial-etiqueta">Estado del pago</span>
+                                <span class="historial-valor">@NombreEstado(EstadoPago)</span>
+                            </div>
+
+                            @if (FechaPago.HasValue)
+                            {
+                                <div class="historial-dato">
+                                    <span class="historial-etiqueta">Fecha de pago</span>
+                                    <span class="historial-valor">@FechaPago.Value.ToString("dd/MM/yyyy")</span>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="historial-economia">
+                            <div class="historial-economia-total">
+                                <span>@(EsArtista ? "Total de la venta" : "Total del pedido")</span>
+                                <strong>@Total.ToString("C", CulturaRD)</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    @* Obras y servicios *@
+                    <div class="historial-seccion">
+                        <div class="historial-seccion-titulo"><i class="bi bi-palette"></i> Obras y servicios</div>
+
+                        <div class="historial-articulos-lista">
+                            @foreach (var detalle in Articulos)
+                            {
+                                <div class="historial-articulo">
+
+                                    <div class="historial-articulo-encabezado">
+                                        <div>
+                                            <span class="historial-articulo-tipo">@(detalle.Tipo == "Obra" ? "Obra de arte" : "Servicio artístico")</span>
+                                            <div class="historial-articulo-nombre">@detalle.Nombre</div>
+                                        </div>
+
+                                        <strong class="historial-articulo-subtotal">@detalle.Subtotal.ToString("C", CulturaRD)</strong>
+                                    </div>
+
+                                    @if (EsAdministrador && !EsArtista)
+                                    {
+                                        <div class="historial-artista">
+                                            <div class="historial-dato">
+                                                <span class="historial-etiqueta">Artista responsable</span>
+                                                <span class="historial-valor">@detalle.Artista</span>
+                                            </div>
+                                        </div>
+                                    }
+
+                                    <div class="historial-articulo-datos">
+                                        <div class="historial-dato">
+                                            <span class="historial-etiqueta">Cantidad</span>
+                                            <span class="historial-valor">@detalle.Cantidad</span>
+                                        </div>
+
+                                        <div class="historial-dato">
+                                            <span class="historial-etiqueta">Precio unitario</span>
+                                            <span class="historial-valor">@detalle.Precio.ToString("C", CulturaRD)</span>
+                                        </div>
+
+                                        <div class="historial-dato">
+                                            <span class="historial-etiqueta">Estado del artículo</span>
+                                            <span class="historial-valor">@NombreEstado(detalle.Estado)</span>
+                                        </div>
+                                    </div>
+
+                                    @if (detalle.Estado == "Rechazado" && !string.IsNullOrWhiteSpace(detalle.MotivoRechazo))
+                                    {
+                                        <div class="historial-rechazo-detalle">
+                                            <div class="historial-rechazo-titulo"><i class="bi bi-exclamation-circle"></i> Motivo del rechazo</div>
+                                            <p>@detalle.MotivoRechazo</p>
+                                        </div>
+                                    }
+
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    @* Información de entrega *@
+                    @if (Articulos.Any(TieneInformacionEntrega))
+                    {
+                        <div class="historial-seccion">
+                            <div class="historial-seccion-titulo"><i class="bi bi-box-seam"></i> Información de entrega</div>
+
+                            @foreach (var detalle in Articulos.Where(TieneInformacionEntrega))
+                            {
+                                <div class="mb-3">
+
+                                    @if (Articulos.Count > 1)
+                                    {
+                                        <div class="historial-dato mb-3">
+                                            <span class="historial-etiqueta">Artículo</span>
+                                            <span class="historial-valor"><strong>@detalle.Nombre</strong> (Detalle #@detalle.DetalleId)</span>
+                                        </div>
+                                    }
+
+                                    <div class="historial-datos-grid">
+                                        @if (detalle.FechaEntrega.HasValue)
+                                        {
+                                            <div class="historial-dato">
+                                                <span class="historial-etiqueta">Fecha de entrega</span>
+                                                <span class="historial-valor">@detalle.FechaEntrega.Value.ToString("dd/MM/yyyy")</span>
+                                            </div>
+                                        }
+
+                                        @if (detalle.FechaPrevistaLlegada.HasValue)
+                                        {
+                                            <div class="historial-dato">
+                                                <span class="historial-etiqueta">Fecha prevista de llegada</span>
+                                                <span class="historial-valor">@detalle.FechaPrevistaLlegada.Value.ToString("dd/MM/yyyy")</span>
+                                            </div>
+                                        }
+
+                                        @if (detalle.FechaLimiteReembolso.HasValue)
+                                        {
+                                            <div class="historial-dato">
+                                                <span class="historial-etiqueta">Fecha límite de reembolso</span>
+                                                <span class="historial-valor">@detalle.FechaLimiteReembolso.Value.ToString("dd/MM/yyyy")</span>
+                                            </div>
+                                        }
+
+                                        @if (detalle.FechaCompletado.HasValue)
+                                        {
+                                            <div class="historial-dato">
+                                                <span class="historial-etiqueta">Fecha de confirmación de recepción</span>
+                                                <span class="historial-valor">@detalle.FechaCompletado.Value.ToString("dd/MM/yyyy")</span>
+                                            </div>
+                                        }
+                                    </div>
+
+                                    @if (detalle.Estado == "Completado" && detalle.FechaCompletado.HasValue)
+                                    {
+                                        <div class="historial-aviso mt-3">
+                                            <i class="bi bi-check-circle"></i>
+                                            <span>La recepción del artículo ha sido confirmada.</span>
+                                        </div>
+                                    }
+
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    @* Comprobante de facturación *@
+                    @if (!EsArtista && Pedido is not null)
+                    {
+                        <div class="historial-seccion">
+                            <div class="historial-seccion-titulo"><i class="bi bi-file-earmark-check"></i> Comprobante de facturación</div>
+
+                            @if (Pedido.Factura is not null)
+                            {
+                                <div class="historial-comprobante">
+
+                                    <div class="historial-datos-grid">
+                                        <div class="historial-dato">
+                                            <span class="historial-etiqueta">Número de factura</span>
+                                            <span class="historial-valor">@Pedido.Factura.NumeroFactura</span>
+                                        </div>
+
+                                        <div class="historial-dato">
+                                            <span class="historial-etiqueta">Fecha de emisión</span>
+                                            <span class="historial-valor">@Pedido.Factura.Fecha.ToString("dd/MM/yyyy")</span>
+                                        </div>
+
+                                        <div class="historial-dato">
+                                            <span class="historial-etiqueta">Estado de factura</span>
+                                            <span class="historial-valor">@NombreEstado(Pedido.Factura.Estado)</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="historial-comprobante-total">
+                                        <span>Total facturado</span>
+                                        <strong>@Pedido.Factura.Total.ToString("C", CulturaRD)</strong>
+                                    </div>
+
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="historial-aviso">
+                                    <i class="bi bi-info-circle"></i>
+                                    <span>Este pedido no tiene un comprobante de facturación emitido.</span>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    @* Información económica *@
+                    <div class="historial-seccion">
+                        <div class="historial-seccion-titulo"><i class="bi bi-cash-coin"></i> Información económica</div>
+
+                        <div class="historial-economia">
+
+                            <div class="historial-dato">
+                                <span class="historial-etiqueta">Importe original</span>
+                                <span class="historial-valor">@Total.ToString("C", CulturaRD)</span>
+                            </div>
+
+                            @if (EstadoPago == "Pagado" || EstadoPago == "Reembolsado" || EstadoPago == "ReembolsadoParcialmente")
+                            {
+                                <div class="historial-dato">
+                                    <span class="historial-etiqueta">Importe pagado originalmente</span>
+                                    <span class="historial-valor">@Total.ToString("C", CulturaRD)</span>
+                                </div>
+
+                                @if (MontoReembolsado > 0)
+                                {
+                                    <div class="historial-dato">
+                                        <span class="historial-etiqueta">Importe reembolsado</span>
+                                        <span class="historial-valor historial-cargo">- @MontoReembolsado.ToString("C", CulturaRD)</span>
+                                    </div>
+                                }
+
+                                <div class="historial-economia-total">
+                                    <span>Importe neto pagado</span>
+                                    <strong>@TotalNeto.ToString("C", CulturaRD)</strong>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    @* Comisión de Arthea *@
+                    @if (EsAdministrador && !EsArtista && (EstadoPago == "Pagado" || EstadoPago == "Reembolsado"))
+                    {
+                        <div class="historial-seccion">
+                            <div class="historial-seccion-titulo"><i class="bi bi-percent"></i> Comisión de Arthea</div>
+
+                            @if (ComisionNeta.HasValue)
+                            {
+                                <div class="historial-economia">
+                                    <div class="historial-dato">
+                                        <span class="historial-etiqueta">Comisión original</span>
+                                        <span class="historial-valor">@ComisionOriginal?.ToString("C", CulturaRD)</span>
+                                    </div>
+
+                                    <div class="historial-dato">
+                                        <span class="historial-etiqueta">Comisión devuelta</span>
+                                        <span class="historial-valor historial-cargo">- @ComisionDevuelta?.ToString("C", CulturaRD)</span>
+                                    </div>
+
+                                    <div class="historial-economia-total">
+                                        <span>Comisión neta</span>
+                                        <strong>@ComisionNeta.Value.ToString("C", CulturaRD)</strong>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="historial-aviso">
+                                    <i class="bi bi-info-circle"></i>
+                                    <span>No se encuentra disponible toda la información económica de este pedido.</span>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    @* Información de reembolso *@
+                    @if (MontoReembolsado > 0)
+                    {
+                        <div class="historial-seccion">
+                            <div class="historial-seccion-titulo"><i class="bi bi-arrow-counterclockwise"></i> Información de reembolso</div>
+
+                            <div class="historial-reembolso">
+                                <span>@(MontoReembolsado >= Total ? "Reembolso total" : "Reembolso parcial")</span>
+                                <strong>@MontoReembolsado.ToString("C", CulturaRD)</strong>
+                            </div>
+
+                            <div class="historial-aviso mt-3">
+                                <i class="bi bi-info-circle"></i>
+                                <span>El importe reembolsado ha sido descontado del total neto pagado.</span>
+                            </div>
+                        </div>
+                    }
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="Cerrar">Cerrar</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop show historial-backdrop-animado"></div>
+}
+
+@code {
+    [Parameter]
+    public Pedidos? Pedido { get; set; }
+
+    [Parameter]
+    public List<VentaArtista> Ventas { get; set; } = new();
+
+    [Parameter]
+    public bool EsArtista { get; set; }
+
+    [Parameter]
+    public bool EsAdministrador { get; set; }
+
+    [Parameter]
+    public EventCallback OnCerrar { get; set; }
+
+    private readonly CultureInfo CulturaRD = new("es-DO");
+
+    private int PedidoId { get; set; }
+    private DateTime FechaPedido { get; set; }
+    private string Comprador { get; set; } = string.Empty;
+    private string EstadoPedido { get; set; } = string.Empty;
+    private string EstadoPago { get; set; } = string.Empty;
+    private DateTime? FechaPago { get; set; }
+    private decimal Total { get; set; }
+    private decimal MontoReembolsado { get; set; }
+    private decimal TotalNeto { get; set; }
+    private decimal? ComisionOriginal { get; set; }
+    private decimal? ComisionDevuelta { get; set; }
+    private decimal? ComisionNeta { get; set; }
+    private List<ArticuloHistorial> Articulos { get; set; } = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Articulos = new();
+
+        MontoReembolsado = 0m;
+        TotalNeto = 0m;
+        ComisionOriginal = null;
+        ComisionDevuelta = null;
+        ComisionNeta = null;
+
+        if (EsArtista)
+        {
+            var venta = Ventas.FirstOrDefault();
+
+            if (venta is null) return;
+
+            PedidoId = venta.PedidoId;
+            FechaPedido = venta.Fecha;
+            Comprador = venta.Comprador;
+            EstadoPedido = venta.EstadoPedido;
+            EstadoPago = venta.EstadoPago;
+            FechaPago = venta.FechaPago;
+            Total = Ventas.Sum(v => v.Subtotal);
+            MontoReembolsado = Ventas.Sum(v => v.MontoReembolsado);
+            TotalNeto = Total - MontoReembolsado;
+
+            Articulos = Ventas.OrderBy(v => v.DetalleId)
+                .Select(v => new ArticuloHistorial
+                {
+                    DetalleId = v.DetalleId,
+                    Nombre = v.Articulo,
+                    Tipo = v.Tipo,
+                    Cantidad = v.Cantidad,
+                    Precio = v.Precio,
+                    Subtotal = v.Subtotal,
+                    Estado = v.Estado,
+                    FechaEntrega = v.FechaEntrega,
+                    FechaPrevistaLlegada = v.FechaPrevistaLlegada,
+                    FechaLimiteReembolso = v.FechaLimiteReembolso,
+                    FechaCompletado = v.FechaCompletado
+                }).ToList();
+        }
+        else if (Pedido is not null)
+        {
+            PedidoId = Pedido.PedidoId;
+            FechaPedido = Pedido.Fecha;
+            Comprador = Pedido.Usuario != null ? $"{Pedido.Usuario.Nombres} {Pedido.Usuario.Apellidos}" : "No disponible";
+            EstadoPedido = Pedido.Estado;
+            EstadoPago = Pedido.EstadoPago;
+            FechaPago = Pedido.FechaPago;
+            Total = Convert.ToDecimal(Pedido.Total);
+
+            MontoReembolsado = Convert.ToDecimal(Pedido.MontoReembolsado);
+
+            TotalNeto = EstadoPago == "Pagado" || EstadoPago == "Reembolsado"
+                ? Math.Round(Total - MontoReembolsado, 2, MidpointRounding.AwayFromZero)
+                : 0m;
+
+            if (EsAdministrador && (EstadoPago == "Pagado" || EstadoPago == "Reembolsado"))
+            {
+                var detallesPagados = Pedido.PedidosDetalle
+                    .Where(d => d.Estado != "Rechazado" && d.Estado != "Vencido" && d.Estado != "Pendiente")
+                    .ToList();
+
+                if (detallesPagados.Any() && detallesPagados.All(d => d.MontoComision.HasValue))
+                {
+                    ComisionOriginal = detallesPagados.Sum(d => d.MontoComision!.Value);
+
+                    var resultado = await reembolsosService.GetList(r => r.PedidoId == Pedido.PedidoId && r.Estado == "Reembolsado" && r.FechaReembolso != null);
+
+                    if (resultado.Value != null)
+                    {
+                        ComisionDevuelta = resultado.Value
+                            .SelectMany(r => r.ReembolsosDetalle)
+                            .Where(d => d.Estado == "Reembolsado")
+                            .Sum(d => d.MontoReembolsoArthea);
+
+                        ComisionNeta = ComisionOriginal - ComisionDevuelta;
+                    }
+                }
+            }
+
+            Articulos = Pedido.PedidosDetalle.OrderBy(d => d.DetalleId)
+                .Select(d => new ArticuloHistorial
+                {
+                    DetalleId = d.DetalleId,
+                    Nombre = d.ObraId.HasValue ? d.Obra?.Titulo ?? "Obra no disponible" : d.Servicio?.Nombre ?? "Servicio no disponible",
+                    Tipo = d.ObraId.HasValue ? "Obra" : "Servicio",
+                    Artista = NombreArtista(d),
+                    Cantidad = d.Cantidad,
+                    Precio = Convert.ToDecimal(d.Precio),
+                    Subtotal = Convert.ToDecimal(d.Subtotal),
+                    Estado = d.Estado,
+                    MotivoRechazo = d.MotivoRechazo,
+                    FechaEntrega = d.FechaEntrega,
+                    FechaPrevistaLlegada = d.FechaPrevistaLlegada,
+                    FechaLimiteReembolso = d.FechaLimiteReembolso,
+                    FechaCompletado = d.FechaCompletado
+                }).ToList();
+        }
+    }
+
+    private bool TieneInformacionEntrega(ArticuloHistorial detalle)
+    {
+        return detalle.FechaEntrega.HasValue ||
+               detalle.FechaPrevistaLlegada.HasValue ||
+               detalle.FechaLimiteReembolso.HasValue ||
+               detalle.FechaCompletado.HasValue;
+    }
+
+    private string NombreArtista(PedidosDetalle detalle)
+    {
+        var usuario = detalle.ObraId.HasValue ? detalle.Obra?.Artista?.Usuario : detalle.Servicio?.Artista?.Usuario;
+
+        if (usuario is null)
+            return "No disponible";
+
+        return $"{usuario.Nombres} {usuario.Apellidos}";
+    }
+
+    private string NombreEstado(string estado)
+    {
+        return estado switch
+        {
+            "PendientePago" => "Pendiente de pago",
+            "EnProceso" => "En proceso",
+            "ReembolsadoParcialmente" => "Reembolsado parcialmente",
+            "ReembolsadaParcialmente" => "Reembolsada parcialmente",
+            _ => estado
+        };
+    }
+
+    private async Task Cerrar()
+    {
+        await OnCerrar.InvokeAsync();
+    }
+
+    private class ArticuloHistorial
+    {
+        public int DetalleId { get; set; }
+        public string Nombre { get; set; } = string.Empty;
+        public string Tipo { get; set; } = string.Empty;
+        public string Artista { get; set; } = string.Empty;
+        public int Cantidad { get; set; }
+        public decimal Precio { get; set; }
+        public decimal Subtotal { get; set; }
+        public string Estado { get; set; } = string.Empty;
+        public string? MotivoRechazo { get; set; }
+        public DateTime? FechaEntrega { get; set; }
+        public DateTime? FechaPrevistaLlegada { get; set; }
+        public DateTime? FechaLimiteReembolso { get; set; }
+        public DateTime? FechaCompletado { get; set; }
+    }
+}

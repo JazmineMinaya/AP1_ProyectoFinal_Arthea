@@ -27,10 +27,15 @@
     color: white;
 }
 
-    .btn-aprobar:hover:not(:disabled) {
+    .btn-aprobar:hover:not(:disabled),
+    .btn-aprobar:active:not(:disabled) {
         background-color: #493827;
         border-color: #493827;
         color: white;
+    }
+
+    .btn-aprobar:focus-visible {
+        box-shadow: 0 0 0 .2rem rgba(111,86,59,.15);
     }
 
 .btn-rechazar {
@@ -54,37 +59,44 @@
 /* Modales */
 #visualizarSolicitudModal,
 #aprobarSolicitudModal,
-#rechazarSolicitudModal {
+#rechazarSolicitudModal,
+#entregarSolicitudModal {
     z-index: 1060;
 }
 
     #visualizarSolicitudModal .modal-dialog,
     #aprobarSolicitudModal .modal-dialog,
-    #rechazarSolicitudModal .modal-dialog {
+    #rechazarSolicitudModal .modal-dialog,
+    #entregarSolicitudModal .modal-dialog {
         margin-top: 28px;
+        margin-bottom: 28px;
     }
 
     #visualizarSolicitudModal .modal-content,
     #aprobarSolicitudModal .modal-content,
-    #rechazarSolicitudModal .modal-content {
+    #rechazarSolicitudModal .modal-content,
+    #entregarSolicitudModal .modal-content {
         background-color: #FBF7F0;
         border: 1px solid #D8C7AF;
         border-radius: 8px;
         color: #493827;
         font-family: Georgia, "Times New Roman", serif;
         box-shadow: 0 12px 30px rgba(61,44,29,.13);
+        overflow: hidden;
     }
 
     #visualizarSolicitudModal .modal-header,
     #aprobarSolicitudModal .modal-header,
-    #rechazarSolicitudModal .modal-header {
+    #rechazarSolicitudModal .modal-header,
+    #entregarSolicitudModal .modal-header {
         background-color: #F7F1E8;
         border-bottom: 1px solid #D8C7AF;
     }
 
     #visualizarSolicitudModal .modal-title,
     #aprobarSolicitudModal .modal-title,
-    #rechazarSolicitudModal .modal-title {
+    #rechazarSolicitudModal .modal-title,
+    #entregarSolicitudModal .modal-title {
         font-family: Georgia, "Times New Roman", serif;
         font-variant: small-caps;
         letter-spacing: .6px;
@@ -93,29 +105,35 @@
 
     #visualizarSolicitudModal .modal-body,
     #aprobarSolicitudModal .modal-body,
-    #rechazarSolicitudModal .modal-body {
+    #rechazarSolicitudModal .modal-body,
+    #entregarSolicitudModal .modal-body {
         background-color: #FBF7F0;
+        color: #493827;
+        font-family: Georgia, "Times New Roman", serif;
     }
 
     #visualizarSolicitudModal .modal-footer,
     #aprobarSolicitudModal .modal-footer,
-    #rechazarSolicitudModal .modal-footer {
+    #rechazarSolicitudModal .modal-footer,
+    #entregarSolicitudModal .modal-footer {
         background-color: #F0E6D9;
         border-top: 1px solid #D8C7AF;
     }
 
     #visualizarSolicitudModal .btn-secondary,
     #aprobarSolicitudModal .btn-secondary,
-    #rechazarSolicitudModal .btn-secondary {
+    #rechazarSolicitudModal .btn-secondary,
+    #entregarSolicitudModal .btn-secondary {
         background-color: transparent;
-        border-color: #B9AA98;
+        border: 1px solid #B9AA98;
         color: #806B54;
         font-family: Georgia, "Times New Roman", serif;
     }
 
-        #visualizarSolicitudModal .btn-secondary:hover,
-        #aprobarSolicitudModal .btn-secondary:hover,
-        #rechazarSolicitudModal .btn-secondary:hover {
+        #visualizarSolicitudModal .btn-secondary:hover:not(:disabled),
+        #aprobarSolicitudModal .btn-secondary:hover:not(:disabled),
+        #rechazarSolicitudModal .btn-secondary:hover:not(:disabled),
+        #entregarSolicitudModal .btn-secondary:hover:not(:disabled) {
             background-color: #806B54;
             border-color: #806B54;
             color: white;
@@ -126,7 +144,8 @@
         font-family: Georgia, "Times New Roman", serif;
     }
 
-    #rechazarSolicitudModal .form-control {
+    #rechazarSolicitudModal .form-control,
+    #entregarSolicitudModal ::deep .form-control {
         background-color: #FFFCF8;
         border: 1px solid #D9CBB9;
         border-radius: 6px;
@@ -134,13 +153,17 @@
         font-family: Georgia, "Times New Roman", serif;
     }
 
-        #rechazarSolicitudModal .form-control:focus {
+        #rechazarSolicitudModal .form-control:focus,
+        #entregarSolicitudModal ::deep .form-control:focus {
+            background-color: #FFFCF8;
             border-color: #9C8060;
             box-shadow: 0 0 0 .2rem rgba(156,128,96,.15);
+            color: #493827;
         }
 
     /* Contenido del detalle */
-    #visualizarSolicitudModal .modal-body {
+    #visualizarSolicitudModal .modal-body,
+    #entregarSolicitudModal .modal-body {
         padding: 24px 28px 28px;
     }
 
@@ -376,6 +399,132 @@
     overflow-wrap: anywhere;
 }
 
+/* Pregunta de confirmación de entrega */
+.entrega-pregunta {
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    line-height: 1.6;
+    margin-bottom: 24px;
+}
+
+/* Detalle del artículo */
+.entrega-articulo {
+    background-color: #F7F1E8;
+    border: 1px solid #E4D7C6;
+    border-radius: 7px;
+    padding: 16px 18px;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+.entrega-articulo-encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 13px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #E4D7C6;
+}
+
+.entrega-articulo-tipo {
+    display: block;
+    color: #967F65;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 12px;
+    letter-spacing: .3px;
+    margin-bottom: 5px;
+}
+
+.entrega-articulo-nombre {
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.entrega-articulo-subtotal {
+    color: #6F563B;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.entrega-articulo-datos {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 14px;
+}
+
+/* Fecha prevista de llegada */
+.entrega-fecha {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+    .entrega-fecha ::deep .form-control {
+        background-color: #FFFCF8;
+        border: 1px solid #D9CBB9;
+        border-radius: 6px;
+        color: #493827;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 15px;
+        padding: 9px 12px;
+    }
+
+        .entrega-fecha ::deep .form-control:focus {
+            background-color: #FFFCF8;
+            border-color: #9C8060;
+            box-shadow: 0 0 0 .2rem rgba(156,128,96,.15);
+            color: #493827;
+        }
+
+/* Aviso de reembolso */
+.entrega-aviso {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background-color: #F7F1E8;
+    border: 1px solid #E4D7C6;
+    border-left: 3px solid #A68B64;
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-top: 16px;
+    color: #806B54;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+    .entrega-aviso i {
+        color: #A68B64;
+        font-size: 17px;
+        flex-shrink: 0;
+    }
+
+/* Botón de confirmación de entrega */
+#entregarSolicitudModal .btn-aprobar {
+    background-color: #6F563B;
+    border: 1px solid #6F563B;
+    color: #FBF7F0;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+    #entregarSolicitudModal .btn-aprobar:hover:not(:disabled),
+    #entregarSolicitudModal .btn-aprobar:active:not(:disabled) {
+        background-color: #493827;
+        border-color: #493827;
+        color: #FBF7F0;
+    }
+
+#entregarSolicitudModal .btn:disabled {
+    opacity: .65;
+    cursor: not-allowed;
+}
+
 /* Animaciones */
 .solicitud-modal-animado {
     animation: aparecerSolicitudModal .25s ease-out both;
@@ -429,7 +578,8 @@
         padding: 15px;
     }
 
-    #visualizarSolicitudModal .modal-body {
+    #visualizarSolicitudModal .modal-body,
+    #entregarSolicitudModal .modal-body {
         padding: 18px 16px;
     }
 
@@ -440,7 +590,8 @@
 
     #visualizarSolicitudModal .modal-dialog,
     #aprobarSolicitudModal .modal-dialog,
-    #rechazarSolicitudModal .modal-dialog {
+    #rechazarSolicitudModal .modal-dialog,
+    #entregarSolicitudModal .modal-dialog {
         margin: 15px;
     }
 
@@ -451,6 +602,22 @@
 
     .solicitud-economia-total strong {
         font-size: 16px;
+    }
+
+    .entrega-articulo-encabezado {
+        flex-wrap: wrap;
+    }
+
+    .entrega-articulo-datos {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+
+    .entrega-articulo-subtotal {
+        white-space: normal;
+    }
+
+    .entrega-articulo {
+        padding: 14px;
     }
 }
 

@@ -372,17 +372,17 @@
 }
 
 /* Modal de confirmación de entrega */
-#confirmarEntregaModal {
+#entregarSolicitudModal {
     z-index: 1060;
 }
 
-    #confirmarEntregaModal .modal-dialog {
-        max-width: 480px;
+    #entregarSolicitudModal .modal-dialog {
+        max-width: 620px;
         margin-top: 28px;
         margin-bottom: 28px;
     }
 
-    #confirmarEntregaModal .modal-content {
+    #entregarSolicitudModal .modal-content {
         background-color: #FBF7F0;
         border: 1px solid #D8C7AF;
         border-radius: 8px;
@@ -392,13 +392,13 @@
         overflow: hidden;
     }
 
-    #confirmarEntregaModal .modal-header {
+    #entregarSolicitudModal .modal-header {
         background-color: #F7F1E8;
         border-bottom: 1px solid #D8C7AF;
         padding: 17px 20px;
     }
 
-    #confirmarEntregaModal .modal-title {
+    #entregarSolicitudModal .modal-title {
         font-family: Georgia, "Times New Roman", serif;
         font-variant: small-caps;
         letter-spacing: .6px;
@@ -406,48 +406,160 @@
         font-size: 21px;
     }
 
-    #confirmarEntregaModal .modal-body {
+    #entregarSolicitudModal .modal-body {
         background-color: #FBF7F0;
         padding: 24px 28px;
     }
 
-    #confirmarEntregaModal .modal-footer {
+    #entregarSolicitudModal .modal-footer {
         background-color: #F0E6D9;
         border-top: 1px solid #D8C7AF;
         padding: 13px 20px;
     }
 
 /* Pregunta de confirmación */
-.ventas-entrega-pregunta {
+.entrega-pregunta {
     color: #493827;
     font-family: Georgia, "Times New Roman", serif;
     font-size: 16px;
-    text-align: left;
     line-height: 1.6;
-    margin-bottom: 20px;
+    margin-bottom: 24px;
 }
 
-/* Detalle de la entrega */
-.ventas-entrega-detalle {
+/* Secciones */
+#entregarSolicitudModal .solicitud-seccion {
+    margin-bottom: 24px;
+}
+
+    #entregarSolicitudModal .solicitud-seccion:last-child {
+        margin-bottom: 0;
+    }
+
+#entregarSolicitudModal .solicitud-seccion-titulo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #D8C7AF;
+    color: #6F563B;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 600;
+    font-variant: small-caps;
+    letter-spacing: .5px;
+}
+
+    #entregarSolicitudModal .solicitud-seccion-titulo i {
+        color: #A68B64;
+        font-size: 17px;
+    }
+
+/* Información general */
+#entregarSolicitudModal .solicitud-datos-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 18px 26px;
+}
+
+#entregarSolicitudModal .solicitud-dato {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 5px;
+    min-width: 0;
+}
+
+#entregarSolicitudModal .solicitud-etiqueta {
+    color: #967F65;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .3px;
+}
+
+#entregarSolicitudModal .solicitud-valor {
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* Información del artículo */
+.entrega-articulo {
     background-color: #F7F1E8;
     border: 1px solid #E4D7C6;
     border-radius: 7px;
     padding: 16px 18px;
-    margin-bottom: 16px;
 }
 
-    .ventas-entrega-detalle .ventas-articulo-subtotal {
-        border-top: 1px solid #D8C7AF;
-        padding-top: 10px;
-        margin-top: 5px;
-        text-align: right;
+.entrega-articulo-encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 13px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #E4D7C6;
+}
+
+.entrega-articulo-tipo {
+    display: block;
+    color: #967F65;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 12px;
+    letter-spacing: .3px;
+    margin-bottom: 5px;
+}
+
+.entrega-articulo-nombre {
+    color: #493827;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.entrega-articulo-subtotal {
+    color: #6F563B;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.entrega-articulo-datos {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 14px;
+}
+
+/* Fecha prevista de llegada */
+.entrega-fecha {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+    .entrega-fecha ::deep .form-control {
+        background-color: #FFFCF7;
+        border: 1px solid #D8C7AF;
+        border-radius: 5px;
+        color: #493827;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 15px;
+        padding: 9px 12px;
     }
 
-/* Aviso de confirmación del cliente */
-.ventas-entrega-aviso {
+        .entrega-fecha ::deep .form-control:focus {
+            background-color: #FFFCF7;
+            border-color: #A68B64;
+            box-shadow: 0 0 0 .15rem rgba(166,139,100,.15);
+            color: #493827;
+        }
+
+/* Aviso de reembolso */
+.entrega-aviso {
     display: flex;
     align-items: flex-start;
     gap: 10px;
@@ -456,45 +568,82 @@
     border-left: 3px solid #A68B64;
     border-radius: 6px;
     padding: 12px 14px;
+    margin-top: 16px;
     color: #806B54;
     font-family: Georgia, "Times New Roman", serif;
     font-size: 13px;
     line-height: 1.6;
 }
 
-    .ventas-entrega-aviso i {
+    .entrega-aviso i {
         color: #A68B64;
         font-size: 17px;
         flex-shrink: 0;
     }
 
 /* Botones del modal */
-#confirmarEntregaModal .btn-secondary {
+#entregarSolicitudModal .modal-footer .btn-secondary {
     background-color: transparent;
     border: 1px solid #B9AA98;
     color: #806B54;
     font-family: Georgia, "Times New Roman", serif;
 }
 
-    #confirmarEntregaModal .btn-secondary:hover:not(:disabled) {
+    #entregarSolicitudModal .modal-footer .btn-secondary:hover:not(:disabled) {
         background-color: #806B54;
         border-color: #806B54;
         color: white;
     }
 
-#confirmarEntregaModal .btn-primary {
+#entregarSolicitudModal .modal-footer .btn-primary {
     background-color: #6F563B;
     border: 1px solid #6F563B;
     color: #FBF7F0;
     font-family: Georgia, "Times New Roman", serif;
 }
 
-    #confirmarEntregaModal .btn-primary:hover:not(:disabled) {
+    #entregarSolicitudModal .modal-footer .btn-primary:hover:not(:disabled) {
         background-color: #493827;
         border-color: #493827;
     }
 
-#confirmarEntregaModal .btn:disabled {
+#entregarSolicitudModal .btn:disabled {
     opacity: .65;
     cursor: not-allowed;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+    #entregarSolicitudModal .modal-dialog {
+        margin: 15px;
+    }
+
+    #entregarSolicitudModal .modal-body {
+        padding: 18px 16px;
+    }
+
+    #entregarSolicitudModal .solicitud-datos-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .entrega-articulo-encabezado {
+        flex-wrap: wrap;
+    }
+
+    .entrega-articulo-datos {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+
+    .entrega-articulo-subtotal {
+        white-space: normal;
+    }
+
+    .entrega-articulo {
+        padding: 14px;
+    }
+
+    .ventas-economia-fila .ventas-cargo {
+        color: #A65D50;
+    }
 }

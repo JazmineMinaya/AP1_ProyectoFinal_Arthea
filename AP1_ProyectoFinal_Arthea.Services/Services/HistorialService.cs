@@ -24,9 +24,16 @@ public class HistorialService(
             .AsNoTracking()
             .Include(p => p.Usuario)
             .Include(p => p.Factura)
-            .Include(p => p.PedidosDetalle).ThenInclude(d => d.Obra)
-            .Include(p => p.PedidosDetalle).ThenInclude(d => d.Servicio)
-            .FirstOrDefaultAsync(p => p.PedidoId == pedidoId && (p.EstadoPago == "Pagado" || p.EstadoPago == "Reembolsado" || p.Estado == "Cancelado" || p.Estado == "Completado"));
+            .Include(p => p.PedidosDetalle)
+                .ThenInclude(d => d.Obra)
+                .ThenInclude(o => o!.Artista)
+                .ThenInclude(a => a!.Usuario)
+            .Include(p => p.PedidosDetalle)
+                .ThenInclude(d => d.Servicio)
+                .ThenInclude(s => s!.Artista)
+                .ThenInclude(a => a!.Usuario)
+            .FirstOrDefaultAsync(p => p.PedidoId == pedidoId &&
+                (p.Estado == "Completado" || p.Estado == "Cancelado" || p.EstadoPago == "Reembolsado"));
     }
 
     public async Task<Result<Pedidos?>> Buscar(int pedidoId, string usuarioId)
@@ -37,9 +44,17 @@ public class HistorialService(
             .AsNoTracking()
             .Include(p => p.Usuario)
             .Include(p => p.Factura)
-            .Include(p => p.PedidosDetalle).ThenInclude(d => d.Obra)
-            .Include(p => p.PedidosDetalle).ThenInclude(d => d.Servicio)
-            .FirstOrDefaultAsync(p => p.PedidoId == pedidoId && p.UsuarioId == usuarioId && (p.EstadoPago == "Pagado" || p.EstadoPago == "Reembolsado" || p.Estado == "Cancelado" || p.Estado == "Completado"));
+            .Include(p => p.PedidosDetalle)
+                .ThenInclude(d => d.Obra)
+                .ThenInclude(o => o!.Artista)
+                .ThenInclude(a => a!.Usuario)
+            .Include(p => p.PedidosDetalle)
+                .ThenInclude(d => d.Servicio)
+                .ThenInclude(s => s!.Artista)
+                .ThenInclude(a => a!.Usuario)
+            .FirstOrDefaultAsync(p => p.PedidoId == pedidoId &&
+                p.UsuarioId == usuarioId &&
+                (p.Estado == "Completado" || p.Estado == "Cancelado" || p.EstadoPago == "Reembolsado"));
     }
 
     public async Task<Result<List<Pedidos>>> GetList(Expression<Func<Pedidos, bool>> criterio)
@@ -50,9 +65,13 @@ public class HistorialService(
             .AsNoTracking()
             .Include(p => p.Usuario)
             .Include(p => p.Factura)
-            .Include(p => p.PedidosDetalle).ThenInclude(d => d.Obra).ThenInclude(o => o!.Artista)
-            .Include(p => p.PedidosDetalle).ThenInclude(d => d.Servicio).ThenInclude(s => s!.Artista)
-            .Where(p => p.EstadoPago == "Pagado" || p.EstadoPago == "Reembolsado" || p.Estado == "Cancelado" || p.Estado == "Completado")
+            .Include(p => p.PedidosDetalle)
+                .ThenInclude(d => d.Obra)
+                .ThenInclude(o => o!.Artista)
+            .Include(p => p.PedidosDetalle)
+                .ThenInclude(d => d.Servicio)
+                .ThenInclude(s => s!.Artista)
+            .Where(p => p.Estado == "Completado" || p.Estado == "Cancelado" || p.EstadoPago == "Reembolsado")
             .Where(criterio)
             .OrderByDescending(p => p.Fecha)
             .ThenByDescending(p => p.PedidoId)
@@ -69,37 +88,89 @@ public class HistorialService(
         if (string.IsNullOrWhiteSpace(usuarioId))
             return new();
 
-        var resultado = await GetList(p => p.FechaConfirmacion != null && p.Estado != "Carrito"
-            && (p.EstadoPago == "Pagado" || p.EstadoPago == "Reembolsado")
-            && p.PedidosDetalle.Any(d => (d.Obra != null && d.Obra.Artista != null && d.Obra.Artista.UsuarioId == usuarioId)
-            || (d.Servicio != null && d.Servicio.Artista != null && d.Servicio.Artista.UsuarioId == usuarioId)));
+        await using var contexto = await contextFactory.CreateDbContextAsync();
 
-        return (resultado.Value ?? new())
-            .SelectMany(p => p.PedidosDetalle
-                .Where(d => d.Estado != "Rechazado" && d.Estado != "Vencido" && d.Estado != "Pendiente"
-                    && ((d.Obra != null && d.Obra.Artista?.UsuarioId == usuarioId)
-                    || (d.Servicio != null && d.Servicio.Artista?.UsuarioId == usuarioId)))
-                .Select(d => new VentaArtista
+        var pedidos = await contexto.Pedidos
+            .AsNoTracking()
+            .Include(p => p.Usuario)
+            .Include(p => p.Factura)
+            .Include(p => p.PedidosDetalle).ThenInclude(d => d.Obra).ThenInclude(o => o!.Artista)
+            .Include(p => p.PedidosDetalle).ThenInclude(d => d.Servicio).ThenInclude(s => s!.Artista)
+            .Where(p => p.FechaConfirmacion != null && p.Estado != "Carrito"
+                && (p.EstadoPago == "Pagado" || p.EstadoPago == "Reembolsado")
+                && p.PedidosDetalle.Any(d => (d.Obra != null && d.Obra.Artista != null && d.Obra.Artista.UsuarioId == usuarioId)
+                || (d.Servicio != null && d.Servicio.Artista != null && d.Servicio.Artista.UsuarioId == usuarioId)))
+            .ToListAsync();
+
+        var reembolsos = await contexto.Reembolsos
+            .AsNoTracking()
+            .Include(r => r.ReembolsosDetalle)
+            .Where(r => r.Estado == "Reembolsado" && r.FechaReembolso != null)
+            .SelectMany(r => r.ReembolsosDetalle)
+            .Where(d => d.Estado == "Reembolsado"
+                && d.Detalle != null
+                && ((d.Detalle.Obra != null && d.Detalle.Obra.Artista != null && d.Detalle.Obra.Artista.UsuarioId == usuarioId)
+                || (d.Detalle.Servicio != null && d.Detalle.Servicio.Artista != null && d.Detalle.Servicio.Artista.UsuarioId == usuarioId)))
+            .ToListAsync();
+
+        var cargos = await contexto.MovimientosArtistas
+            .AsNoTracking()
+            .Where(m => m.Artista != null && m.Artista.UsuarioId == usuarioId && m.Tipo == "Cargo")
+            .Include(m => m.ReembolsoDetalle)
+            .ToListAsync();
+
+        var ventas = new List<VentaArtista>();
+
+        foreach (var pedido in pedidos)
+        {
+            foreach (var detalle in pedido.PedidosDetalle)
+            {
+                if (detalle.Estado == "Rechazado" || detalle.Estado == "Vencido" || detalle.Estado == "Pendiente")
+                    continue;
+
+                if (detalle.Obra?.Artista?.UsuarioId != usuarioId && detalle.Servicio?.Artista?.UsuarioId != usuarioId)
+                    continue;
+
+                var montoReembolsado = reembolsos.Where(r => r.DetalleId == detalle.DetalleId).Sum(r => r.MontoAprobado);
+
+                if (detalle.Estado != "Completado" && detalle.Estado != "Reembolsado" && pedido.Estado != "Cancelado" && pedido.EstadoPago != "Reembolsado" && montoReembolsado == 0m)
+                    continue;
+
+                var cargoReembolso = cargos.Where(m => m.ReembolsoDetalle?.DetalleId == detalle.DetalleId).Sum(m => m.Monto);
+                var subtotal = Math.Round(Convert.ToDecimal(detalle.Precio) * detalle.Cantidad, 2, MidpointRounding.AwayFromZero);
+
+                ventas.Add(new VentaArtista
                 {
-                    PedidoId = p.PedidoId,
-                    DetalleId = d.DetalleId,
-                    Fecha = p.FechaPago ?? p.Fecha,
-                    Articulo = d.ObraId.HasValue ? d.Obra?.Titulo ?? "Obra no disponible" : d.Servicio?.Nombre ?? "Servicio no disponible",
-                    Tipo = d.ObraId.HasValue ? "Obra" : "Servicio",
-                    Cantidad = d.Cantidad,
-                    Precio = Convert.ToDecimal(d.Precio),
-                    Subtotal = Convert.ToDecimal(d.Subtotal),
-                    Estado = d.Estado,
-                    EstadoPago = p.EstadoPago,
-                    Factura = p.Factura?.NumeroFactura,
-                    FechaFactura = p.Factura?.Fecha,
-                    EstadoFactura = p.Factura?.Estado,
-                    FechaPago = p.FechaPago,
-                    FechaEntrega = d.FechaEntrega,
-                    FechaCompletado = d.FechaCompletado
-                }))
-            .OrderByDescending(v => v.Fecha)
-            .ThenByDescending(v => v.PedidoId)
-            .ToList();
+                    PedidoId = pedido.PedidoId,
+                    DetalleId = detalle.DetalleId,
+                    Comprador = pedido.Usuario != null ? $"{pedido.Usuario.Nombres} {pedido.Usuario.Apellidos}" : "No disponible",
+                    Fecha = pedido.Fecha,
+                    Articulo = detalle.ObraId.HasValue ? detalle.Obra?.Titulo ?? "Obra no disponible" : detalle.Servicio?.Nombre ?? "Servicio no disponible",
+                    Tipo = detalle.ObraId.HasValue ? "Obra" : "Servicio",
+                    Cantidad = detalle.Cantidad,
+                    Precio = Convert.ToDecimal(detalle.Precio),
+                    Subtotal = subtotal,
+                    PorcentajeComision = detalle.PorcentajeComision,
+                    MontoComision = detalle.MontoComision,
+                    IngresoArtista = detalle.IngresoArtista,
+                    MontoReembolsado = montoReembolsado,
+                    CargoReembolso = cargoReembolso,
+                    IngresoNeto = detalle.IngresoArtista.HasValue && detalle.MontoComision.HasValue && detalle.PorcentajeComision.HasValue ? detalle.IngresoArtista.Value - cargoReembolso : null,
+                    Estado = pedido.Estado == "Cancelado" ? "Cancelado" : detalle.Estado,
+                    EstadoPedido = pedido.Estado,
+                    EstadoPago = montoReembolsado >= subtotal && subtotal > 0 ? "Reembolsado" : montoReembolsado > 0 ? "ReembolsadoParcialmente" : pedido.EstadoPago,
+                    Factura = pedido.Factura?.NumeroFactura,
+                    FechaFactura = pedido.Factura?.Fecha,
+                    EstadoFactura = pedido.Factura?.Estado,
+                    FechaPago = pedido.FechaPago,
+                    FechaEntrega = detalle.FechaEntrega,
+                    FechaPrevistaLlegada = detalle.FechaPrevistaLlegada,
+                    FechaLimiteReembolso = detalle.FechaLimiteReembolso,
+                    FechaCompletado = detalle.FechaCompletado
+                });
+            }
+        }
+
+        return ventas.OrderByDescending(v => v.Fecha).ThenByDescending(v => v.PedidoId).ToList();
     }
 }

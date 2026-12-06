@@ -5,7 +5,6 @@
 @using AP1_ProyectoFinal_Arthea.Data.DTOs
 
 @inject HistorialService historialService
-@inject PedidosService pedidosService
 @inject ToastService toastService
 
 <PageTitle>Historial de Ventas</PageTitle>
@@ -59,11 +58,9 @@
                         {
                             <InputSelect class="form-select" @bind-Value="ValorFiltro">
                                 <option value="">Elija una opción</option>
-                                <option value="EnProceso">En proceso</option>
-                                <option value="Entregado">Entregado</option>
                                 <option value="Completado">Completado</option>
-                                <option value="Aprobado">Aprobado</option>
                                 <option value="Cancelado">Cancelado</option>
+                                <option value="Reembolsado">Reembolsado</option>
                             </InputSelect>
                         }
                         else if (Filtro == "EstadoPago")
@@ -71,6 +68,7 @@
                             <InputSelect class="form-select" @bind-Value="ValorFiltro">
                                 <option value="">Elija una opción</option>
                                 <option value="Pagado">Pagado</option>
+                                <option value="ReembolsadoParcialmente">Reembolsado parcialmente</option>
                                 <option value="Reembolsado">Reembolsado</option>
                             </InputSelect>
                         }
@@ -115,21 +113,24 @@
 
                     <PropertyColumn Property="v => v.Subtotal" Title="Importe" Format="N2" Sortable="true" />
 
+                    <PropertyColumn Property="v => v.MontoComision" Title="Comisión" Format="N2" Sortable="true" />
+
+                    <PropertyColumn Property="v => v.CargoReembolso" Title="Cargo" Format="N2" Sortable="true" />
+
+                    <TemplateColumn Title="Ingreso neto" Sortable="true" SortBy="GridSort<VentaArtista>.ByAscending(v => v.IngresoNeto)">
+                        @(context.IngresoNeto?.ToString("N2") ?? "No disponible")
+                    </TemplateColumn>
+
                     <TemplateColumn Title="Estado" Sortable="true" SortBy="GridSort<VentaArtista>.ByAscending(v => v.Estado)">
                         @NombreEstado(context.Estado)
                     </TemplateColumn>
 
-                    <PropertyColumn Property="v => v.EstadoPago" Title="Estado de Pago" Sortable="true" />
+                    <TemplateColumn Title="Estado de Pago" Sortable="true" SortBy="GridSort<VentaArtista>.ByAscending(v => v.EstadoPago)">
+                        @NombreEstado(context.EstadoPago)
+                    </TemplateColumn>
 
                     <TemplateColumn Title="Opciones" Align="Align.Center">
-                        @if (context.Estado == "EnProceso" && context.EstadoPago == "Pagado")
-                        {
-                            <button type="button" class="btn btn-outline-primary bi bi-box-seam" title="Marcar como entregado" disabled="@procesando" @onclick="() => AbrirModalEntrega(context.DetalleId)"></button>
-                        }
-                        else
-                        {
-                            <button type="button" class="btn btn-outline-primary bi bi-eye" title="Visualizar venta" @onclick="() => Visualizar(context.DetalleId)"></button>
-                        }
+                        <button type="button" class="btn btn-outline-primary bi bi-eye" title="Visualizar venta" @onclick="() => Visualizar(context.DetalleId)"></button>
                     </TemplateColumn>
 
                 </QuickGrid>
@@ -148,51 +149,11 @@
         @* Footer *@
         <div class="card-footer d-flex justify-content-between align-items-center">
             <label><strong>Cantidad: </strong> @ListaHistorial.Count</label>
-            <label><strong>Total pagado: </strong> @(ListaHistorial.Where(v => v.EstadoPago == "Pagado").Sum(v => v.Subtotal).ToString("N2"))</label>
+            <label><strong>Total cargos: </strong> @ListaHistorial.Sum(v => v.CargoReembolso).ToString("N2")</label>
+            <label><strong>Ingreso neto registrado: </strong> @ListaHistorial.Sum(v => v.IngresoNeto ?? 0m).ToString("N2")</label>
         </div>
     </div>
 </div>
-
-@* Modal de confirmación de entrega *@
-@if (ventaEntrega is not null)
-{
-    <div class="modal show d-block ventas-modal-animado" id="confirmarEntregaModal" tabindex="-1" aria-labelledby="confirmarEntregaModalLabel" aria-modal="true" role="dialog">
-        <div class="modal-dialog">
-            <div class="modal-content">
-
-                <div class="modal-header">
-                    <h5 class="modal-title" id="confirmarEntregaModalLabel">Confirmar entrega</h5>
-                    <button type="button" class="btn-close" aria-label="Cerrar" disabled="@procesando" @onclick="CerrarModalEntrega"></button>
-                </div>
-
-                <div class="modal-body">
-
-                    <p class="ventas-entrega-pregunta">¿Está seguro de que desea marcar este artículo como entregado?</p>
-
-                    <div class="ventas-entrega-detalle">
-                        <span class="ventas-etiqueta">Pedido #@ventaEntrega.PedidoId</span>
-                        <div class="ventas-articulo-nombre">@ventaEntrega.Articulo</div>
-                        <span class="ventas-etiqueta">@ventaEntrega.Tipo</span>
-                        <strong class="ventas-articulo-subtotal">@ventaEntrega.Subtotal.ToString("C", CulturaRD)</strong>
-                    </div>
-
-                    <div class="ventas-entrega-aviso">
-                        <i class="bi bi-info-circle"></i>
-                        <span>El cliente deberá confirmar la recepción del artículo para completar la operación.</span>
-                    </div>
-
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CerrarModalEntrega">Cancelar</button>
-                    <button type="button" class="btn btn-primary" disabled="@procesando" @onclick="ConfirmarEntrega">Confirmar entrega</button>
-                </div>
-
-            </div>
-        </div>
-    </div>
-    <div class="modal-backdrop show ventas-backdrop-animado"></div>
-}
 
 @* Modal de visualización *@
 @if (ventaSeleccionada is not null)
@@ -219,8 +180,13 @@
                             </div>
 
                             <div class="ventas-dato">
-                                <span class="ventas-etiqueta">Fecha de venta</span>
+                                <span class="ventas-etiqueta">Fecha del pedido</span>
                                 <span class="ventas-valor">@ventaSeleccionada.Fecha.ToString("dd/MM/yyyy")</span>
+                            </div>
+
+                            <div class="ventas-dato">
+                                <span class="ventas-etiqueta">Comprador</span>
+                                <span class="ventas-valor">@ventaSeleccionada.Comprador</span>
                             </div>
 
                             <div class="ventas-dato">
@@ -233,7 +199,7 @@
                             <div class="ventas-dato">
                                 <span class="ventas-etiqueta">Estado del pago</span>
                                 <span class="ventas-valor">
-                                    <span class="ventas-estado @ClaseEstadoPago(ventaSeleccionada.EstadoPago)">@ventaSeleccionada.EstadoPago</span>
+                                    <span class="ventas-estado @ClaseEstadoPago(ventaSeleccionada.EstadoPago)">@NombreEstado(ventaSeleccionada.EstadoPago)</span>
                                 </span>
                             </div>
 
@@ -241,47 +207,15 @@
                             {
                                 <div class="ventas-dato">
                                     <span class="ventas-etiqueta">Fecha de pago</span>
-                                    <span class="ventas-valor">@ventaSeleccionada.FechaPago.Value.ToString("dd/MM/yyyy HH:mm")</span>
-                                </div>
-                            }
-
-                            @if (ventaSeleccionada.FechaEntrega.HasValue)
-                            {
-                                <div class="ventas-dato">
-                                    <span class="ventas-etiqueta">Fecha de entrega</span>
-                                    <span class="ventas-valor">@ventaSeleccionada.FechaEntrega.Value.ToString("dd/MM/yyyy HH:mm")</span>
-                                </div>
-                            }
-
-                            @if (ventaSeleccionada.FechaCompletado.HasValue)
-                            {
-                                <div class="ventas-dato">
-                                    <span class="ventas-etiqueta">Fecha de confirmación de recepción</span>
-                                    <span class="ventas-valor">@ventaSeleccionada.FechaCompletado.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                    <span class="ventas-valor">@ventaSeleccionada.FechaPago.Value.ToString("dd/MM/yyyy")</span>
                                 </div>
                             }
                         </div>
-
-                        @if (ventaSeleccionada.Estado == "Entregado" && ventaSeleccionada.EstadoPago == "Pagado")
-                        {
-                            <div class="ventas-aviso mt-3">
-                                <i class="bi bi-info-circle"></i>
-                                <span>El artículo fue marcado como entregado. Está pendiente la confirmación de recepción por parte del cliente.</span>
-                            </div>
-                        }
-
-                        @if (ventaSeleccionada.Estado == "Completado" && ventaSeleccionada.FechaCompletado.HasValue)
-                        {
-                            <div class="ventas-aviso mt-3">
-                                <i class="bi bi-check-circle"></i>
-                                <span>La recepción del artículo ha sido confirmada y la operación ha finalizado.</span>
-                            </div>
-                        }
                     </div>
 
-                    @* Información del artículo *@
+                    @* Obras y servicios *@
                     <div class="ventas-seccion">
-                        <div class="ventas-seccion-titulo"><i class="bi bi-palette"></i> Información del artículo</div>
+                        <div class="ventas-seccion-titulo"><i class="bi bi-palette"></i> Obras y servicios</div>
 
                         <div class="ventas-articulo">
 
@@ -306,17 +240,69 @@
                                 </div>
 
                                 <div class="ventas-dato">
-                                    <span class="ventas-etiqueta">Subtotal</span>
-                                    <span class="ventas-valor">@ventaSeleccionada.Subtotal.ToString("C", CulturaRD)</span>
+                                    <span class="ventas-etiqueta">Estado del artículo</span>
+                                    <span class="ventas-valor">@NombreEstado(ventaSeleccionada.Estado)</span>
                                 </div>
                             </div>
 
                         </div>
                     </div>
 
-                    @* Referencia de facturación *@
+                    @* Información de entrega *@
+                    @if (ventaSeleccionada.FechaEntrega.HasValue || ventaSeleccionada.FechaPrevistaLlegada.HasValue || ventaSeleccionada.FechaLimiteReembolso.HasValue || ventaSeleccionada.FechaCompletado.HasValue)
+                    {
+                        <div class="ventas-seccion">
+                            <div class="ventas-seccion-titulo"><i class="bi bi-box-seam"></i> Información de entrega</div>
+
+                            <div class="ventas-datos-grid">
+
+                                @if (ventaSeleccionada.FechaEntrega.HasValue)
+                                {
+                                    <div class="ventas-dato">
+                                        <span class="ventas-etiqueta">Fecha de entrega</span>
+                                        <span class="ventas-valor">@ventaSeleccionada.FechaEntrega.Value.ToString("dd/MM/yyyy")</span>
+                                    </div>
+                                }
+
+                                @if (ventaSeleccionada.FechaPrevistaLlegada.HasValue)
+                                {
+                                    <div class="ventas-dato">
+                                        <span class="ventas-etiqueta">Fecha prevista de llegada</span>
+                                        <span class="ventas-valor">@ventaSeleccionada.FechaPrevistaLlegada.Value.ToString("dd/MM/yyyy")</span>
+                                    </div>
+                                }
+
+                                @if (ventaSeleccionada.FechaLimiteReembolso.HasValue)
+                                {
+                                    <div class="ventas-dato">
+                                        <span class="ventas-etiqueta">Fecha límite de reembolso</span>
+                                        <span class="ventas-valor">@ventaSeleccionada.FechaLimiteReembolso.Value.ToString("dd/MM/yyyy")</span>
+                                    </div>
+                                }
+
+                                @if (ventaSeleccionada.FechaCompletado.HasValue)
+                                {
+                                    <div class="ventas-dato">
+                                        <span class="ventas-etiqueta">Fecha de confirmación de recepción</span>
+                                        <span class="ventas-valor">@ventaSeleccionada.FechaCompletado.Value.ToString("dd/MM/yyyy")</span>
+                                    </div>
+                                }
+
+                            </div>
+
+                            @if (ventaSeleccionada.Estado == "Completado" && ventaSeleccionada.FechaCompletado.HasValue)
+                            {
+                                <div class="ventas-aviso mt-3">
+                                    <i class="bi bi-check-circle"></i>
+                                    <span>La recepción del artículo ha sido confirmada.</span>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    @* Comprobante de pago *@
                     <div class="ventas-seccion">
-                        <div class="ventas-seccion-titulo"><i class="bi bi-file-earmark-check"></i> Referencia de facturación</div>
+                        <div class="ventas-seccion-titulo"><i class="bi bi-file-earmark-check"></i> Comprobante de pago</div>
 
                         @if (!string.IsNullOrWhiteSpace(ventaSeleccionada.Factura))
                         {
@@ -345,7 +331,7 @@
                         {
                             <div class="ventas-aviso">
                                 <i class="bi bi-info-circle"></i>
-                                <span>Esta venta no tiene una referencia de facturación emitida.</span>
+                                <span>Esta venta no tiene un comprobante de pago emitido.</span>
                             </div>
                         }
                     </div>
@@ -355,25 +341,60 @@
                         <div class="ventas-seccion-titulo"><i class="bi bi-cash-coin"></i> Información económica</div>
 
                         <div class="ventas-economia">
+
                             <div class="ventas-economia-fila">
                                 <span>Importe original de la venta</span>
                                 <strong>@ventaSeleccionada.Subtotal.ToString("C", CulturaRD)</strong>
                             </div>
 
-                            @if (ventaSeleccionada.EstadoPago == "Pagado")
+                            @if (ventaSeleccionada.IngresoNeto.HasValue)
+                            {
+                                <div class="ventas-economia-fila">
+                                    <span>Comisión de Arthea (@ventaSeleccionada.PorcentajeComision?.ToString("0.##")%)</span>
+                                    <strong>@ventaSeleccionada.MontoComision?.ToString("C", CulturaRD)</strong>
+                                </div>
+
+                                <div class="ventas-economia-fila">
+                                    <span>Ingreso original del artista</span>
+                                    <strong>@ventaSeleccionada.IngresoArtista?.ToString("C", CulturaRD)</strong>
+                                </div>
+                            }
+
+                            @if (ventaSeleccionada.MontoReembolsado > 0)
+                            {
+                                <div class="ventas-economia-fila">
+                                    <span>Reembolso al cliente</span>
+                                    <strong>@ventaSeleccionada.MontoReembolsado.ToString("C", CulturaRD)</strong>
+                                </div>
+
+                                <div class="ventas-economia-fila">
+                                    <span>Cargo por reembolso</span>
+                                    <strong class="ventas-cargo">- @ventaSeleccionada.CargoReembolso.ToString("C", CulturaRD)</strong>
+                                </div>
+                            }
+
+                            @if (ventaSeleccionada.IngresoNeto.HasValue)
                             {
                                 <div class="ventas-economia-total">
-                                    <span>Importe pagado</span>
-                                    <strong>@ventaSeleccionada.Subtotal.ToString("C", CulturaRD)</strong>
+                                    <span>Ingreso neto del artista</span>
+                                    <strong>@ventaSeleccionada.IngresoNeto.Value.ToString("C", CulturaRD)</strong>
                                 </div>
                             }
                         </div>
 
-                        @if (ventaSeleccionada.EstadoPago == "Reembolsado")
+                        @if (!ventaSeleccionada.IngresoNeto.HasValue)
+                        {
+                            <div class="ventas-aviso mt-3">
+                                <i class="bi bi-info-circle"></i>
+                                <span>Esta venta fue registrada sin información de comisión. El ingreso neto no se encuentra disponible.</span>
+                            </div>
+                        }
+
+                        @if (ventaSeleccionada.MontoReembolsado > 0)
                         {
                             <div class="ventas-reembolso">
                                 <div class="ventas-reembolso-titulo"><i class="bi bi-arrow-counterclockwise"></i> Información de reembolso</div>
-                                <p>El pedido asociado a esta venta ha sido reembolsado. El importe no se incluye en el total pagado del historial.</p>
+                                <p>Se ha registrado un reembolso asociado a este artículo. Los cargos correspondientes se reflejan en la información económica de la venta.</p>
                             </div>
                         }
                     </div>
@@ -402,8 +423,6 @@
 
     private List<VentaArtista> VentasArtista { get; set; } = new();
     private VentaArtista? ventaSeleccionada;
-    private VentaArtista? ventaEntrega;
-    private bool procesando;
     private string? usuarioId;
     private readonly CultureInfo CulturaRD = new("es-DO");
 
@@ -535,7 +554,7 @@
 
     private async Task Visualizar(int detalleId)
     {
-        if (string.IsNullOrWhiteSpace(usuarioId) || procesando) return;
+        if (string.IsNullOrWhiteSpace(usuarioId)) return;
 
         var resultado = await historialService.GetVentasArtista(usuarioId);
 
@@ -547,73 +566,21 @@
 
     private void CerrarModal() => ventaSeleccionada = null;
 
-    private async Task AbrirModalEntrega(int detalleId)
+    private string NombreEstado(string estado)
     {
-        if (string.IsNullOrWhiteSpace(usuarioId) || procesando) return;
-
-        var resultado = await historialService.GetVentasArtista(usuarioId);
-
-        ventaEntrega = resultado.FirstOrDefault(v => v.DetalleId == detalleId && v.Estado == "EnProceso" && v.EstadoPago == "Pagado");
-
-        if (ventaEntrega == null)
+        return estado switch
         {
-            toastService.ShowError("Esta venta no está disponible para entrega");
-            await CargarHistorial();
-        }
+            "Pendiente" => "Pendiente",
+            "PendientePago" => "Pendiente de pago",
+            "Aprobado" => "Aprobado",
+            "EnProceso" => "En proceso",
+            "Entregado" => "Entregado",
+            "Completado" => "Completado",
+            "ReembolsadoParcialmente" => "Reembolsado parcialmente",
+            "Reembolsado" => "Reembolsado",
+            _ => estado
+        };
     }
-
-    private async Task ConfirmarEntrega()
-    {
-        if (ventaEntrega == null || string.IsNullOrWhiteSpace(usuarioId) || procesando) return;
-
-        procesando = true;
-
-        try
-        {
-            var detalleId = ventaEntrega.DetalleId;
-
-            await pedidosService.MarcarEntregadoDetalle(detalleId, usuarioId);
-
-            await CargarHistorial();
-
-            var ventaActualizada = VentasArtista.FirstOrDefault(v => v.DetalleId == detalleId);
-
-            if (ventaActualizada != null && (ventaActualizada.Estado == "Entregado" || ventaActualizada.Estado == "Completado"))
-            {
-                ventaEntrega = null;
-                toastService.ShowSuccess("La entrega se encuentra registrada correctamente");
-            }
-            else
-            {
-                toastService.ShowError("No fue posible registrar la entrega");
-            }
-        }
-        catch (Exception)
-        {
-            toastService.ShowError("Ocurrió un error al registrar la entrega. Actualice el historial para verificar su estado");
-        }
-        finally
-        {
-            procesando = false;
-        }
-    }
-
-    private void CerrarModalEntrega()
-    {
-        if (!procesando)
-            ventaEntrega = null;
-    }
-
-    private string NombreEstado(string estado) => estado switch
-    {
-        "Pendiente" => "Pendiente",
-        "PendientePago" => "Pendiente de pago",
-        "Aprobado" => "Aprobado",
-        "EnProceso" => "En proceso",
-        "Entregado" => "Entregado",
-        "Completado" => "Completado",
-        _ => estado
-    };
 
     private string ClaseEstado(string estado) => estado switch
     {
@@ -624,11 +591,14 @@
         _ => "pendiente"
     };
 
-    private string ClaseEstadoPago(string estado) => estado switch
+    private string ClaseEstadoPago(string estado)
     {
-        "Pagado" => "pagado",
-        "Reembolsado" => "reembolsado",
-        "Cancelado" => "cancelado",
-        _ => "pendiente"
-    };
+        return estado switch
+        {
+            "Pagado" => "pagado",
+            "Reembolsado" or "ReembolsadoParcialmente" => "reembolsado",
+            "Cancelado" => "cancelado",
+            _ => "pendiente"
+        };
+    }
 }

@@ -4,8 +4,8 @@
 
 @using AP1_ProyectoFinal_Arthea.Data.DTOs
 @using AP1_ProyectoFinal_Arthea.Components.Shared
-@inject ClientesService clientesService
 
+@inject ClientesService clientesService
 @inject PedidosService pedidosService
 @inject ToastService toastService
 
@@ -15,8 +15,12 @@
     <div class="card shadow-lg">
 
         @* Encabezado *@
-        <div class="card-header">
-            <h5 class="card-title">Mis Pedidos</h5>
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Mis Pedidos</h5>
+
+            <a class="btn btn-outline-primary" href="/MisReembolsos/Index">
+                <i class="bi bi-arrow-return-left"></i> Solicitudes de reembolso
+            </a>
         </div>
 
         <div class="card-body">
@@ -66,7 +70,6 @@
                                 <option value="EnProceso">En proceso</option>
                                 <option value="Entregado">Entregado</option>
                                 <option value="Completado">Completado</option>
-                                <option value="Cancelado">Cancelado</option>
                             </InputSelect>
                         }
                         else if (Filtro == "EstadoPago")
@@ -75,8 +78,6 @@
                                 <option value="">Elija una opción</option>
                                 <option value="Pendiente">Pendiente</option>
                                 <option value="Pagado">Pagado</option>
-                                <option value="Reembolsado">Reembolsado</option>
-                                <option value="Cancelado">Cancelado</option>
                             </InputSelect>
                         }
                         else
@@ -133,11 +134,11 @@
 
                     <TemplateColumn Title="Opciones" Align="Align.Center">
                         <div class="d-flex justify-content-center gap-1">
-                            <button type="button" class="btn btn-outline-primary bi bi-eye" title="Visualizar pedido" @onclick="() => Visualizar(context.DetalleId)"></button>
+                            <button type="button" class="btn btn-outline-primary bi bi-eye" title="Visualizar pedido" disabled="@procesando" @onclick="() => Visualizar(context.DetalleId)"></button>
 
                             @if (PuedeConfirmar(context))
                             {
-                                <button type="button" class="btn btn-outline-primary bi bi-clipboard-check" title="Confirmar recepción" @onclick="() => AbrirModalRecepcion(context.DetalleId)"></button>
+                                <button type="button" class="btn btn-outline-primary bi bi-clipboard-check" title="Confirmar recepción" disabled="@procesando" @onclick="() => AbrirModalRecepcion(context.DetalleId)"></button>
                             }
                         </div>
                     </TemplateColumn>
@@ -150,15 +151,17 @@
         @* Footer *@
         <div class="card-footer d-flex justify-content-between align-items-center">
             <label><strong>Cantidad: </strong> @ListaPedidos.Count</label>
-            <label><strong>Total pagado: </strong> 
-            @(ListaPedidos
-                .Where(p => p.EstadoPago == "Pagado"
-                                  && p.EstadoPedido != "Cancelado"
-                                  && p.Estado != "Rechazado" 
-                                  && p.Estado != "Vencido" 
-                                  && p.Estado != "Cancelado")
-                .Sum(p => p.Subtotal)
-                .ToString("N2"))</label>
+            <label>
+                <strong>Total pagado: </strong>
+                @(ListaPedidos
+                    .Where(p => p.EstadoPago == "Pagado" &&
+                                p.EstadoPedido != "Cancelado" &&
+                                p.Estado != "Rechazado" &&
+                                p.Estado != "Vencido" &&
+                                p.Estado != "Cancelado")
+                    .Sum(p => p.Subtotal)
+                    .ToString("N2"))
+            </label>
         </div>
 
     </div>
@@ -233,11 +236,13 @@
                                 <span class="pedidos-etiqueta">Fecha del pedido</span>
                                 <span class="pedidos-valor">@pedidoSeleccionado.Fecha.ToString("dd/MM/yyyy")</span>
                             </div>
+
                             @{
                                 var estadoArticuloModal = pedidoSeleccionado.EstadoPedido == "Cancelado"
                                     ? "Cancelado"
                                     : pedidoSeleccionado.Estado;
                             }
+
                             <div class="pedidos-dato">
                                 <span class="pedidos-etiqueta">Estado del artículo</span>
                                 <span class="pedidos-valor pedido-estado @ClaseEstado(estadoArticuloModal)">@NombreEstado(estadoArticuloModal)</span>
@@ -347,6 +352,16 @@
                             </div>
 
                             <div class="pedidos-dato">
+                                <span class="pedidos-etiqueta">Fecha prevista de llegada</span>
+                                <span class="pedidos-valor">@(pedidoSeleccionado.FechaPrevistaLlegada?.ToString("dd/MM/yyyy") ?? "No registrada")</span>
+                            </div>
+
+                            <div class="pedidos-dato">
+                                <span class="pedidos-etiqueta">Fecha límite de reembolso</span>
+                                <span class="pedidos-valor">@(pedidoSeleccionado.FechaLimiteReembolso?.ToString("dd/MM/yyyy") ?? "No registrada")</span>
+                            </div>
+
+                            <div class="pedidos-dato">
                                 <span class="pedidos-etiqueta">Fecha de confirmación de recepción</span>
                                 <span class="pedidos-valor">@(pedidoSeleccionado.FechaCompletado?.ToString("dd/MM/yyyy HH:mm") ?? "No registrada")</span>
                             </div>
@@ -356,14 +371,21 @@
                         {
                             <div class="pedidos-completado mt-3">
                                 <i class="bi bi-check-circle"></i>
-                                <span>La recepción de este artículo ha sido confirmada. La operación se encuentra completada</span>
+                                <span>La recepción de este artículo ha sido confirmada. La operación se encuentra completada.</span>
                             </div>
                         }
                         else if (pedidoSeleccionado.Estado == "EnProceso")
                         {
                             <div class="pedidos-aviso mt-3">
                                 <i class="bi bi-info-circle"></i>
-                                <span>El artículo se encuentra en proceso de preparación o entrega</span>
+                                <span>El artículo se encuentra en proceso de preparación o entrega.</span>
+                            </div>
+                        }
+                        else if (PuedeConfirmar(pedidoSeleccionado))
+                        {
+                            <div class="pedidos-aviso mt-3">
+                                <i class="bi bi-info-circle"></i>
+                                <span>El artículo ha sido marcado como entregado. Confirme la recepción únicamente cuando lo haya recibido.</span>
                             </div>
                         }
                     </div>
@@ -371,7 +393,12 @@
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="CerrarModal">Cerrar</button>
+                    <button type="button" class="btn btn-secondary" disabled="@procesando" @onclick="CerrarModal">Cerrar</button>
+
+                    @if (PuedeConfirmar(pedidoSeleccionado))
+                    {
+                        <button type="button" class="btn btn-primary" disabled="@procesando" @onclick="() => AbrirModalRecepcion(pedidoSeleccionado.DetalleId)">Confirmar recepción</button>
+                    }
                 </div>
 
             </div>
@@ -380,6 +407,7 @@
     <div class="modal-backdrop show pedidos-backdrop-animado"></div>
 }
 
+@* Modal de valoración *@
 <ModalValoracion Mostrar="mostrarModalValoracion"
                  EsOpcional="true"
                  TituloModal="Valora tu pedido recibido"
@@ -434,6 +462,7 @@
         var resCliente = await clientesService.GetList(c => c.UsuarioId == usuarioId);
         clienteActualId = resCliente.Value?.FirstOrDefault()?.ClienteId ?? 0;
     }
+
     private async Task CargarPedidos()
     {
         if (string.IsNullOrWhiteSpace(usuarioId))
@@ -443,7 +472,14 @@
             return;
         }
 
-        PedidosCliente = await pedidosService.GetPedidosCliente(usuarioId);
+        var resultado = await pedidosService.GetPedidosCliente(usuarioId);
+
+        PedidosCliente = resultado
+            .Where(p => p.EstadoPedido != "Completado" &&
+                        p.EstadoPedido != "Cancelado" &&
+                        p.EstadoPedido != "Reembolsado" &&
+                        p.EstadoPago != "Reembolsado")
+            .ToList();
 
         ListaPedidos = PedidosCliente
             .OrderByDescending(p => p.Fecha)
@@ -499,7 +535,7 @@
             "PedidoId" => PedidosCliente.Where(p => p.PedidoId.ToString() == valor).ToList(),
             "Articulo" => PedidosCliente.Where(p => p.Articulo.Contains(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
             "Tipo" => PedidosCliente.Where(p => p.Tipo.Equals(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
-            "Estado" => PedidosCliente.Where(p => (p.EstadoPedido == "Cancelado" ? "Cancelado" : p.Estado).Equals(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
+            "Estado" => PedidosCliente.Where(p => p.Estado.Equals(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
             "EstadoPago" => PedidosCliente.Where(p => p.EstadoPago.Equals(valor, StringComparison.OrdinalIgnoreCase)).ToList(),
             "Fecha" when Desde.HasValue && Hasta.HasValue => PedidosCliente.Where(p => p.Fecha.Date >= Desde.Value.Date && p.Fecha.Date <= Hasta.Value.Date).ToList(),
             _ => PedidosCliente.ToList()
@@ -523,16 +559,21 @@
 
     private bool PuedeConfirmar(PedidoCliente pedido)
     {
-        return pedido.Estado == "Entregado" && pedido.EstadoPago == "Pagado" && pedido.EstadoPedido != "Cancelado";
+        return pedido.Estado == "Entregado" &&
+            pedido.EstadoPago == "Pagado" &&
+            pedido.EstadoPedido != "Cancelado" &&
+            pedido.EstadoPedido != "Completado" &&
+            pedido.EstadoPedido != "Reembolsado";
     }
 
     private async Task Visualizar(int detalleId)
     {
-        if (string.IsNullOrWhiteSpace(usuarioId)) return;
+        if (string.IsNullOrWhiteSpace(usuarioId) || procesando) return;
 
-        var resultado = await pedidosService.GetPedidosCliente(usuarioId);
+        await CargarPedidos();
+        AplicarFiltros();
 
-        pedidoSeleccionado = resultado.FirstOrDefault(p => p.DetalleId == detalleId);
+        pedidoSeleccionado = PedidosCliente.FirstOrDefault(p => p.DetalleId == detalleId);
 
         if (pedidoSeleccionado == null)
             toastService.ShowError("No fue posible cargar el pedido.");
@@ -542,23 +583,24 @@
     {
         if (string.IsNullOrWhiteSpace(usuarioId) || procesando) return;
 
-        var resultado = await pedidosService.GetPedidosCliente(usuarioId);
-        var pedido = resultado.FirstOrDefault(p => p.DetalleId == detalleId);
+        await CargarPedidos();
+        AplicarFiltros();
+
+        var pedido = PedidosCliente.FirstOrDefault(p => p.DetalleId == detalleId);
 
         if (pedido == null || !PuedeConfirmar(pedido))
         {
             toastService.ShowError("Este artículo no está disponible para confirmar su recepción");
-            await CargarPedidos();
-            AplicarFiltros();
             return;
         }
 
+        pedidoSeleccionado = null;
         pedidoRecepcion = pedido;
     }
 
     private async Task ConfirmarRecepcion()
     {
-        if (pedidoRecepcion == null || string.IsNullOrWhiteSpace(usuarioId) || procesando)
+        if (pedidoRecepcion == null || string.IsNullOrWhiteSpace(usuarioId) || procesando || !PuedeConfirmar(pedidoRecepcion))
             return;
 
         procesando = true;
@@ -569,29 +611,33 @@
             var pedidoId = pedidoRecepcion.PedidoId;
 
             await pedidosService.ConfirmarRecepcionDetalle(detalleId, usuarioId);
+
+            var pedidoRes = await pedidosService.Buscar(pedidoId);
+
+            var detalleConfirmado = pedidoRes.Value?.UsuarioId == usuarioId
+                ? pedidoRes.Value.PedidosDetalle.FirstOrDefault(d => d.DetalleId == detalleId)
+                : null;
+
             await CargarPedidos();
             AplicarFiltros();
 
-            if (PedidosCliente.Any(p => p.DetalleId == detalleId && p.Estado == "Completado"))
+            if (detalleConfirmado?.Estado == "Completado")
             {
                 pedidoRecepcion = null;
+                pedidoSeleccionado = null;
+
                 toastService.ShowSuccess("Recepción confirmada correctamente");
 
-                var pedidoRes = await pedidosService.Buscar(pedidoId);
-                var detalleConfirmado = pedidoRes.Value?.PedidosDetalle
-                    .FirstOrDefault(d => d.DetalleId == detalleId);
-
-                artistaValorarId = detalleConfirmado?.Servicio?.ArtistaId
-                    ?? detalleConfirmado?.Obra?.ArtistaId
+                artistaValorarId = detalleConfirmado.Servicio?.ArtistaId
+                    ?? detalleConfirmado.Obra?.ArtistaId
                     ?? 0;
 
                 if (clienteActualId > 0 && artistaValorarId > 0)
                 {
                     pedidoValorarId = pedidoId;
-                    servicioValorarId = detalleConfirmado?.ServicioId;
+                    servicioValorarId = detalleConfirmado.ServicioId;
                     mostrarModalValoracion = true;
                 }
-                
             }
             else
             {
@@ -622,25 +668,35 @@
         servicioValorarId = null;
     }
 
-    private void CerrarModal() => pedidoSeleccionado = null;
-
-    private string NombreEstado(string estado) => estado switch
+    private void CerrarModal()
     {
-        "PendientePago" => "Pendiente de pago",
-        "PendienteAprobacion" => "Pendiente de aprobación",
-        "EnProceso" => "En proceso",
-        _ => estado
-    };
+        if (!procesando)
+            pedidoSeleccionado = null;
+    }
 
-    private string ClaseEstado(string estado) => estado switch
+    private string NombreEstado(string estado)
     {
-        "Pendiente" or "PendientePago" or "PendienteAprobacion" => "pendiente",
-        "Aprobado" => "aprobado",
-        "Rechazado" or "Cancelado" => "rechazado",
-        "Vencido" => "vencido",
-        "EnProceso" => "proceso",
-        "Entregado" => "entregado",
-        "Completado" => "completado",
-        _ => string.Empty
-    };
+        return estado switch
+        {
+            "PendientePago" => "Pendiente de pago",
+            "PendienteAprobacion" => "Pendiente de aprobación",
+            "EnProceso" => "En proceso",
+            _ => estado
+        };
+    }
+
+    private string ClaseEstado(string estado)
+    {
+        return estado switch
+        {
+            "Pendiente" or "PendientePago" or "PendienteAprobacion" => "pendiente",
+            "Aprobado" => "aprobado",
+            "Rechazado" or "Cancelado" => "rechazado",
+            "Vencido" => "vencido",
+            "EnProceso" => "proceso",
+            "Entregado" => "entregado",
+            "Completado" => "completado",
+            _ => string.Empty
+        };
+    }
 }

@@ -192,3 +192,37 @@
             border-color: #6F563B;
             color: white;
         }
+
+    /* Información de comisión */
+
+    .arthea-crud .comision-arthea {
+        background: #F7F1E8;
+        border: 1px solid #D8C7AF;
+        border-radius: 6px;
+        padding: 12px 15px;
+        color: #806B54;
+        font-size: 0.88rem;
+    }
+
+    .arthea-crud .comision-fila {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+        .arthea-crud .comision-fila strong {
+            color: #6F563B;
+            font-weight: 600;
+        }
+
+    .arthea-crud .comision-total {
+        border-top: 1px solid #D8C7AF;
+        margin-top: 8px;
+        padding-top: 8px;
+        color: #493827;
+    }
+
+        .arthea-crud .comision-total strong {
+            color: #493827;
+        }

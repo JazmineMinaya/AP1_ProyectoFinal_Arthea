@@ -20,5 +20,7 @@ public class PedidoCliente
     public string? ContactoEntrega { get; set; }
     public DateTime? FechaPago { get; set; }
     public DateTime? FechaEntrega { get; set; }
+    public DateTime? FechaPrevistaLlegada { get; set; }
+    public DateTime? FechaLimiteReembolso { get; set; }
     public DateTime? FechaCompletado { get; set; }
 }
