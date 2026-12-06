@@ -100,7 +100,7 @@
             </div>
 
             @* QuickGrid *@
-            <div class="grid table-responsive">
+            <div class="historial-tabla">
                 <QuickGrid Items="ListaHistorial.AsQueryable()" Class="table table-hover mt-3">
 
                     <PropertyColumn Property="v => v.PedidoId" Title="PedidoId" Sortable="true" />
@@ -134,14 +134,6 @@
                     </TemplateColumn>
 
                 </QuickGrid>
-
-                @if (!ListaHistorial.Any())
-                {
-                    <div class="ventas-vacio">
-                        <i class="bi bi-receipt"></i>
-                        <span>No se encontraron ventas registradas</span>
-                    </div>
-                }
             </div>
 
         </div>

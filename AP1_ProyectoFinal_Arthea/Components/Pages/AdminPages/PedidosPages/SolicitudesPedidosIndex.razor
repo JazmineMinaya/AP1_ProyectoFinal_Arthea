@@ -95,8 +95,6 @@
                         @NombreArtista(context)
                     </TemplateColumn>
 
-                    <PropertyColumn Property="p => p.Cantidad" Title="Cantidad" Sortable="true" />
-
                     <TemplateColumn Title="Fecha" Sortable="true" SortBy="GridSort<PedidosDetalle>.ByAscending(d => d.Pedido!.Fecha)">
                         @context.Pedido?.Fecha.ToString("dd/MM/yyyy")
                     </TemplateColumn>
