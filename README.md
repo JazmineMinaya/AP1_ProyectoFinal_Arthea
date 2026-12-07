@@ -10,6 +10,13 @@ El sistema surge de la necesidad de proporcionar a los artistas un espacio digit
 
 Arthea integra los procesos de gestión artística, comercial, administrativa y financiera dentro de una misma plataforma.
 
+## Integrantes
+
+| Estudiante | Matrícula |
+|---|---|
+| Julymar Santos Balbi | 1000-5890 |
+| Jazmine Arleny Minaya Peralta | 1000-6143 |
+
 ## Credenciales de acceso
 
 ### Administradores
@@ -17,7 +24,7 @@ Arthea integra los procesos de gestión artística, comercial, administrativa y 
 | Correo electrónico | Contraseña |
 |---|---|
 | administradoradmin@ucne.edu.do | `A@123456a` |
-| julymarsantos@ucne.edu.do | JA@123456j` |
+| julymarsantos@ucne.edu.do | `JA@123456j` |
 | jazmineminaya21@ucne.edu.do | `J@123456j` |
 
 ### Artistas
