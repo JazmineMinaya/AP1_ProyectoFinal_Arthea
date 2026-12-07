@@ -35,8 +35,6 @@ Arthea integra los procesos de gestión artística, comercial, administrativa y 
 | celestebautista@gmail.com | `C@123456c` |
 | melanie20@gmail.com | `M@123456m` |
 
-Estas cuentas están destinadas a la demostración y evaluación académica del proyecto.
-
 ## Mini manual de usuario
 
 ### 1. Acceso al sistema
